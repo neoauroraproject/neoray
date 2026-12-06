@@ -1,0 +1,16 @@
+<!-- The Neoray mark as vectors: same geometry as build/brand/make_icon.py, sharp at any size. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Neoray.App.Views.BrandMark">
+  <Viewbox Stretch="Uniform">
+    <Panel Width="256" Height="256">
+      <!-- Flat tile: no shadow (a Viewbox clips anything outside the 256 box). -->
+      <Border CornerRadius="64" Background="{StaticResource BeamBrush}"/>
+      <Canvas Width="256" Height="256">
+        <Path Data="{StaticResource LogoGlyphN}" Stroke="White" StrokeThickness="30"
+              StrokeLineCap="Round" StrokeJoin="Round"/>
+        <Path Data="{StaticResource LogoSparkle}" Fill="White"/>
+      </Canvas>
+    </Panel>
+  </Viewbox>
+</UserControl>

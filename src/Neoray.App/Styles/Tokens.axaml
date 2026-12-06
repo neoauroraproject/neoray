@@ -1,0 +1,97 @@
+<!--
+  Neoray design tokens: one palette, one radius scale, one icon set.
+  Look: pearl canvas, ink navigation rail, an iridescent "beam" gradient used sparingly
+  (logo, connect orb when protected, active markers). Everything else stays quiet.
+-->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Style>
+    <Style.Resources>
+      <!-- Palette -->
+      <Color x:Key="CanvasColor">#F3F4F9</Color>
+      <Color x:Key="SurfaceColor">#FFFFFF</Color>
+      <Color x:Key="InkColor">#0E1222</Color>
+      <Color x:Key="InkSoftColor">#4A5168</Color>
+      <Color x:Key="MutedColor">#8D94A8</Color>
+      <Color x:Key="LineColor">#E8EAF2</Color>
+      <Color x:Key="AccentColor">#5B5CF6</Color>
+      <Color x:Key="AccentSoftColor">#EEEEFF</Color>
+      <Color x:Key="GoodColor">#12B886</Color>
+      <Color x:Key="GoodSoftColor">#E6F8F1</Color>
+      <Color x:Key="WarnColor">#F59F00</Color>
+      <Color x:Key="WarnSoftColor">#FFF6E0</Color>
+      <Color x:Key="BadColor">#F0435A</Color>
+      <Color x:Key="BadSoftColor">#FFECEF</Color>
+      <Color x:Key="RailColor">#0F1326</Color>
+
+      <SolidColorBrush x:Key="CanvasBrush" Color="{StaticResource CanvasColor}" />
+      <SolidColorBrush x:Key="SurfaceBrush" Color="{StaticResource SurfaceColor}" />
+      <SolidColorBrush x:Key="InkBrush" Color="{StaticResource InkColor}" />
+      <SolidColorBrush x:Key="InkSoftBrush" Color="{StaticResource InkSoftColor}" />
+      <SolidColorBrush x:Key="MutedBrush" Color="{StaticResource MutedColor}" />
+      <SolidColorBrush x:Key="LineBrush" Color="{StaticResource LineColor}" />
+      <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}" />
+      <SolidColorBrush x:Key="AccentSoftBrush" Color="{StaticResource AccentSoftColor}" />
+      <SolidColorBrush x:Key="GoodBrush" Color="{StaticResource GoodColor}" />
+      <SolidColorBrush x:Key="GoodSoftBrush" Color="{StaticResource GoodSoftColor}" />
+      <SolidColorBrush x:Key="WarnBrush" Color="{StaticResource WarnColor}" />
+      <SolidColorBrush x:Key="WarnSoftBrush" Color="{StaticResource WarnSoftColor}" />
+      <SolidColorBrush x:Key="BadBrush" Color="{StaticResource BadColor}" />
+      <SolidColorBrush x:Key="BadSoftBrush" Color="{StaticResource BadSoftColor}" />
+      <SolidColorBrush x:Key="RailBrush" Color="{StaticResource RailColor}" />
+
+      <LinearGradientBrush x:Key="BeamBrush" StartPoint="0%,0%" EndPoint="100%,100%">
+        <GradientStop Offset="0" Color="#22D3EE" />
+        <GradientStop Offset="0.52" Color="#6366F1" />
+        <GradientStop Offset="1" Color="#A855F7" />
+      </LinearGradientBrush>
+      <LinearGradientBrush x:Key="BeamVerticalBrush" StartPoint="50%,0%" EndPoint="50%,100%">
+        <GradientStop Offset="0" Color="#22D3EE" />
+        <GradientStop Offset="1" Color="#8B5CF6" />
+      </LinearGradientBrush>
+      <ConicGradientBrush x:Key="BeamConicBrush" Center="50%,50%">
+        <GradientStop Offset="0" Color="#0022D3EE" />
+        <GradientStop Offset="0.55" Color="#806366F1" />
+        <GradientStop Offset="1" Color="#FFA855F7" />
+      </ConicGradientBrush>
+
+      <!-- Brand mark (256-unit box, same geometry as build/brand/make_icon.py) -->
+      <StreamGeometry x:Key="LogoGlyphN">M78,186 L78,74 L170,186 L170,112</StreamGeometry>
+      <StreamGeometry x:Key="LogoSparkle">M170,35 Q170,62 197,62 Q170,62 170,89 Q170,62 143,62 Q170,62 170,35 Z</StreamGeometry>
+
+      <!-- Icons: 24-unit, stroke-drawn -->
+      <StreamGeometry x:Key="IcPower">M12 3v8 M6.4 6.6a8 8 0 1 0 11.2 0</StreamGeometry>
+      <StreamGeometry x:Key="IcLayers">M12 3 2.5 8 12 13l9.5-5L12 3z M2.5 12.5 12 17.5l9.5-5 M2.5 17 12 22l9.5-5</StreamGeometry>
+      <StreamGeometry x:Key="IcShield">M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z</StreamGeometry>
+      <StreamGeometry x:Key="IcShieldCheck">M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z M8.5 12l2.5 2.5 4.5-5</StreamGeometry>
+      <StreamGeometry x:Key="IcRoute">M6 19a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M18 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M9 16h6.5a3.5 3.5 0 0 0 0-7H15</StreamGeometry>
+      <StreamGeometry x:Key="IcGauge">M12 14l4-4 M3.3 19a10 10 0 1 1 17.4 0</StreamGeometry>
+      <StreamGeometry x:Key="IcTerminal">M4 17l6-5-6-5 M12 19h8</StreamGeometry>
+      <StreamGeometry x:Key="IcSettings">M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z</StreamGeometry>
+      <StreamGeometry x:Key="IcPlus">M12 5v14 M5 12h14</StreamGeometry>
+      <StreamGeometry x:Key="IcClipboard">M9 4h6a1 1 0 0 1 1 1v1a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z M16 5h1.5A1.5 1.5 0 0 1 19 6.5v13a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19.5v-13A1.5 1.5 0 0 1 6.5 5H8 M9 12h6 M9 16h4</StreamGeometry>
+      <StreamGeometry x:Key="IcSearch">M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z M21 21l-4.35-4.35</StreamGeometry>
+      <StreamGeometry x:Key="IcRefresh">M21 12a9 9 0 1 1-3-6.7L21 8 M21 3v5h-5</StreamGeometry>
+      <StreamGeometry x:Key="IcBolt">M13 2 3 14h9l-1 8 10-12h-9l1-8z</StreamGeometry>
+      <StreamGeometry x:Key="IcTrash">M3 6h18 M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6 M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2</StreamGeometry>
+      <StreamGeometry x:Key="IcClose">M18 6 6 18 M6 6l12 12</StreamGeometry>
+      <StreamGeometry x:Key="IcChevronDown">M6 9l6 6 6-6</StreamGeometry>
+      <StreamGeometry x:Key="IcCheck">M20 6 9 17l-5-5</StreamGeometry>
+      <StreamGeometry x:Key="IcInfo">M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 16v-4 M12 8h.01</StreamGeometry>
+      <StreamGeometry x:Key="IcArrowDown">M12 5v14 M19 12l-7 7-7-7</StreamGeometry>
+      <StreamGeometry x:Key="IcArrowUp">M12 19V5 M5 12l7-7 7 7</StreamGeometry>
+      <StreamGeometry x:Key="IcArrowRight">M5 12h14 M13 6l6 6-6 6</StreamGeometry>
+      <StreamGeometry x:Key="IcGlobe">M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M3 12h18 M12 3a15 15 0 0 1 0 18 M12 3a15 15 0 0 0 0 18</StreamGeometry>
+      <StreamGeometry x:Key="IcLock">M5 11h14a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1z M8 11V7a4 4 0 0 1 8 0v4</StreamGeometry>
+      <StreamGeometry x:Key="IcPin">M12 22s7-7 7-12.5a7 7 0 1 0-14 0C5 15 12 22 12 22z M12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z</StreamGeometry>
+      <StreamGeometry x:Key="IcLink">M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1 M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1</StreamGeometry>
+      <StreamGeometry x:Key="IcDownload">M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4 M7 10l5 5 5-5 M12 15V3</StreamGeometry>
+      <StreamGeometry x:Key="IcUpload">M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4 M17 8l-5-5-5 5 M12 3v12</StreamGeometry>
+      <StreamGeometry x:Key="IcActivity">M22 12h-4l-3 9L9 3l-3 9H2</StreamGeometry>
+      <StreamGeometry x:Key="IcClock">M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 6v6l4 2</StreamGeometry>
+      <StreamGeometry x:Key="IcSparkle">M12 3v4 M12 17v4 M3 12h4 M17 12h4 M12 8l1.5 2.5L16 12l-2.5 1.5L12 16l-1.5-2.5L8 12l2.5-1.5z</StreamGeometry>
+      <StreamGeometry x:Key="IcWifi">M5 12.5a10 10 0 0 1 14 0 M8.5 16a5 5 0 0 1 7 0 M12 19.5h.01 M2 9a15 15 0 0 1 20 0</StreamGeometry>
+      <StreamGeometry x:Key="IcGamepad">M6 11h4 M8 9v4 M15 12h.01 M18 10h.01 M17.3 5H6.7a4 4 0 0 0-4 3.6L2 15.4A2.8 2.8 0 0 0 4.8 18.5c.9 0 1.7-.4 2.2-1.1L8.5 15h7l1.5 2.4c.5.7 1.3 1.1 2.2 1.1a2.8 2.8 0 0 0 2.8-3.1l-.7-6.8A4 4 0 0 0 17.3 5z</StreamGeometry>
+    </Style.Resources>
+  </Style>
+</Styles>

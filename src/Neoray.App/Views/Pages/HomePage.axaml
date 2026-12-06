@@ -1,0 +1,355 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Neoray.App.ViewModels"
+             xmlns:conv="using:Neoray.App.Converters"
+             x:Class="Neoray.App.Views.Pages.HomePage"
+             x:DataType="vm:MainViewModel">
+
+  <Grid ColumnDefinitions="*,20,372">
+
+    <!-- ═════════ Stage ═════════ -->
+    <Border Grid.Column="0" Classes="card" Padding="0">
+      <Panel>
+        <!-- State wash at the top of the card -->
+        <Border CornerRadius="26" IsHitTestVisible="False" Height="300" VerticalAlignment="Top">
+          <Border.Background>
+            <LinearGradientBrush StartPoint="50%,0%" EndPoint="50%,100%">
+              <GradientStop Offset="0" Color="#F1F1FF"/>
+              <GradientStop Offset="1" Color="#00FFFFFF"/>
+            </LinearGradientBrush>
+          </Border.Background>
+        </Border>
+        <Border CornerRadius="26" IsHitTestVisible="False" Height="300" VerticalAlignment="Top"
+                Opacity="{Binding IsConnected, Converter={x:Static conv:BoolToOpacity.Instance}}">
+          <Border.Transitions><Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.6"/></Transitions></Border.Transitions>
+          <Border.Background>
+            <LinearGradientBrush StartPoint="50%,0%" EndPoint="50%,100%">
+              <GradientStop Offset="0" Color="#E3F8F0"/>
+              <GradientStop Offset="1" Color="#00FFFFFF"/>
+            </LinearGradientBrush>
+          </Border.Background>
+        </Border>
+
+        <Grid RowDefinitions="Auto,*,Auto,Auto" Margin="26,22,26,24">
+
+          <!-- Route: where you are → where the tunnel exits -->
+          <Border Grid.Row="0" Classes="chip" HorizontalAlignment="Center" Padding="8,6,14,6">
+            <StackPanel Orientation="Horizontal" Spacing="9">
+              <Border Classes="flag">
+                <Panel>
+                  <Path Classes="ic sm" Data="{StaticResource IcGlobe}" Stroke="{StaticResource AccentBrush}" HorizontalAlignment="Center"/>
+                  <Image Source="{Binding HomeFlag, Converter={x:Static conv:FlagConverter.Instance}}" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                  <Border Classes="flag-edge"/>
+                </Panel>
+              </Border>
+              <TextBlock Text="{Binding HomeCountry}" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center"/>
+              <Path Classes="ic sm muted" Data="{StaticResource IcArrowRight}" IsVisible="{Binding IsConnected}"/>
+              <Border Classes="flag" IsVisible="{Binding IsConnected}">
+                <Panel>
+                  <Path Classes="ic sm" Data="{StaticResource IcGlobe}" Stroke="{StaticResource GoodBrush}" HorizontalAlignment="Center"/>
+                  <Image Source="{Binding ExitFlag, Converter={x:Static conv:FlagConverter.Instance}}" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                  <Border Classes="flag-edge"/>
+                </Panel>
+              </Border>
+              <TextBlock Text="{Binding ExitCountry}" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center"
+                         Foreground="{StaticResource GoodBrush}" IsVisible="{Binding IsConnected}"/>
+              <Border Classes="pill warn" IsVisible="{Binding !IsConnected}" VerticalAlignment="Center">
+                <TextBlock Text="real IP visible"/>
+              </Border>
+            </StackPanel>
+          </Border>
+
+          <!-- Orb + status -->
+          <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="6">
+            <Panel Classes="orb" Classes.on="{Binding IsConnected}" Classes.busy="{Binding IsBusy}"
+                   Classes.err="{Binding IsErrorState}" Width="250" Height="250" HorizontalAlignment="Center">
+              <Ellipse Classes="orb-glow" Width="250" Height="250">
+                <Ellipse.RenderTransform><ScaleTransform/></Ellipse.RenderTransform>
+              </Ellipse>
+              <Ellipse Classes="orb-track" Width="206" Height="206"/>
+              <Ellipse Classes="orb-spin" Width="206" Height="206">
+                <Ellipse.RenderTransform><RotateTransform/></Ellipse.RenderTransform>
+              </Ellipse>
+              <Border Classes="orb-disc"/>
+              <Border Classes="orb-fill"/>
+              <Path Classes="orb-glyph" Data="{StaticResource IcPower}"/>
+              <Button Classes="orb-hit" Command="{Binding ConnectToggleCommand}" ToolTip.Tip="{Binding ConnectButtonText}"/>
+            </Panel>
+
+            <TextBlock Text="{Binding StatusText}" FontSize="22" FontWeight="Bold" HorizontalAlignment="Center" LetterSpacing="-0.3"/>
+            <StackPanel Orientation="Horizontal" Spacing="7" HorizontalAlignment="Center" IsVisible="{Binding IsConnected}">
+              <Path Classes="ic sm muted" Data="{StaticResource IcClock}"/>
+              <TextBlock Classes="num soft" Text="{Binding ElapsedText}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+            </StackPanel>
+            <!-- Connection profile: what pressing connect will do -->
+            <Button x:Name="ProfileButton" Classes="profile-chip" HorizontalAlignment="Center" Margin="0,4,0,0"
+                    ToolTip.Tip="Connection profile">
+              <StackPanel Orientation="Horizontal" Spacing="7">
+                <Path Classes="ic sm accent" Data="{Binding CurrentConnectProfile.IconKey, Converter={x:Static conv:ResourceGeometry.Instance}}"/>
+                <TextBlock Text="{Binding CurrentConnectProfile.Title}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                <TextBlock Classes="muted-text" Text="·" VerticalAlignment="Center"/>
+                <TextBlock Classes="muted-text" Text="{Binding ConnectTargetText}" MaxWidth="220"
+                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                <Path Classes="ic sm muted" Data="{StaticResource IcChevronDown}" Width="12" Height="12"/>
+              </StackPanel>
+              <Button.Flyout>
+                <Flyout Placement="Bottom" FlyoutPresenterClasses="menu">
+                  <StackPanel Width="330" Spacing="2">
+                    <TextBlock Classes="eyebrow" Text="CONNECTION PROFILE" Margin="10,6,10,6"/>
+                    <ItemsControl ItemsSource="{Binding ConnectProfiles}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ConnectProfileOption">
+                          <Button Classes="menu-item" Classes.sel="{Binding IsSelected}" Click="OnMenuItemClick"
+                                  Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).SelectConnectProfileCommand}"
+                                  CommandParameter="{Binding Id}">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                              <Path Classes="ic" Data="{Binding IconKey, Converter={x:Static conv:ResourceGeometry.Instance}}"
+                                    VerticalAlignment="Top" Margin="0,1,12,0"/>
+                              <StackPanel Grid.Column="1" Spacing="1">
+                                <TextBlock Classes="h3" Text="{Binding Title}"/>
+                                <TextBlock Classes="sub" Text="{Binding Description}" TextWrapping="Wrap"/>
+                              </StackPanel>
+                              <Path Grid.Column="2" Classes="ic sm accent" Data="{StaticResource IcCheck}"
+                                    IsVisible="{Binding IsSelected}" Margin="10,0,0,0"/>
+                            </Grid>
+                          </Button>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <StackPanel IsVisible="{Binding UsesAutoServer}" Spacing="2">
+                      <Border Classes="divider" Margin="8,6"/>
+                      <TextBlock Classes="eyebrow" Text="LOCATION" Margin="10,2,10,6"/>
+                      <ScrollViewer MaxHeight="220">
+                        <ItemsControl ItemsSource="{Binding SmartLocations}">
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:LocationOption">
+                              <Button Classes="menu-item" Classes.sel="{Binding IsSelected}" Padding="10,7" Click="OnMenuItemClick"
+                                      Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).SelectSmartLocationCommand}"
+                                      CommandParameter="{Binding Code}">
+                                <Grid ColumnDefinitions="Auto,*,Auto">
+                                  <Border Classes="flag" Margin="0,0,10,0">
+                                    <Panel>
+                                      <Path Classes="ic sm muted" Data="{StaticResource IcGlobe}" HorizontalAlignment="Center"/>
+                                      <Image Source="{Binding Flag, Converter={x:Static conv:FlagConverter.Instance}}"
+                                             RenderOptions.BitmapInterpolationMode="HighQuality" IsVisible="{Binding HasFlag}"/>
+                                    </Panel>
+                                  </Border>
+                                  <TextBlock Grid.Column="1" Text="{Binding Label}" VerticalAlignment="Center" FontSize="13"/>
+                                  <Path Grid.Column="2" Classes="ic sm accent" Data="{StaticResource IcCheck}" IsVisible="{Binding IsSelected}"/>
+                                </Grid>
+                              </Button>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </ScrollViewer>
+                    </StackPanel>
+                  </StackPanel>
+                </Flyout>
+              </Button.Flyout>
+            </Button>
+
+            <Border Classes="seg" Classes.right="{Binding !IsProxyMode}" HorizontalAlignment="Center" Margin="0,14,0,0">
+              <Panel>
+                <Border Classes="thumb"/>
+                <Grid ColumnDefinitions="*,*">
+                  <Button Grid.Column="0" Classes.on="{Binding IsProxyMode}" Command="{Binding SetProxyModeCommand}"
+                          ToolTip.Tip="Apps that use the Windows proxy go through the VPN">
+                    <StackPanel Orientation="Horizontal" Spacing="7">
+                      <Path Classes="ic" Data="{StaticResource IcGlobe}"/>
+                      <TextBlock Text="Proxy" VerticalAlignment="Center"/>
+                    </StackPanel>
+                  </Button>
+                  <Button Grid.Column="1" Classes.on="{Binding !IsProxyMode}" Command="{Binding SetTunModeCommand}"
+                          ToolTip.Tip="Every app and game on this PC goes through the VPN">
+                    <StackPanel Orientation="Horizontal" Spacing="7">
+                      <Path Classes="ic" Data="{StaticResource IcShield}"/>
+                      <TextBlock Text="TUN" VerticalAlignment="Center"/>
+                    </StackPanel>
+                  </Button>
+                </Grid>
+              </Panel>
+            </Border>
+          </StackPanel>
+
+          <!-- Current location -->
+          <StackPanel Grid.Row="2" Spacing="8" HorizontalAlignment="Center" Margin="0,0,0,20">
+            <TextBlock Classes="eyebrow" Text="{Binding CurrentLocationCaption}" HorizontalAlignment="Center"/>
+            <StackPanel Orientation="Horizontal" Spacing="11" HorizontalAlignment="Center">
+              <Border Classes="flag lg">
+                <Panel>
+                  <Path Classes="ic" Data="{StaticResource IcPin}" Stroke="{StaticResource AccentBrush}" HorizontalAlignment="Center"/>
+                  <Image Source="{Binding CurrentFlag, Converter={x:Static conv:FlagConverter.Instance}}" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                  <Border Classes="flag-edge"/>
+                </Panel>
+              </Border>
+              <StackPanel VerticalAlignment="Center" Spacing="1">
+                <TextBlock Classes="num" Text="{Binding CurrentLocationText}" FontSize="16" FontWeight="SemiBold"/>
+                <TextBlock Classes="sub" Text="{Binding CurrentIspText}"
+                           IsVisible="{Binding CurrentIspText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+              </StackPanel>
+            </StackPanel>
+          </StackPanel>
+
+          <!-- Stat strip: one surface, three equal columns separated by hairlines -->
+          <Border Grid.Row="3" Classes="stats" ClipToBounds="True">
+            <Grid ColumnDefinitions="*,Auto,*,Auto,*">
+
+              <!-- Traffic -->
+              <Grid Classes="stat" RowDefinitions="20,Auto,3,Auto">
+                <TextBlock Classes="eyebrow" Text="TRAFFIC" VerticalAlignment="Center"/>
+                <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" Margin="0,6,0,0" Height="30">
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <Path Classes="ic sm good" Data="{StaticResource IcArrowDown}" Width="13" Height="13"/>
+                    <TextBlock Classes="stat-value" FontSize="17" VerticalAlignment="Center" Text="{Binding DownRateText}"/>
+                  </StackPanel>
+                  <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
+                    <Path Classes="ic sm accent" Data="{StaticResource IcArrowUp}" Width="13" Height="13"/>
+                    <TextBlock Classes="stat-value" FontSize="17" VerticalAlignment="Center" Text="{Binding UpRateText}"/>
+                  </StackPanel>
+                </Grid>
+                <TextBlock Grid.Row="3" Classes="stat-caption num" Margin="0,8,0,0">
+                  <Run Text="{Binding DownTotalText}"/><Run Text=" down · "/><Run Text="{Binding UpTotalText}"/><Run Text=" up"/>
+                </TextBlock>
+              </Grid>
+
+              <Border Grid.Column="1" Classes="vrule"/>
+
+              <!-- Protection (opens Safeguard) -->
+              <Button Grid.Column="2" Classes="stat" Command="{Binding GoTabCommand}" CommandParameter="Shield"
+                      ToolTip.Tip="Open Safeguard">
+                <Grid Classes="stat" RowDefinitions="20,Auto,3,Auto">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="eyebrow" Text="PROTECTION" VerticalAlignment="Center"/>
+                    <Path Grid.Column="1" Classes="ic sm muted chev" Data="{StaticResource IcArrowRight}" Width="12" Height="12"/>
+                  </Grid>
+                  <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="3" Margin="0,6,0,0" Height="30">
+                    <TextBlock Classes="stat-value" VerticalAlignment="Center" Text="{Binding ScoreText}"
+                               Classes.good="{Binding ScoreIsGood}" Classes.warn="{Binding ScoreIsWarn}" Classes.bad="{Binding ScoreIsBad}"/>
+                    <TextBlock Classes="stat-unit" Text="/ 100" VerticalAlignment="Center" Margin="0,4,0,0"/>
+                  </StackPanel>
+                  <ProgressBar Grid.Row="2" Classes="meter" Maximum="100" Value="{Binding ScoreValue}" Margin="0,0,24,0"
+                               Classes.good="{Binding ScoreIsGood}" Classes.warn="{Binding ScoreIsWarn}"/>
+                  <TextBlock Grid.Row="3" Classes="stat-caption" Text="{Binding ProtectionCaption}" Margin="0,8,0,0"/>
+                </Grid>
+              </Button>
+
+              <Border Grid.Column="3" Classes="vrule"/>
+
+              <!-- Kill switch -->
+              <Grid Grid.Column="4" Classes="stat" RowDefinitions="20,Auto,3,Auto">
+                <TextBlock Classes="eyebrow" Text="KILL SWITCH" VerticalAlignment="Center"/>
+                <ToggleSwitch Grid.RowSpan="2" Classes="sw compact" IsChecked="{Binding KillSwitchEnabled}"
+                              HorizontalAlignment="Right" VerticalAlignment="Top" ToolTip.Tip="Kill switch"/>
+                <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="7" Margin="0,6,0,0" Height="30">
+                  <Ellipse Classes="dot" Width="7" Height="7" VerticalAlignment="Center"
+                           Classes.good="{Binding KillSwitchIsOn}"/>
+                  <TextBlock Classes="stat-value" VerticalAlignment="Center" Text="{Binding KillSwitchStateText}"/>
+                </StackPanel>
+                <TextBlock Grid.Row="3" Classes="stat-caption" Text="{Binding KillSwitchHint}" Margin="0,8,0,0"/>
+              </Grid>
+            </Grid>
+          </Border>
+        </Grid>
+      </Panel>
+    </Border>
+
+    <!-- ═════════ Servers ═════════ -->
+    <Border Grid.Column="2" Classes="card" Padding="18,20,12,12">
+      <Grid RowDefinitions="Auto,Auto,*">
+        <Grid ColumnDefinitions="*,Auto" Margin="4,0,6,0">
+          <StackPanel Spacing="1">
+            <TextBlock Classes="h2" Text="Servers"/>
+            <TextBlock Classes="sub" Text="{Binding ServerCountText}"/>
+          </StackPanel>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+            <Button Classes="icon" ToolTip.Tip="Test ping of all servers" Command="{Binding RefreshLatencyCommand}">
+              <Path Classes="ic" Data="{StaticResource IcBolt}"/>
+            </Button>
+            <Button Classes="icon" ToolTip.Tip="Add servers" Command="{Binding OpenAddSheetCommand}">
+              <Path Classes="ic" Data="{StaticResource IcPlus}"/>
+            </Button>
+            <Button Classes="btn soft" Padding="12,6" MinHeight="34" Command="{Binding PasteClipboardCommand}"
+                    ToolTip.Tip="Add the link you copied (Ctrl+V)">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <Path Classes="ic sm" Data="{StaticResource IcClipboard}"/>
+                <TextBlock Text="Paste" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}"/>
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </Grid>
+
+        <TextBox Grid.Row="1" Classes="field" Margin="4,14,6,10" Text="{Binding SearchText}" Watermark="Search servers">
+          <TextBox.InnerLeftContent>
+            <Path Classes="ic sm muted" Data="{StaticResource IcSearch}" Margin="12,0,0,0"/>
+          </TextBox.InnerLeftContent>
+        </TextBox>
+
+        <ScrollViewer Grid.Row="2" Padding="4,0,6,0" IsVisible="{Binding HasProfiles}">
+          <ItemsControl ItemsSource="{Binding Profiles}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ProfileRow">
+                <Button Classes="row" Classes.sel="{Binding IsSelected}"
+                        Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).SelectProfileCommand}"
+                        CommandParameter="{Binding Id}">
+                  <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                    <Border Classes="flag">
+                      <Panel>
+                        <TextBlock Text="{Binding Initials}"/>
+                        <Image Source="{Binding FlagCode, Converter={x:Static conv:FlagConverter.Instance}}" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                        <Border Classes="flag-edge"/>
+                      </Panel>
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="12,0,8,0" VerticalAlignment="Center" Spacing="1">
+                      <TextBlock Text="{Binding DisplayName}" FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                      <TextBlock Text="{Binding Meta}" FontSize="11.5" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                      <TextBlock Classes="num" Text="{Binding LatencyText}" Foreground="{Binding SignalBrush}"
+                                 FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                      <StackPanel Orientation="Horizontal" Spacing="2" Height="14" VerticalAlignment="Center">
+                        <Border Classes="bar" Height="5" Background="{Binding Bar1}"/>
+                        <Border Classes="bar" Height="8" Background="{Binding Bar2}"/>
+                        <Border Classes="bar" Height="11" Background="{Binding Bar3}"/>
+                        <Border Classes="bar" Height="14" Background="{Binding Bar4}"/>
+                      </StackPanel>
+                    </StackPanel>
+                    <Border Grid.Column="3" Classes="check" Margin="10,0,0,0" VerticalAlignment="Center">
+                      <Path Classes="ic white" Width="11" Height="11" StrokeThickness="2.4" Data="{StaticResource IcCheck}"
+                            HorizontalAlignment="Center"/>
+                    </Border>
+                  </Grid>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+
+        <!-- Empty state: the whole job is "copy a link, press Ctrl+V". -->
+        <StackPanel Grid.Row="2" Spacing="14" VerticalAlignment="Center" Margin="12,0,18,40"
+                    IsVisible="{Binding !HasProfiles}">
+          <Border Width="64" Height="64" CornerRadius="20" Background="{StaticResource AccentSoftBrush}" HorizontalAlignment="Center">
+            <Path Classes="ic accent" Width="28" Height="28" Data="{StaticResource IcClipboard}" HorizontalAlignment="Center"/>
+          </Border>
+          <StackPanel Spacing="4">
+            <TextBlock Classes="h2" Text="Add your first server" HorizontalAlignment="Center"/>
+            <TextBlock Classes="sub" TextAlignment="Center" HorizontalAlignment="Center"
+                       Text="Copy a server link or subscription URL (from Telegram, a website, anywhere), then paste it here."/>
+          </StackPanel>
+          <Button Classes="btn primary lg" HorizontalAlignment="Center" Command="{Binding PasteClipboardCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Path Classes="ic sm" Data="{StaticResource IcClipboard}"/>
+              <TextBlock Text="Paste from clipboard" FontWeight="SemiBold"/>
+            </StackPanel>
+          </Button>
+          <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+            <TextBlock Classes="sub" Text="or press" VerticalAlignment="Center"/>
+            <Border Classes="kbd"><TextBlock Text="Ctrl"/></Border>
+            <Border Classes="kbd"><TextBlock Text="V"/></Border>
+            <TextBlock Classes="sub" Text="anywhere" VerticalAlignment="Center"/>
+          </StackPanel>
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>

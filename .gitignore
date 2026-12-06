@@ -1,0 +1,45 @@
+# Build output
+bin/
+obj/
+dist/
+staging/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa]rtifacts/
+TestResults/
+*.nupkg
+
+# IDE
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.DotSettings.user
+
+# Logs and local data
+*.log
+**/AppData/
+
+# Signing material: never commit
+*.pfx
+*.p12
+*.cer
+*.key
+*.snk
+.env
+.env.*
+
+# Local tooling
+.claude/settings.local.json
+
+# Third-party research material and old mockups (kept locally only)
+research/
+assets/ui-mockups/
+Run-Neoray.bat
+docs/app.old.ico
+docs/MainWindow.template.axaml
