@@ -233,6 +233,7 @@ public partial class MainViewModel
         IsEditSheetOpen = false;
         IsGroupSheetOpen = false;
         IsShareSheetOpen = false;
+        IsUpdateSheetOpen = false;
     }
 
     [RelayCommand]

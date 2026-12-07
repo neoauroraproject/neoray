@@ -112,6 +112,13 @@
                 <TextBlock FontSize="12.5" FontWeight="SemiBold" Text="{Binding UpdateReadyText}"/>
               </StackPanel>
             </Button>
+            <Button Classes="btn soft" Padding="12,6" MinHeight="34" IsVisible="{Binding IsUpdateDownloading}"
+                    Command="{Binding OpenUpdateSheetCommand}" ToolTip.Tip="Show the update">
+              <StackPanel Orientation="Horizontal" Spacing="7">
+                <Path Classes="ic sm" Data="{StaticResource IcDownload}"/>
+                <TextBlock FontSize="12.5" FontWeight="SemiBold" Text="{Binding UpdateProgress, StringFormat='Update {0:0}%'}"/>
+              </StackPanel>
+            </Button>
             <Button Classes="btn ghost" Padding="12,6" MinHeight="34" Command="{Binding GoTabCommand}" CommandParameter="Shield"
                     ToolTip.Tip="Leak protection score">
               <StackPanel Orientation="Horizontal" Spacing="7">
@@ -405,6 +412,71 @@
               </StackPanel>
             </Button>
           </StackPanel>
+        </StackPanel>
+      </Border>
+    </Panel>
+
+    <!-- ═════════ New version popup ═════════ -->
+    <Panel Classes="modal" Classes.open="{Binding IsUpdateSheetOpen}">
+      <Border Background="#590E1222" PointerPressed="OnScrimPressed"/>
+      <Border Classes="card sheet" Width="500" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="26">
+        <StackPanel Spacing="18">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <Border Width="48" Height="48" CornerRadius="15" Background="{StaticResource AccentSoftBrush}" VerticalAlignment="Top">
+              <Path Classes="ic accent" Width="22" Height="22" Data="{StaticResource IcDownload}" HorizontalAlignment="Center"/>
+            </Border>
+            <StackPanel Grid.Column="1" Spacing="3" Margin="14,0,8,0">
+              <TextBlock Classes="h2" Text="{Binding UpdateSheetTitle}" TextWrapping="Wrap"/>
+              <TextBlock Classes="sub" Text="{Binding UpdateSheetSub}" TextWrapping="Wrap"/>
+            </StackPanel>
+            <Button Grid.Column="2" Classes="icon" VerticalAlignment="Top" Command="{Binding CloseUpdateSheetCommand}" ToolTip.Tip="Later">
+              <Path Classes="ic" Data="{StaticResource IcClose}"/>
+            </Button>
+          </Grid>
+
+          <!-- What's new: the Persian list from the release notes -->
+          <Border Classes="panel" IsVisible="{Binding HasUpdateNotes}" FlowDirection="RightToLeft"
+                  TextElement.FontFamily="{StaticResource VazirFont}">
+            <StackPanel Spacing="6">
+              <TextBlock Text="تغییرات این نسخه" FontWeight="Bold" FontSize="13.5"/>
+              <ItemsControl ItemsSource="{Binding UpdateNotes}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="x:String">
+                    <Grid ColumnDefinitions="Auto,*" Margin="0,3,0,0">
+                      <Ellipse Width="5" Height="5" Fill="{StaticResource AccentBrush}" VerticalAlignment="Top" Margin="0,9,0,0"/>
+                      <TextBlock Grid.Column="1" Text="{Binding}" TextWrapping="Wrap" FontSize="13" Margin="10,0,0,0"
+                                 Foreground="{StaticResource InkSoftBrush}"/>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+
+          <!-- Download state -->
+          <StackPanel Spacing="8" IsVisible="{Binding !HasUpdateError}">
+            <ProgressBar Classes="meter" Maximum="100" Value="{Binding UpdateProgress}" Classes.good="{Binding IsUpdateReady}"/>
+            <TextBlock Classes="sub" Text="{Binding UpdateProgressText}"/>
+          </StackPanel>
+          <Border Classes="panel" Background="{StaticResource BadSoftBrush}" IsVisible="{Binding HasUpdateError}">
+            <TextBlock Text="{Binding UpdateError}" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource BadBrush}"/>
+          </Border>
+
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <Button Classes="btn ghost" Content="Download from website" Command="{Binding OpenUpdateWebsiteCommand}"
+                    IsVisible="{Binding HasUpdateError}" ToolTip.Tip="Opens neoauroraproject.github.io/neoray"/>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10">
+              <Button Classes="btn ghost" Content="Later" Command="{Binding CloseUpdateSheetCommand}"/>
+              <Button Classes="btn soft" Content="Try again" Command="{Binding RetryUpdateCommand}" IsVisible="{Binding CanRetryUpdate}"/>
+              <Button Classes="btn primary" Command="{Binding InstallUpdateCommand}" IsEnabled="{Binding IsUpdateReady}"
+                      ToolTip.Tip="Neoray closes, installs the new version and starts again">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Path Classes="ic sm" Data="{StaticResource IcDownload}"/>
+                  <TextBlock Text="Install now" FontWeight="SemiBold"/>
+                </StackPanel>
+              </Button>
+            </StackPanel>
+          </Grid>
         </StackPanel>
       </Border>
     </Panel>

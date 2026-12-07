@@ -85,7 +85,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (e.Key == Key.Escape && (_vm.IsAddSheetOpen || _vm.IsEditSheetOpen || _vm.IsGroupSheetOpen || _vm.IsShareSheetOpen))
+        if (e.Key == Key.Escape && (_vm.IsAddSheetOpen || _vm.IsEditSheetOpen || _vm.IsGroupSheetOpen || _vm.IsShareSheetOpen || _vm.IsUpdateSheetOpen))
         {
             _vm.IsAddSheetOpen = false;
             _vm.CloseSheetsCommand.Execute(null);

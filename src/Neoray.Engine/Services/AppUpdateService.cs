@@ -68,7 +68,8 @@ public sealed class AppUpdateService : IDisposable
             asset?.BrowserDownloadUrl,
             asset?.Name,
             release.Prerelease,
-            checksum?.BrowserDownloadUrl);
+            checksum?.BrowserDownloadUrl,
+            release.Body);
     }
 
     /// <summary>True for the NSIS setup asset (Neoray-Setup-1.2.3.exe).</summary>
@@ -271,6 +272,9 @@ public sealed class AppUpdateService : IDisposable
         [JsonPropertyName("prerelease")]
         public bool Prerelease { get; set; }
 
+        [JsonPropertyName("body")]
+        public string? Body { get; set; }
+
         [JsonPropertyName("assets")]
         public List<GithubAsset>? Assets { get; set; }
     }
@@ -291,4 +295,5 @@ public sealed record AppUpdateInfo(
     string? AssetUrl,
     string? AssetName,
     bool IsPrerelease,
-    string? ChecksumUrl = null);
+    string? ChecksumUrl = null,
+    string? Notes = null);

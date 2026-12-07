@@ -1487,7 +1487,8 @@ public partial class MainViewModel : ObservableObject
     {
         if (IsUpdateReady)
         {
-            UpdateStatus = $"{UpdateReadyVersion} is ready. Click Update at the top to install.";
+            UpdateStatus = $"{UpdateReadyVersion} is ready to install.";
+            IsUpdateSheetOpen = true;
             return;
         }
         UpdateStatus = "Checking…";
