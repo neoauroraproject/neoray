@@ -124,6 +124,12 @@ Invoke-Sign @($installer)
 $hash = (Get-FileHash $installer -Algorithm SHA256).Hash.ToLowerInvariant()
 "$hash  $(Split-Path $installer -Leaf)" | Out-File -Encoding ascii "$installer.sha256"
 
+# Same file under a fixed name, so the README's button can always link to
+# releases/latest/download/Neoray-Setup.exe. Upload both pairs to each release.
+$latest = Join-Path $out "Neoray-Setup.exe"
+Copy-Item $installer $latest -Force
+"$hash  Neoray-Setup.exe" | Out-File -Encoding ascii "$latest.sha256"
+
 Write-Host ""
 Write-Host "Installer : $installer" -ForegroundColor Green
 Write-Host "SHA-256   : $hash"

@@ -9,7 +9,9 @@
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <RootNamespace>Neoray.App</RootNamespace>
     <AssemblyName>Neoray</AssemblyName>
-    <Version>0.1.1</Version>
+    <!-- Icon inside Neoray.exe: the taskbar, shortcuts and Apps & features all read it from here. -->
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <Version>0.1.2</Version>
   </PropertyGroup>
 
   <ItemGroup>
