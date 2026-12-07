@@ -349,34 +349,65 @@
         <StackPanel Spacing="16" DataContext="{Binding GroupEditor}" x:DataType="vm:GroupEditor">
           <Grid ColumnDefinitions="*,Auto">
             <StackPanel Spacing="3">
-              <TextBlock Classes="h2" Text="{Binding IsSubscription, Converter={x:Static conv:BoolToText.Instance}, ConverterParameter='Edit subscription|Edit group'}"/>
-              <TextBlock Classes="sub" Text="Name, link and how often Neoray fetches new servers."/>
+              <TextBlock Classes="h2" Text="{Binding SheetTitle}"/>
+              <TextBlock Classes="sub" Text="Name, link and how often Neoray fetches new servers." IsVisible="{Binding IsEditing}"/>
             </StackPanel>
             <Button Grid.Column="1" Classes="icon" VerticalAlignment="Top" ToolTip.Tip="Close"
                     Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CloseSheetsCommand}">
               <Path Classes="ic" Data="{StaticResource IcClose}"/>
             </Button>
           </Grid>
-          <StackPanel Spacing="6">
-            <TextBlock Classes="eyebrow" Text="NAME"/>
-            <TextBox Classes="field" Text="{Binding Name}"/>
+          <StackPanel Spacing="16" IsVisible="{Binding IsEditing}">
+            <StackPanel Spacing="6">
+              <TextBlock Classes="eyebrow" Text="NAME"/>
+              <TextBox Classes="field" Text="{Binding Name}"/>
+            </StackPanel>
+            <StackPanel Spacing="6" IsVisible="{Binding IsSubscription}">
+              <TextBlock Classes="eyebrow" Text="SUBSCRIPTION URL"/>
+              <TextBox Classes="field mono" Text="{Binding Url}" Watermark="https://your-provider/sub/…"/>
+            </StackPanel>
+            <StackPanel Spacing="6" IsVisible="{Binding IsSubscription}" HorizontalAlignment="Left" Width="200">
+              <TextBlock Classes="eyebrow" Text="UPDATE EVERY (MIN, 0 = OFF)"/>
+              <NumericUpDown Value="{Binding AutoUpdateMinutes}" Minimum="0" Maximum="10080" Increment="60" FormatString="0"/>
+            </StackPanel>
           </StackPanel>
-          <StackPanel Spacing="6" IsVisible="{Binding IsSubscription}">
-            <TextBlock Classes="eyebrow" Text="SUBSCRIPTION URL"/>
-            <TextBox Classes="field mono" Text="{Binding Url}" Watermark="https://your-provider/sub/…"/>
-          </StackPanel>
-          <StackPanel Spacing="6" IsVisible="{Binding IsSubscription}" HorizontalAlignment="Left" Width="200">
-            <TextBlock Classes="eyebrow" Text="UPDATE EVERY (MIN, 0 = OFF)"/>
-            <NumericUpDown Value="{Binding AutoUpdateMinutes}" Minimum="0" Maximum="10080" Increment="60" FormatString="0"/>
-          </StackPanel>
+
+          <!-- Remove, step 2: says exactly what goes, then one more click. -->
+          <Border IsVisible="{Binding ConfirmingDelete}" CornerRadius="10" Padding="14,12"
+                  BorderBrush="{StaticResource BadBrush}" BorderThickness="1">
+            <Grid ColumnDefinitions="Auto,*">
+              <Path Classes="ic" Data="{StaticResource IcTrash}" Stroke="{StaticResource BadBrush}" VerticalAlignment="Top" Margin="0,1,12,0"/>
+              <TextBlock Grid.Column="1" Text="{Binding DeleteWarning}" TextWrapping="Wrap" LineHeight="20"/>
+            </Grid>
+          </Border>
+
           <TextBlock Text="{Binding Error}" Foreground="{StaticResource BadBrush}" TextWrapping="Wrap"
                      IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-          <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
-            <Button Classes="btn ghost" Content="Cancel" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CloseSheetsCommand}"/>
-            <Button Classes="btn primary" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).SaveGroupEditCommand}">
+
+          <Grid ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding IsEditing}">
+            <Button Classes="btn ghost" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).AskRemoveGroupCommand}">
               <StackPanel Orientation="Horizontal" Spacing="8">
-                <Path Classes="ic sm" Data="{StaticResource IcCheck}"/>
-                <TextBlock Text="Save" FontWeight="SemiBold"/>
+                <Path Classes="ic sm" Data="{StaticResource IcTrash}" Stroke="{StaticResource BadBrush}"/>
+                <TextBlock Text="Remove" Foreground="{StaticResource BadBrush}"/>
+              </StackPanel>
+            </Button>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10">
+              <Button Classes="btn ghost" Content="Cancel" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CloseSheetsCommand}"/>
+              <Button Classes="btn primary" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).SaveGroupEditCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Path Classes="ic sm" Data="{StaticResource IcCheck}"/>
+                  <TextBlock Text="Save" FontWeight="SemiBold"/>
+                </StackPanel>
+              </Button>
+            </StackPanel>
+          </Grid>
+
+          <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right" IsVisible="{Binding ConfirmingDelete}">
+            <Button Classes="btn ghost" Content="Keep it" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CancelRemoveGroupCommand}"/>
+            <Button Classes="btn danger" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).ConfirmRemoveGroupCommand}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Path Classes="ic sm" Data="{StaticResource IcTrash}"/>
+                <TextBlock Text="{Binding IsSubscription, Converter={x:Static conv:BoolToText.Instance}, ConverterParameter='Remove subscription|Remove group'}" FontWeight="SemiBold"/>
               </StackPanel>
             </Button>
           </StackPanel>

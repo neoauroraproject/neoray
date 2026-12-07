@@ -180,6 +180,17 @@ public sealed class SubscriptionService : IAsyncDisposable
             ScheduleAutoUpdate(g);
     }
 
+    /// <summary>
+    /// Removes a subscription (or any group) and every server in it: its auto-update loop stops
+    /// first so a running timer cannot re-create servers for a group that no longer exists.
+    /// </summary>
+    public async Task DeleteAsync(string groupId, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(groupId);
+        StopScheduler(groupId);
+        await _db.DeleteGroupAsync(groupId, cancellationToken).ConfigureAwait(false);
+    }
+
     public void StopScheduler(string groupId)
     {
         lock (_sync)

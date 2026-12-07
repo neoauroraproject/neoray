@@ -72,6 +72,12 @@ public static class RowMenu
         items.Add(null);
         items.Add(new("IcRefresh", "Update subscription", () => vm.RefreshGroupCommand.ExecuteAsync(tab.Id)));
         items.Add(new("IcShield", "Update via VPN", () => vm.RefreshGroupViaVpnCommand.ExecuteAsync(tab.Id), Enabled: vm.IsConnected));
+        if (!tab.IsAll)
+        {
+            items.Add(null);
+            items.Add(new("IcTrash", vm.IsSubscriptionGroup(tab.Id) ? "Remove subscription" : "Remove group",
+                () => vm.RemoveGroupCommand.ExecuteAsync(tab.Id), Danger: true));
+        }
         Show(host, e, items, tab.Name);
     }
 

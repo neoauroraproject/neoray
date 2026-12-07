@@ -139,6 +139,26 @@ public sealed partial class GroupEditor(GroupEntity group) : ObservableObject
     [ObservableProperty] private string _url = group.Url ?? "";
     [ObservableProperty] private decimal _autoUpdateMinutes = group.AutoUpdateMinutes;
     [ObservableProperty] private string _error = "";
+
+    /// <summary>Second step of Remove: the sheet shows what will be deleted and asks once more.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsEditing))]
+    [NotifyPropertyChangedFor(nameof(SheetTitle))]
+    private bool _confirmingDelete;
+
+    public string SheetTitle => ConfirmingDelete
+        ? (IsSubscription ? "Remove subscription" : "Remove group")
+        : (IsSubscription ? "Edit subscription" : "Edit group");
+
+    public bool IsEditing => !ConfirmingDelete;
+
+    /// <summary>Servers that go with the group.</summary>
+    public int ServerCount { get; init; }
+
+    public string DeleteWarning =>
+        (IsSubscription ? $"Remove the subscription \"{Source.Name}\"" : $"Remove the group \"{Source.Name}\"")
+        + (ServerCount == 1 ? " and its 1 server?" : $" and its {ServerCount} servers?")
+        + (IsSubscription ? " Neoray stops updating it. You can add the link again later." : " This can't be undone.");
 }
 
 /// <summary>
@@ -281,6 +301,66 @@ public partial class MainViewModel
         if (g is null) return;
         GroupEditor = new GroupEditor(g);
         IsGroupSheetOpen = true;
+    }
+
+    public bool IsSubscriptionGroup(string groupId) =>
+        Groups.Any(g => g.Id == groupId && g.Type == nameof(GroupType.Subscription));
+
+    /// <summary>Right-click "Remove": opens the group sheet straight on the confirm step.</summary>
+    [RelayCommand]
+    private async Task RemoveGroupAsync(string? groupId)
+    {
+        var g = string.IsNullOrEmpty(groupId) ? null : await _engine.Database.GetGroupAsync(groupId);
+        if (g is null) return;
+        GroupEditor = new GroupEditor(g) { ServerCount = Profiles.Count(p => p.GroupId == g.Id), ConfirmingDelete = true };
+        IsGroupSheetOpen = true;
+    }
+
+    [RelayCommand]
+    private void AskRemoveGroup()
+    {
+        if (GroupEditor is { } ed)
+            GroupEditor = new GroupEditor(ed.Source) { ServerCount = Profiles.Count(p => p.GroupId == ed.Source.Id), ConfirmingDelete = true };
+    }
+
+    [RelayCommand]
+    private void CancelRemoveGroup()
+    {
+        if (GroupEditor is { } ed)
+            ed.ConfirmingDelete = false;
+    }
+
+    [RelayCommand]
+    private async Task ConfirmRemoveGroupAsync()
+    {
+        var ed = GroupEditor;
+        if (ed is null) return;
+        var g = ed.Source;
+
+        var selectedInGroup = SelectedProfileId is { } sel && Profiles.Any(p => p.Id == sel && p.GroupId == g.Id);
+        if (IsConnected && selectedInGroup)
+        {
+            ed.Error = "You're connected to a server in this group. Disconnect first, then remove it.";
+            ed.ConfirmingDelete = false;
+            return;
+        }
+
+        try
+        {
+            await _engine.Subscriptions.DeleteAsync(g.Id);
+            IsGroupSheetOpen = false;
+            if (selectedInGroup)
+                SelectedProfileId = null;
+            await RefreshListsAsync();
+            await SelectFirstIfNoneAsync();
+            Toast(ed.IsSubscription ? "Subscription removed" : "Group removed",
+                ed.ServerCount == 1 ? $"{g.Name}: 1 server removed" : $"{g.Name}: {ed.ServerCount} servers removed");
+        }
+        catch (Exception ex)
+        {
+            ed.Error = ex.Message;
+            ed.ConfirmingDelete = false;
+        }
     }
 
     [RelayCommand]
