@@ -155,9 +155,19 @@
   .band .get .meta, .band .get .meta a { color: #AEB4CC; }
 
   /* ── English + footer ────────────────────── */
-  .en { direction: ltr; text-align: left; font-size: 16px; }
+  .en { border-top: 1px solid var(--line); direction: ltr; text-align: left; font-size: 16px; }
   .en h2 { font-size: 26px; }
   .en p { max-width: 42em; color: var(--ink-soft); margin: 0 0 12px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .credits { display: grid; grid-template-columns: 1fr 1fr; gap: 0 56px; padding: 64px 0 56px; }
+  .credit { padding-top: 4px; }
+  .credit p { margin: 0 0 6px; color: var(--ink-soft); font-size: 16px; }
+  .credit .who { font-size: 20px; color: var(--ink); }
+  .credit.sponsor .who b { color: var(--indigo); }
+  .credit .links { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 12px; font-size: 15.5px; }
+  .credit .links a { color: var(--ink); text-decoration-color: var(--line); text-underline-offset: 5px; }
+  .credit .links a:hover { text-decoration-color: var(--indigo); }
+  @media (max-width: 900px) { .credits { grid-template-columns: 1fr; gap: 36px; } }
   footer { padding: 40px 0 56px; border-top: 1px solid var(--line); font-size: 15px; color: var(--muted); }
   footer .row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 18px; }
   footer nav { display: flex; flex-wrap: wrap; gap: 8px 22px; }
@@ -294,7 +304,7 @@
   <div class="wrap grid">
     <div>
       <h2 id="download-title">نئوری را دانلود کنید</h2>
-      <p class="intro">رایگان، بدون ثبت‌نام. فایل از گیت‌هاب دانلود می‌شود.</p>
+      <p class="intro">رایگان، بدون ثبت‌نام، با پشتیبانی و حمایت <a href="https://hmray.pro" style="color:#fff">HMRay</a>. فایل از گیت‌هاب دانلود می‌شود.</p>
       <div class="get">
         <a class="btn-download" href="https://github.com/neoauroraproject/neoray/releases/latest/download/Neoray-Setup.exe" data-download>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
@@ -316,19 +326,38 @@
 </section>
 
 <div class="wrap">
+  <section class="credits" aria-labelledby="credits-title">
+    <h2 id="credits-title" class="sr-only">سازندگان و حامیان</h2>
+    <div class="credit">
+      <p class="who">ساخته‌ی <b>NeoProject</b></p>
+      <p>ابزارها، پنل‌ها و اپ‌هایی برای کسانی که سرور و سرویس خودشان را دارند.</p>
+      <p class="links">
+        <a href="https://neoproject.dev">neoproject.dev</a>
+        <a href="https://t.me/neoaurora">کانال تلگرام <span class="latin">@neoaurora</span></a>
+      </p>
+    </div>
+    <div class="credit sponsor">
+      <p class="who">پشتیبانی و حمایت: <b>HMRay</b></p>
+      <p>پشتیبانی و حمایت نئوری توسط HMRay انجام شده است.</p>
+      <p class="links">
+        <a href="https://hmray.pro">hmray.pro</a>
+        <a href="https://t.me/hmrayserver">کانال تلگرام <span class="latin">@hmrayserver</span></a>
+      </p>
+    </div>
+  </section>
+
   <section class="en" lang="en" aria-labelledby="en-title">
     <h2 id="en-title">In English</h2>
     <p>Neoray is a Windows client for V2Ray, Xray and sing-box configs. Paste a link, press connect: Smart mode picks the fastest working server and switches if it drops, local sites stay direct, and an AI check tells you whether ChatGPT, Gemini and others open from that server.</p>
     <p>Windows 10 (1607+) or 11, 64-bit. <a href="https://github.com/neoauroraproject/neoray/releases/latest/download/Neoray-Setup.exe">Download the installer</a> or see <a href="https://github.com/neoauroraproject/neoray/releases">all releases</a>.</p>
   </section>
 
+
   <footer>
     <div class="row">
-      <span>نئوری بخشی از <a href="https://neoproject.dev">NeoProject</a> است.</span>
+      <span>© ۲۰۲۶ NeoProject</span>
       <nav aria-label="لینک‌ها">
-        <a href="https://neoproject.dev">neoproject.dev</a>
-        <a href="https://t.me/neoaurora">کانال @neoaurora</a>
-        <a href="https://t.me/hmraysupport">پشتیبانی</a>
+        <a href="https://t.me/hmraysupport">پشتیبانی فنی</a>
         <a href="https://neoproject.dev/donate">حمایت مالی</a>
         <a href="https://github.com/neoauroraproject/neoray">گیت‌هاب</a>
       </nav>
