@@ -37,7 +37,7 @@
 
 <table>
 <tr>
-<td align="center" width="640">
+<td align="center">
 <br>
 <a href="https://github.com/neoauroraproject/neoray/releases/latest/download/Neoray-Setup.exe"><img src="https://img.shields.io/badge/Download_for_Windows-Neoray_Setup-16a34a?style=for-the-badge&logo=windows&logoColor=white" alt="Download Neoray for Windows" height="46"></a>
 <br><br>
@@ -49,14 +49,14 @@
 <img src="https://img.shields.io/github/downloads/neoauroraproject/neoray/total?style=flat-square&label=downloads&color=0ea5e9" alt="Downloads">
 </sub>
 <br><br>
-<table>
+<table dir="rtl">
 <tr>
 <td align="center" width="33%">⬇️<br><b dir="rtl">۱. دانلود</b><br><sub>Click the green button</sub></td>
-<td align="center" width="33%">🖱️<br><b dir="rtl">۲. اجرا و نصب</b><br><sub dir="rtl">فایل را باز کنید ← Next ← Install</sub></td>
+<td align="center" width="33%">🖱️<br><b dir="rtl">۲. اجرا و نصب</b><br><sub dir="rtl">فایل را باز کنید و Install را بزنید</sub></td>
 <td align="center" width="33%">⚡<br><b dir="rtl">۳. Paste و اتصال</b><br><sub dir="rtl">لینک کانفیگ را Paste کنید و وصل شوید</sub></td>
 </tr>
 </table>
-<sub dir="rtl">اگر ویندوز پیام «Windows protected your PC» داد: <b>More info</b> ← <b>Run anyway</b></sub><br>
+<sub dir="rtl">اگر ویندوز هشدار آبی داد، روی <b>More info</b> و بعد <b>Run anyway</b> بزنید.</sub><br>
 <sub>Windows may show “Windows protected your PC”: click <b>More info</b> → <b>Run anyway</b>. &nbsp;·&nbsp; <a href="https://github.com/neoauroraproject/neoray/releases">All versions</a></sub>
 <br><br>
 </td>
