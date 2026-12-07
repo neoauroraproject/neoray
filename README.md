@@ -31,6 +31,40 @@
 </div>
 <!-- neo:header:end -->
 
+<a id="دانلود"></a>
+
+<div align="center">
+
+<table>
+<tr>
+<td align="center" width="640">
+<br>
+<a href="https://github.com/neoauroraproject/neoray/releases/latest/download/Neoray-Setup.exe"><img src="https://img.shields.io/badge/Download_for_Windows-Neoray_Setup-16a34a?style=for-the-badge&logo=windows&logoColor=white" alt="Download Neoray for Windows" height="46"></a>
+<br><br>
+<b dir="rtl">دانلود مستقیم آخرین نسخه برای ویندوز</b><br>
+<sub>
+<img src="https://img.shields.io/github/v/release/neoauroraproject/neoray?style=flat-square&label=version&color=5b5cf6" alt="Version">
+<img src="https://img.shields.io/badge/Windows-10_%2F_11_·_64--bit-111827?style=flat-square" alt="Windows 10 / 11, 64-bit">
+<img src="https://img.shields.io/badge/size-~39_MB-64748b?style=flat-square" alt="About 39 MB">
+<img src="https://img.shields.io/github/downloads/neoauroraproject/neoray/total?style=flat-square&label=downloads&color=0ea5e9" alt="Downloads">
+</sub>
+<br><br>
+<table>
+<tr>
+<td align="center" width="33%">⬇️<br><b dir="rtl">۱. دانلود</b><br><sub>Click the green button</sub></td>
+<td align="center" width="33%">🖱️<br><b dir="rtl">۲. اجرا و نصب</b><br><sub dir="rtl">فایل را باز کنید ← Next ← Install</sub></td>
+<td align="center" width="33%">⚡<br><b dir="rtl">۳. Paste و اتصال</b><br><sub dir="rtl">لینک کانفیگ را Paste کنید و وصل شوید</sub></td>
+</tr>
+</table>
+<sub dir="rtl">اگر ویندوز پیام «Windows protected your PC» داد: <b>More info</b> ← <b>Run anyway</b></sub><br>
+<sub>Windows may show “Windows protected your PC”: click <b>More info</b> → <b>Run anyway</b>. &nbsp;·&nbsp; <a href="https://github.com/neoauroraproject/neoray/releases">All versions</a></sub>
+<br><br>
+</td>
+</tr>
+</table>
+
+</div>
+
 <a id="فارسی"></a>
 
 <div dir="rtl">
@@ -62,7 +96,7 @@
 
 ## نصب
 
-آخرین نسخه را از [Releases](https://github.com/neoauroraproject/neoray/releases/latest) بگیرید و `Neoray-Setup-x.y.z.exe` را اجرا کنید. برنامه در `Program Files\Neoray` نصب می‌شود و میان‌بر منوی استارت و دسکتاپ می‌سازد.
+**[دانلود مستقیم آخرین نسخه](https://github.com/neoauroraproject/neoray/releases/latest/download/Neoray-Setup.exe)** و اجرای فایل؛ همین. (نسخه‌های قبلی در [Releases](https://github.com/neoauroraproject/neoray/releases)) برنامه در `Program Files\Neoray` نصب می‌شود و میان‌بر منوی استارت و دسکتاپ می‌سازد.
 
 - ویندوز ۱۰ (نسخه‌ی ۱۶۰۷ به بعد) یا ویندوز ۱۱، ۶۴ بیتی؛ روی پردازنده‌ی ARM فقط ویندوز ۱۱
 - نیازی به نصب .NET نیست؛ همه‌چیز داخل فایل نصب است
@@ -132,14 +166,14 @@ Neoray is a Windows client for V2Ray / Xray / sing-box configs, built for people
 
 ### Install
 
-Download `Neoray-Setup-x.y.z.exe` from [Releases](https://github.com/neoauroraproject/neoray/releases/latest). Windows 10 (1607+) or 11, x64; Windows 11 on ARM also works. No .NET install needed.
+**[Download the latest installer](https://github.com/neoauroraproject/neoray/releases/latest/download/Neoray-Setup.exe)** and run it (older versions: [Releases](https://github.com/neoauroraproject/neoray/releases)). Windows 10 (1607+) or 11, x64; Windows 11 on ARM also works. No .NET install needed.
 
 ### Download
 
-Only the installer is published here; the source code is private. Every release ships `Neoray-Setup-x.y.z.exe` with a `.sha256` next to it. Check it in PowerShell:
+Only the installer is published here; the source code is private. Every release ships `Neoray-Setup-x.y.z.exe` and the same file as `Neoray-Setup.exe` (the direct link above), each with a `.sha256` next to it. Check it in PowerShell:
 
 ```powershell
-Get-FileHash .\Neoray-Setup-0.1.0.exe -Algorithm SHA256
+Get-FileHash .\Neoray-Setup.exe -Algorithm SHA256
 ```
 
 Neoray checks this page for new versions (Settings → Update) and runs the new installer for you.
