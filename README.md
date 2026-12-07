@@ -52,7 +52,11 @@
 </tr>
 <tr>
 <td>📥 <b>همه‌ی پروتکل‌ها</b><br>VLESS، VMess، Trojan، Shadowsocks، Hysteria / Hysteria2، TUIC، AnyTLS، WireGuard، Naive و SOCKS/HTTP؛ لینک تکی یا اشتراک با به‌روزرسانی خودکار.</td>
-<td>🧭 <b>مسیریابی ساده</b><br>هوشمند (با قانون‌های شما)، همه از تانل، یا همه مستقیم؛ قانون‌ها یک‌خطی‌اند، برای دامنه، IP یا پروسه.</td>
+<td>🧭 <b>سایت‌های داخلی مستقیم (geosite / geoip)</b><br>ترافیک ایران، روسیه، چین یا ترکیه با یک کلیک مستقیم می‌رود و بانک و سایت‌های داخلی بدون VPN باز می‌شوند؛ لیست‌ها از Chocolate4U و SagerNet روی گیت‌هاب.</td>
+</tr>
+<tr>
+<td>🔗 <b>اشتراک‌گذاری و ویرایش، مثل v2rayN</b><br>QR کد و لینک هر سرور، کپی همه‌ی لینک‌های یک گروه، ویرایش کامل کانفیگ (آدرس، UUID، ترنسپورت، TLS، Reality) و ویرایش لینک و زمان به‌روزرسانی اشتراک.</td>
+<td>🔄 <b>به‌روزرسانی خودکار</b><br>موقع اجرا گیت‌هاب را چک می‌کند، نسخه‌ی جدید را (اگر گیت‌هاب فیلتر بود از داخل تانل) دانلود و با checksum بررسی می‌کند و با یک کلیک نصب می‌شود.</td>
 </tr>
 </table>
 
@@ -60,7 +64,8 @@
 
 آخرین نسخه را از [Releases](https://github.com/neoauroraproject/neoray/releases/latest) بگیرید و `Neoray-Setup-x.y.z.exe` را اجرا کنید. برنامه در `Program Files\Neoray` نصب می‌شود و میان‌بر منوی استارت و دسکتاپ می‌سازد.
 
-- ویندوز ۱۰ یا ۱۱، ۶۴ بیتی
+- ویندوز ۱۰ (نسخه‌ی ۱۶۰۷ به بعد) یا ویندوز ۱۱، ۶۴ بیتی؛ روی پردازنده‌ی ARM فقط ویندوز ۱۱
+- نیازی به نصب .NET نیست؛ همه‌چیز داخل فایل نصب است
 - برای حالت TUN دسترسی ادمین لازم است؛ حالت Proxy بدون آن کار می‌کند
 - هسته‌ها (sing-box و Xray) و فایل‌های geo در اولین اجرا از مخزن رسمی خودشان دانلود می‌شوند
 
@@ -140,12 +145,15 @@ Neoray is a Windows client for V2Ray / Xray / sing-box configs, built for people
 - **Safeguard**: DNS / WebRTC / IPv6 / location leak tests, Windows time-zone sync to the exit country, a 0–100 protection score and a kill switch.
 - **Proxy or TUN**: system proxy, or a TUN adapter for the whole machine. If TUN needs admin rights, *Restart as Administrator* relaunches elevated and resumes the connection.
 - **Speedtest by Ookla**: your line without the VPN as a baseline, then through the tunnel.
+- **Direct countries (geosite / geoip)**: Iran, Russia, China or Türkiye go straight out in Smart routing, using rule sets from Chocolate4U and SagerNet on GitHub.
+- **Share and edit, like v2rayN**: QR code and link for any server, copy a whole group, full server editor (address, UUID, transport, TLS, Reality) and subscription editor (URL, update interval).
+- **Automatic updates**: checks GitHub on start, downloads the new installer (through the tunnel if GitHub is filtered), verifies its SHA-256 and installs with one click.
 - **Protocols**: VLESS, VMess, Trojan, Shadowsocks, Hysteria / Hysteria2, TUIC, AnyTLS, WireGuard, Naive, SOCKS and HTTP. Single links or subscriptions with auto-update.
 - **Cores**: sing-box and Xray, picked per protocol and downloaded from their official releases on first run.
 
 ### Install
 
-Download `Neoray-Setup-x.y.z.exe` from [Releases](https://github.com/neoauroraproject/neoray/releases/latest). Windows 10/11 x64. TUN mode needs administrator rights; Proxy mode does not.
+Download `Neoray-Setup-x.y.z.exe` from [Releases](https://github.com/neoauroraproject/neoray/releases/latest). Windows 10 (1607+) or 11, x64; Windows 11 on ARM also works. No .NET install needed.
 
 ### Build
 

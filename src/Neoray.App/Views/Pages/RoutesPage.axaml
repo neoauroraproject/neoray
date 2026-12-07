@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Neoray.App.ViewModels"
              xmlns:m="using:Neoray.Engine.Models"
+             xmlns:conv="using:Neoray.App.Converters"
              x:Class="Neoray.App.Views.Pages.RoutesPage"
              x:DataType="vm:MainViewModel">
 
@@ -41,6 +42,37 @@
           </StackPanel>
         </Button>
       </Grid>
+
+      <Border Classes="card">
+        <StackPanel Spacing="14">
+          <StackPanel Spacing="2">
+            <TextBlock Classes="h2" Text="Go direct for these countries"/>
+            <TextBlock Classes="sub" TextWrapping="Wrap" Text="Sites and IPs of the countries you pick skip the VPN in Smart mode: local banks, shops and government sites keep working and stay fast. Lists come from geosite / geoip rule sets on GitHub."/>
+          </StackPanel>
+          <ItemsControl ItemsSource="{Binding DirectCountries}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:DirectCountryOption">
+                <Button Classes="country-chip" Classes.on="{Binding IsOn}" Margin="0,0,10,10"
+                        Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ToggleDirectCountryCommand}"
+                        CommandParameter="{Binding Code}">
+                  <StackPanel Orientation="Horizontal" Spacing="9">
+                    <Border Classes="flag">
+                      <Image Source="{Binding Code, Converter={x:Static conv:FlagConverter.Instance}}" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                    </Border>
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center"/>
+                    <Path Classes="ic sm accent" Data="{StaticResource IcCheck}" IsVisible="{Binding IsOn}" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Classes="sub" Text="{Binding DirectCountriesNote}" TextWrapping="Wrap"
+                     IsVisible="{Binding DirectCountriesNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+        </StackPanel>
+      </Border>
 
       <Border Classes="card">
         <StackPanel Spacing="14">

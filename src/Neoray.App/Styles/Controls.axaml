@@ -783,6 +783,23 @@
     <Setter Property="Padding" Value="6" />
     <Setter Property="MaxWidth" Value="420" />
   </Style>
+  <Style Selector="Button.country-chip">
+    <Setter Property="Background" Value="White" />
+    <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Padding" Value="12,8,14,8" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.country-chip:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#F7F7FC" />
+    <Setter Property="BorderBrush" Value="#D5D7E6" />
+  </Style>
+  <Style Selector="Button.country-chip.on /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#F1F1FF" />
+    <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+  </Style>
+
   <Style Selector="Button.menu-item">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />

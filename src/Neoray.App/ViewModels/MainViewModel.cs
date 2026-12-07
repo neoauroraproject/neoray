@@ -224,7 +224,7 @@ public partial class MainViewModel : ObservableObject
     private string _updateChannel = "stable";
 
     [ObservableProperty]
-    private string _updateRepo = "neo-studio/Neoray";
+    private string _updateRepo = "neoauroraproject/neoray";
 
     [ObservableProperty]
     private bool _autoCheckUpdate = true;
@@ -669,6 +669,9 @@ public partial class MainViewModel : ObservableObject
                 await DownloadAssetsAsync();
             }
             // Relaunched elevated from "Restart as Administrator": finish the TUN connect the user asked for.
+            StartUpdateWatch();
+            if (settings.AutoStart)
+                _ = Task.Run(() => AutoStart.Set(true)); // refresh the logon task (exe path, old Run key)
             bool resumeTun = App.StartupArgs.Contains(App.ResumeTunArg) && Elevator.IsElevated();
             if (resumeTun)
             {
@@ -784,6 +787,7 @@ public partial class MainViewModel : ObservableObject
     private void ApplySettingsToVmCore(AppSettings s)
     {
         LoadProfileSettings(s);
+        LoadDirectCountries(s);
         ConnectionMode = s.ConnectionMode;
         IsProxyMode = s.ConnectionMode == ConnectionMode.Proxy;
         RoutingMode = s.RoutingMode;
@@ -1396,6 +1400,7 @@ public partial class MainViewModel : ObservableObject
             s.RoutingMode = i;
             await _engine.SaveSettingsAsync(s);
             StatusMessage = $"Routing: {i}";
+            UpdateDirectCountriesNote(s);
             if (IsConnected)
             {
                 await _engine.DisconnectAsync();
@@ -1479,30 +1484,14 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private async Task CheckUpdateAsync()
     {
+        if (IsUpdateReady)
+        {
+            UpdateStatus = $"{UpdateReadyVersion} is ready. Click Update at the top to install.";
+            return;
+        }
         UpdateStatus = "Checking…";
-        try
-        {
-            AppSettings settings = await _engine.GetSettingsAsync();
-            AppUpdateInfo info = await _engine.Updates.CheckAsync(settings.UpdateRepo, settings.UpdateChannel);
-            if ((object)info == null || string.IsNullOrEmpty(info.AssetUrl))
-            {
-                UpdateStatus = "Up to date (or release repo not published yet)";
-                return;
-            }
-            UpdateStatus = "Downloading " + info.Version + "…";
-            string exe = Environment.ProcessPath ?? "Neoray.exe";
-            Progress<AssetDownloadProgress> progress = new Progress<AssetDownloadProgress>(delegate(AssetDownloadProgress p)
-            {
-                UpdateStatus = $"Update {p.Percent:0.#}%";
-            });
-            await _engine.Updates.LaunchUpdaterAsync(info.AssetUrl, exe, null, progress);
-            UpdateStatus = "Updater launched — app will restart";
-        }
-        catch (Exception ex2)
-        {
-            Exception ex = ex2;
-            UpdateStatus = ex.Message;
-        }
+        AppSettings settings = await _engine.GetSettingsAsync();
+        UpdateStatus = await CheckAndDownloadUpdateAsync(settings, manual: true);
     }
 
     [RelayCommand]
@@ -1595,27 +1584,7 @@ public partial class MainViewModel : ObservableObject
     {
         try
         {
-            if (!OperatingSystem.IsWindows())
-            {
-                return;
-            }
-            using RegistryKey registryKey = Registry.CurrentUser.OpenSubKey("Software\\Microsoft\\Windows\\CurrentVersion\\Run", writable: true);
-            if (registryKey == null)
-            {
-                return;
-            }
-            string processPath = Environment.ProcessPath;
-            if (!string.IsNullOrEmpty(processPath))
-            {
-                if (enable)
-                {
-                    registryKey.SetValue("Neoray", "\"" + processPath + "\"");
-                }
-                else
-                {
-                    registryKey.DeleteValue("Neoray", throwOnMissingValue: false);
-                }
-            }
+            AutoStart.Set(enable);
         }
         catch
         {

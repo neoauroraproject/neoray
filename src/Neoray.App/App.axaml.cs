@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
@@ -29,6 +30,7 @@ public partial class App : Application
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Services.FileLog.Write("crash", e.ExceptionObject?.ToString() ?? "");
         TaskScheduler.UnobservedTaskException += (_, e) => Services.FileLog.Write("task", e.Exception.ToString());
         _ = Engine.InitializeAsync();
+        ListenForShowRequests();
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
@@ -56,6 +58,28 @@ public partial class App : Application
     }
 
     private static bool _quitting;
+
+    /// <summary>A second launch signals this event (see Program); bring our window forward.</summary>
+    private static void ListenForShowRequests()
+    {
+        EventWaitHandle show;
+        try
+        {
+            show = new EventWaitHandle(false, EventResetMode.AutoReset, Program.ShowEventName);
+        }
+        catch (Exception ex)
+        {
+            Services.FileLog.Write("app", "show event unavailable: " + ex.Message);
+            return;
+        }
+        var thread = new Thread(() =>
+        {
+            while (show.WaitOne())
+                Dispatcher.UIThread.Post(() => (Current as App)?.ShowWindow());
+        })
+        { IsBackground = true, Name = "neoray-show" };
+        thread.Start();
+    }
 
     private static MainWindow? MainWindow =>
         (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow as MainWindow;

@@ -24,6 +24,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         _vm = new MainViewModel(App.Engine);
         _vm.ReadClipboard = ReadClipboardAsync;
+        _vm.WriteClipboard = WriteClipboardAsync;
         DataContext = _vm;
 
         Opened += OnApplyStartupWindowState;
@@ -42,6 +43,13 @@ public partial class MainWindow : Window
                 _vm.ConnectToggleCommand.Execute(null);
             };
         }
+    }
+
+    private async Task WriteClipboardAsync(string text)
+    {
+        var clipboard = Clipboard ?? GetTopLevel(this)?.Clipboard;
+        if (clipboard is not null)
+            await clipboard.SetTextAsync(text);
     }
 
     private async Task<string?> ReadClipboardAsync()
@@ -76,9 +84,10 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (e.Key == Key.Escape && _vm.IsAddSheetOpen)
+        if (e.Key == Key.Escape && (_vm.IsAddSheetOpen || _vm.IsEditSheetOpen || _vm.IsGroupSheetOpen || _vm.IsShareSheetOpen))
         {
             _vm.IsAddSheetOpen = false;
+            _vm.CloseSheetsCommand.Execute(null);
             e.Handled = true;
             return;
         }
@@ -117,7 +126,11 @@ public partial class MainWindow : Window
         }
     }
 
-    private void OnScrimPressed(object? sender, PointerPressedEventArgs e) => _vm.IsAddSheetOpen = false;
+    private void OnScrimPressed(object? sender, PointerPressedEventArgs e)
+    {
+        _vm.IsAddSheetOpen = false;
+        _vm.CloseSheetsCommand.Execute(null);
+    }
 
     // ── Drag and drop: text with links, or .txt / .conf / .json files ──
     private void OnDragEnter(object? sender, DragEventArgs e)

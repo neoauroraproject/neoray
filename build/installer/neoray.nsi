@@ -29,6 +29,7 @@ SetCompressor /SOLID lzma
 !include "MUI2.nsh"
 !include "x64.nsh"
 !include "LogicLib.nsh"
+!include "WinVer.nsh"
 
 Name "${APP}"
 OutFile "${OUT_FILE}"
@@ -69,9 +70,21 @@ VIAddVersionKey "LegalCopyright" "© ${COMPANY}"
   Sleep 600
 !macroend
 
+; Neoray is a self-contained .NET 9 x64 app: Windows 10 1607 (build 14393) or newer, x64,
+; or Windows 11 on ARM (x64 emulation). Say so plainly instead of failing after install.
 Function .onInit
-  ${IfNot} ${RunningX64}
-    MessageBox MB_ICONSTOP "${APP} needs 64-bit Windows 10 or later."
+  ${IfNot} ${AtLeastWin10}
+  ${OrIfNot} ${AtLeastBuild} 14393
+    MessageBox MB_ICONSTOP "${APP} needs Windows 10 (version 1607) or Windows 11.$\r$\n$\r$\nنئوری به ویندوز ۱۰ (نسخه‌ی ۱۶۰۷ به بعد) یا ویندوز ۱۱ نیاز دارد." /SD IDOK
+    Abort
+  ${EndIf}
+  ${If} ${IsNativeARM64}
+    ${IfNot} ${AtLeastBuild} 22000
+      MessageBox MB_ICONSTOP "${APP} on ARM needs Windows 11.$\r$\n$\r$\nنئوری روی پردازنده‌ی ARM فقط با ویندوز ۱۱ اجرا می‌شود." /SD IDOK
+      Abort
+    ${EndIf}
+  ${ElseIfNot} ${RunningX64}
+    MessageBox MB_ICONSTOP "${APP} needs 64-bit Windows.$\r$\n$\r$\nنئوری به ویندوز ۶۴ بیتی نیاز دارد." /SD IDOK
     Abort
   ${EndIf}
   SetRegView 64
@@ -124,6 +137,9 @@ SectionEnd
 
 Section "Uninstall"
   !insertmacro StopApp
+  ; "Start with Windows" logon task created by the app.
+  nsExec::Exec 'schtasks /Delete /TN "Neoray" /F'
+  Pop $0
   Delete "$SMPROGRAMS\${APP}.lnk"
   Delete "$DESKTOP\${APP}.lnk"
   RMDir /r "$INSTDIR"

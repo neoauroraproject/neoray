@@ -157,6 +157,65 @@ public class SingBoxConfigIntegrationTests
         Assert.Equal(new[] { "http/1.1" }, alpn.Select(a => a!.GetValue<string>()).ToArray());
     }
 
+    // Country rules: TLD always present; rule sets only for files that exist.
+    [Fact]
+    public void Build_DirectCountries_AddsTldAndExistingRuleSets()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), $"neo-rs-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(dir);
+        try
+        {
+            File.WriteAllBytes(GeoRuleService.IpFile(dir, "ir"), [(byte)'S', (byte)'R', (byte)'S', 1, 0, 0, 0, 0, 0]);
+            var settings = new AppSettings { DirectCountries = ["ir", "ru", "zz"] };
+            var json = new SingBoxConfigBuilder { RuleSetDir = dir }.Build(WsProfile(null), settings);
+            var route = System.Text.Json.Nodes.JsonNode.Parse(json)!["route"]!;
+
+            var sets = route["rule_set"]!.AsArray().Select(r => r!["tag"]!.GetValue<string>()).ToArray();
+            Assert.Equal(new[] { "geoip-ir" }, sets);
+            var rules = route["rules"]!.AsArray();
+            Assert.Contains(rules, r => r!["domain_suffix"]?.AsArray().Select(x => x!.GetValue<string>()).SequenceEqual(new[] { "ir", "ru" }) == true);
+            Assert.Contains(rules, r => r!["rule_set"] is not null && r["outbound"]!.GetValue<string>() == "direct");
+
+            var global = new SingBoxConfigBuilder { RuleSetDir = dir }.Build(WsProfile(null),
+                new AppSettings { DirectCountries = ["ir"], RoutingMode = RoutingMode.Global });
+            Assert.Null(System.Text.Json.Nodes.JsonNode.Parse(global)!["route"]!["rule_set"]);
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
+    }
+
+    // Real rule sets in %LocalAppData%\Neoray\geo must pass sing-box check (skipped when absent).
+    [Fact]
+    public void Build_DirectCountries_RealRuleSetsPassSingBoxCheck()
+    {
+        var singBoxExe = ResolveSingBox();
+        var geo = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Neoray", "geo");
+        if (singBoxExe is null || !File.Exists(GeoRuleService.IpFile(geo, "ir")))
+            return;
+
+        var settings = new AppSettings { MixedPort = 20911, HttpPort = 20912, SocksPort = 20913, DirectCountries = ["ir", "ru", "cn", "tr"] };
+        var json = new SingBoxConfigBuilder { RuleSetDir = geo }.Build(WsProfile(null), settings);
+        var cfgPath = Path.Combine(Path.GetTempPath(), $"neo-rs-{Guid.NewGuid():N}.json");
+        File.WriteAllText(cfgPath, json);
+        try
+        {
+            var psi = new ProcessStartInfo(singBoxExe, $"check -c \"{cfgPath}\"")
+            {
+                UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true,
+            };
+            using var p = Process.Start(psi)!;
+            var err = p.StandardError.ReadToEnd();
+            p.WaitForExit(10000);
+            Assert.True(p.ExitCode == 0, $"sing-box check failed: {err}\n{json}");
+        }
+        finally
+        {
+            File.Delete(cfgPath);
+        }
+    }
+
     private static ProxyProfile WsProfile(string? alpn) => new()
     {
         Name = "ws",

@@ -114,7 +114,11 @@ public partial class MainViewModel
         KillSwitchActive = _engine.Safeguard.KillSwitchActive;
         NotifyStage();
         if (value is ConnectionState.Connected or ConnectionState.Disconnected)
+        {
             OnConnectionChangedForAi(value == ConnectionState.Connected);
+            OnConnectionChangedForGeo(value == ConnectionState.Connected);
+            OnConnectionChangedForUpdate(value == ConnectionState.Connected);
+        }
     }
 
     partial void OnHomeFlagChanged(string? value) => NotifyStage();

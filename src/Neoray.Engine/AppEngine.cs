@@ -17,15 +17,16 @@ public sealed class AppEngine : IAsyncDisposable
         Database = new DatabaseService(Paths);
         CoreHost = new CoreHost();
         CoreSelector = new CoreSelector();
-        SingBoxConfig = new SingBoxConfigBuilder();
-        XrayConfig = new XrayConfigBuilder();
+        SingBoxConfig = new SingBoxConfigBuilder { RuleSetDir = Paths.Geo };
+        XrayConfig = new XrayConfigBuilder { GeoDir = Paths.Bin };
+        GeoRules = new GeoRuleService(Paths);
         SystemProxy = new SystemProxyService();
         Tun = new TunService();
         Connectivity = new ConnectivityService();
         Safeguard = new SafeguardService(Paths, new GeoLocator());
         Traffic = new TrafficMonitor();
         Connection = new ConnectionService(
-            Paths, Database, CoreSelector, SingBoxConfig, XrayConfig, CoreHost, SystemProxy, Tun, Connectivity, Safeguard, Traffic);
+            Paths, Database, CoreSelector, SingBoxConfig, XrayConfig, CoreHost, SystemProxy, Tun, Connectivity, Safeguard, Traffic, GeoRules);
         Subscriptions = new SubscriptionService(Database);
         Assets = new AssetDownloader(Paths);
         SpeedTest = new SpeedTestService(Paths);
@@ -36,6 +37,7 @@ public sealed class AppEngine : IAsyncDisposable
     }
 
     public PathsService Paths { get; }
+    public GeoRuleService GeoRules { get; }
     public DatabaseService Database { get; }
     public CoreHost CoreHost { get; }
     public CoreSelector CoreSelector { get; }
@@ -122,7 +124,11 @@ public sealed class AppEngine : IAsyncDisposable
     public async Task<AppSettings> GetSettingsAsync(CancellationToken cancellationToken = default)
     {
         await EnsureInitAsync(cancellationToken).ConfigureAwait(false);
-        return await Database.GetSettingsAsync(cancellationToken).ConfigureAwait(false);
+        var settings = await Database.GetSettingsAsync(cancellationToken).ConfigureAwait(false);
+        // Early builds pointed updates at a placeholder repo.
+        if (string.IsNullOrWhiteSpace(settings.UpdateRepo) || settings.UpdateRepo == "neo-studio/Neoray")
+            settings.UpdateRepo = "neoauroraproject/neoray";
+        return settings;
     }
 
     public async Task SaveSettingsAsync(AppSettings settings, CancellationToken cancellationToken = default)

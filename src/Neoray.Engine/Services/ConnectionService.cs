@@ -25,6 +25,7 @@ public sealed class ConnectionService : IAsyncDisposable
     private string? _lastError;
     private CoreKind? _activeCore;
     private string? _activeProfileId;
+    private readonly GeoRuleService? _geoRules;
 
     public ConnectionService(
         PathsService paths,
@@ -37,8 +38,10 @@ public sealed class ConnectionService : IAsyncDisposable
         TunService tun,
         ConnectivityService connectivity,
         SafeguardService safeguard,
-        TrafficMonitor traffic)
+        TrafficMonitor traffic,
+        GeoRuleService? geoRules = null)
     {
+        _geoRules = geoRules;
         _paths = paths;
         _db = db;
         _selector = selector;
@@ -123,6 +126,15 @@ public sealed class ConnectionService : IAsyncDisposable
             string json;
             if (core == CoreKind.SingBox)
             {
+                // First use of a direct country: one quick try to fetch its rule sets. Never fatal;
+                // the app refreshes them through the tunnel once connected.
+                if (_geoRules is not null && settings.RoutingMode == RoutingMode.Smart
+                    && _geoRules.HasMissing(settings.DirectCountries) && !_core.IsRunning)
+                {
+                    await _geoRules.EnsureAsync(settings.DirectCountries, timeout: TimeSpan.FromSeconds(6),
+                        cancellationToken: cancellationToken).ConfigureAwait(false);
+                }
+
                 if (useTun)
                 {
                     _tun.Enable(settings);

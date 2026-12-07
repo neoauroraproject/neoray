@@ -19,10 +19,12 @@
     <PackageReference Include="Avalonia.Fonts.Inter" Version="11.2.3" />
     <PackageReference Include="Avalonia.Diagnostics" Version="11.2.3" Condition="'$(Configuration)' == 'Debug'" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+    <PackageReference Include="QRCoder" Version="1.9.0" />
   </ItemGroup>
 
   <ItemGroup>
     <AvaloniaResource Include="Assets\app.ico" />
+    <AvaloniaResource Include="Assets\logo.png" />
     <AvaloniaResource Include="Assets\Flags\*.png" />
     <ProjectReference Include="..\Neoray.Engine\Neoray.Engine.csproj" />
     <ProjectReference Include="..\Neoray.Protocols\Neoray.Protocols.csproj" />

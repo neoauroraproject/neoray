@@ -80,6 +80,9 @@ public sealed class AppSettings
 
     public RoutingMode RoutingMode { get; set; } = RoutingMode.Smart;
 
+    /// <summary>Countries (geoip/geosite codes such as "ir") that bypass the tunnel in Smart routing.</summary>
+    public List<string> DirectCountries { get; set; } = ["ir"];
+
     /// <summary>stable | beta | nightly</summary>
     public string UpdateChannel { get; set; } = "stable";
 
@@ -93,7 +96,7 @@ public sealed class AppSettings
     public string Language { get; set; } = "en";
 
     /// <summary>GitHub owner/repo for app updates.</summary>
-    public string UpdateRepo { get; set; } = "neo-studio/Neoray";
+    public string UpdateRepo { get; set; } = "neoauroraproject/neoray";
 
     public string? SelectedProfileId { get; set; }
 

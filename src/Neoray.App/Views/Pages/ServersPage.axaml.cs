@@ -1,8 +1,31 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
+using Neoray.App.ViewModels;
 
 namespace Neoray.App.Views.Pages;
 
 public partial class ServersPage : UserControl
 {
+    private FlyoutBase? _openFlyout;
+
     public ServersPage() => InitializeComponent();
+
+    private void OnFlyoutOpened(object? sender, EventArgs e) => _openFlyout = sender as FlyoutBase;
+
+    // Hide after the command has run: hiding inside Click detaches the item before its Command fires.
+    private void OnMenuItemClick(object? sender, RoutedEventArgs e)
+    {
+        var flyout = _openFlyout;
+        Dispatcher.UIThread.Post(() => flyout?.Hide());
+    }
+
+    // Double-click a server to edit it, like v2rayN.
+    private void OnRowDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if (sender is Control { DataContext: ProfileRow row } && DataContext is MainViewModel vm)
+            vm.EditProfileCommand.Execute(row.Id);
+    }
 }

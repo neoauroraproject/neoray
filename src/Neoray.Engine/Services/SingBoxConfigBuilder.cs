@@ -15,6 +15,9 @@ public sealed class SingBoxConfigBuilder
     public const string BlockTag = "block";
     public const string DnsOutTag = "dns-out";
 
+    /// <summary>Folder holding the downloaded .srs rule sets; null leaves country rule sets out.</summary>
+    public string? RuleSetDir { get; init; }
+
     public string Build(
         ProxyProfile profile,
         AppSettings settings,
@@ -34,7 +37,7 @@ public sealed class SingBoxConfigBuilder
             ["dns"] = BuildDns(settings, includeTun),
             ["inbounds"] = BuildInbounds(settings, includeTun),
             ["outbounds"] = BuildOutbounds(profile, settings),
-            ["route"] = BuildRoute(settings, routeRules, includeTun),
+            ["route"] = BuildRoute(settings, routeRules, includeTun, RuleSetDir),
         };
 
         if (settings.ClashApiPort > 0)
@@ -555,7 +558,7 @@ public sealed class SingBoxConfigBuilder
         outbound["tls"] = tls;
     }
 
-    private static JsonObject BuildRoute(AppSettings settings, IEnumerable<RouteRule>? routeRules, bool includeTun = false)
+    private static JsonObject BuildRoute(AppSettings settings, IEnumerable<RouteRule>? routeRules, bool includeTun = false, string? ruleSetDir = null)
     {
         var mode = settings.RoutingMode;
         var rules = new JsonArray();
@@ -595,6 +598,10 @@ public sealed class SingBoxConfigBuilder
             }
         }
 
+        var ruleSets = new JsonArray();
+        if (mode == RoutingMode.Smart)
+            AddCountryRules(settings, rules, ruleSets, ruleSetDir);
+
         var final = mode switch
         {
             RoutingMode.Direct => DirectTag,
@@ -602,7 +609,7 @@ public sealed class SingBoxConfigBuilder
             _ => ProxyTag,
         };
 
-        return new JsonObject
+        var route = new JsonObject
         {
             // Required so direct/proxy dials leave via the physical NIC instead of looping into TUN.
             ["auto_detect_interface"] = true,
@@ -610,6 +617,55 @@ public sealed class SingBoxConfigBuilder
             ["rules"] = rules,
             ["final"] = final,
         };
+        if (ruleSets.Count > 0)
+            route["rule_set"] = ruleSets;
+        return route;
+    }
+
+    /// <summary>
+    /// "Direct countries": the country's TLD always goes direct; its geosite/geoip rule sets are
+    /// added only when the .srs file is on disk, so a failed download never breaks the connection.
+    /// </summary>
+    private static void AddCountryRules(AppSettings settings, JsonArray rules, JsonArray ruleSets, string? dir)
+    {
+        var regions = (settings.DirectCountries ?? [])
+            .Select(GeoRuleService.Find).OfType<GeoRegion>().Distinct().ToList();
+        if (regions.Count == 0)
+            return;
+
+        rules.Add(new JsonObject
+        {
+            ["domain_suffix"] = new JsonArray(regions.Select(r => (JsonNode)JsonValue.Create(r.Code)!).ToArray()),
+            ["outbound"] = DirectTag,
+        });
+
+        if (string.IsNullOrEmpty(dir))
+            return;
+
+        var tags = new JsonArray();
+        foreach (var region in regions)
+        {
+            foreach (var (tag, path) in new[]
+                     {
+                         ($"geosite-{region.Code}", GeoRuleService.SiteFile(dir, region.Code)),
+                         ($"geoip-{region.Code}", GeoRuleService.IpFile(dir, region.Code)),
+                     })
+            {
+                if (!File.Exists(path))
+                    continue;
+                ruleSets.Add(new JsonObject
+                {
+                    ["type"] = "local",
+                    ["tag"] = tag,
+                    ["format"] = "binary",
+                    ["path"] = path,
+                });
+                tags.Add(tag);
+            }
+        }
+
+        if (tags.Count > 0)
+            rules.Add(new JsonObject { ["rule_set"] = tags, ["outbound"] = DirectTag });
     }
 
     private static JsonObject? MapRule(RouteRule rule)

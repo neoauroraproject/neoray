@@ -14,6 +14,9 @@ public sealed class XrayConfigBuilder
     public const string DirectTag = "direct";
     public const string BlockTag = "block";
 
+    /// <summary>Folder Xray loads geoip.dat / geosite.dat from; used to skip missing geosite lists.</summary>
+    public string? GeoDir { get; init; }
+
     public string Build(
         ProxyProfile profile,
         AppSettings settings,
@@ -78,7 +81,7 @@ public sealed class XrayConfigBuilder
                     ["settings"] = new JsonObject(),
                 },
             },
-            ["routing"] = BuildRouting(settings.RoutingMode, routeRules),
+            ["routing"] = BuildRouting(settings.RoutingMode, routeRules, settings.DirectCountries, GeoDir),
             ["dns"] = new JsonObject
             {
                 ["servers"] = new JsonArray(
@@ -321,7 +324,7 @@ public sealed class XrayConfigBuilder
         return stream;
     }
 
-    private static JsonObject BuildRouting(RoutingMode mode, IEnumerable<RouteRule>? routeRules)
+    private static JsonObject BuildRouting(RoutingMode mode, IEnumerable<RouteRule>? routeRules, IEnumerable<string>? directCountries = null, string? geoDir = null)
     {
         var rules = new JsonArray
         {
@@ -342,6 +345,9 @@ public sealed class XrayConfigBuilder
                     rules.Add(mapped);
             }
         }
+
+        if (mode == RoutingMode.Smart)
+            AddCountryRules(rules, directCountries, geoDir);
 
         var domainStrategy = "AsIs";
         var final = mode switch
@@ -417,5 +423,70 @@ public sealed class XrayConfigBuilder
         }
 
         return obj;
+    }
+
+    private static void AddCountryRules(JsonArray rules, IEnumerable<string>? codes, string? geoDir)
+    {
+        var regions = (codes ?? []).Select(GeoRuleService.Find).OfType<GeoRegion>().Distinct().ToList();
+        if (regions.Count == 0)
+            return;
+
+        var domains = new JsonArray();
+        foreach (var region in regions)
+        {
+            domains.Add($"domain:{region.Code}");
+            // Xray refuses to start on an unknown geosite list, so only reference ones the file has.
+            if (region.XrayGeoSite is not null && GeoSiteHas(geoDir, region.XrayGeoSite))
+                domains.Add($"geosite:{region.XrayGeoSite}");
+        }
+        rules.Add(new JsonObject { ["type"] = "field", ["domain"] = domains, ["outboundTag"] = DirectTag });
+
+        if (geoDir is not null && File.Exists(Path.Combine(geoDir, "geoip.dat")))
+        {
+            rules.Add(new JsonObject
+            {
+                ["type"] = "field",
+                ["ip"] = new JsonArray(regions.Select(r => (JsonNode)JsonValue.Create($"geoip:{r.Code}")!).ToArray()),
+                ["outboundTag"] = DirectTag,
+            });
+        }
+    }
+
+    private static readonly Dictionary<string, (DateTime Stamp, byte[] Data)> GeoSiteCache = new();
+
+    /// <summary>Looks for the list name (stored upper-case) inside geosite.dat.</summary>
+    internal static bool GeoSiteHas(string? geoDir, string list)
+    {
+        if (geoDir is null) return false;
+        var path = Path.Combine(geoDir, "geosite.dat");
+        try
+        {
+            if (!File.Exists(path)) return false;
+            var stamp = File.GetLastWriteTimeUtc(path);
+            byte[] data;
+            lock (GeoSiteCache)
+            {
+                if (!GeoSiteCache.TryGetValue(path, out var hit) || hit.Stamp != stamp)
+                {
+                    hit = (stamp, File.ReadAllBytes(path));
+                    GeoSiteCache[path] = hit;
+                }
+                data = hit.Data;
+            }
+            var needle = System.Text.Encoding.ASCII.GetBytes(list.ToUpperInvariant());
+            // Entry layout: field 1 (0x0A), varint length, then the code itself.
+            for (var i = data.AsSpan().IndexOf(needle); i >= 0;)
+            {
+                if (i >= 2 && data[i - 2] == 0x0A && data[i - 1] == needle.Length)
+                    return true;
+                var next = data.AsSpan(i + 1).IndexOf(needle);
+                i = next < 0 ? -1 : i + 1 + next;
+            }
+            return false;
+        }
+        catch (IOException)
+        {
+            return false;
+        }
     }
 }

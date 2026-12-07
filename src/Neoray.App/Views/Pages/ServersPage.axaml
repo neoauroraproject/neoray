@@ -49,6 +49,19 @@
         </ListBox.ItemTemplate>
       </ListBox>
       <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Top">
+        <Button Classes="btn ghost" Padding="10,6" MinHeight="34" ToolTip.Tip="Edit subscription / group"
+                IsVisible="{Binding !SelectedGroupTab.IsAll}"
+                Command="{Binding EditGroupCommand}" CommandParameter="{Binding SelectedGroupTab.Id}">
+          <Path Classes="ic sm" Data="{StaticResource IcEdit}"/>
+        </Button>
+        <Button Classes="btn ghost" Padding="10,6" MinHeight="34" ToolTip.Tip="Share (subscription URL or every link as QR / text)"
+                Command="{Binding ShareGroupCommand}" CommandParameter="{Binding SelectedGroupTab.Id}">
+          <Path Classes="ic sm" Data="{StaticResource IcShare}"/>
+        </Button>
+        <Button Classes="btn ghost" Padding="10,6" MinHeight="34" ToolTip.Tip="Copy every share link in this group"
+                Command="{Binding CopyGroupLinksCommand}" CommandParameter="{Binding SelectedGroupTab.Id}">
+          <Path Classes="ic sm" Data="{StaticResource IcCopy}"/>
+        </Button>
         <Button Classes="btn ghost" Padding="12,6" MinHeight="34" ToolTip.Tip="Test ping of every server in this group"
                 Command="{Binding PingGroupCommand}" CommandParameter="{Binding SelectedGroupTab.Id}">
           <StackPanel Orientation="Horizontal" Spacing="6">
@@ -84,7 +97,7 @@
           <ItemsControl ItemsSource="{Binding SelectedGroupTab.Profiles}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:ProfileRow">
-                <Button Classes="row" Classes.sel="{Binding IsSelected}" Padding="12,9" Margin="0,0,0,4"
+                <Button Classes="row" Classes.sel="{Binding IsSelected}" Padding="12,9" Margin="0,0,0,4" DoubleTapped="OnRowDoubleTapped"
                         Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).SelectProfileCommand}"
                         CommandParameter="{Binding Id}">
                   <Grid ColumnDefinitions="Auto,*,90,96,Auto">
@@ -127,6 +140,31 @@
                               Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).TestProfileSpeedCommand}"
                               CommandParameter="{Binding Id}">
                         <Path Classes="ic sm" Data="{StaticResource IcBolt}"/>
+                      </Button>
+                      <Button Classes="icon" Width="32" Height="32" ToolTip.Tip="Edit, share, copy…">
+                        <Path Classes="ic sm" Data="{StaticResource IcMore}" Fill="{StaticResource InkBrush}"/>
+                        <Button.Flyout>
+                          <Flyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="menu" Opened="OnFlyoutOpened">
+                            <StackPanel Width="210" Spacing="2">
+                              <Button Classes="menu-item" Click="OnMenuItemClick"
+                                      Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).EditProfileCommand}" CommandParameter="{Binding Id}">
+                                <StackPanel Orientation="Horizontal" Spacing="10"><Path Classes="ic sm" Data="{StaticResource IcEdit}"/><TextBlock Text="Edit server" FontSize="13"/></StackPanel>
+                              </Button>
+                              <Button Classes="menu-item" Click="OnMenuItemClick"
+                                      Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ShareProfileCommand}" CommandParameter="{Binding Id}">
+                                <StackPanel Orientation="Horizontal" Spacing="10"><Path Classes="ic sm" Data="{StaticResource IcQr}"/><TextBlock Text="Share (QR code)" FontSize="13"/></StackPanel>
+                              </Button>
+                              <Button Classes="menu-item" Click="OnMenuItemClick"
+                                      Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).CopyProfileLinkCommand}" CommandParameter="{Binding Id}">
+                                <StackPanel Orientation="Horizontal" Spacing="10"><Path Classes="ic sm" Data="{StaticResource IcCopy}"/><TextBlock Text="Copy share link" FontSize="13"/></StackPanel>
+                              </Button>
+                              <Button Classes="menu-item" Click="OnMenuItemClick"
+                                      Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).DuplicateProfileCommand}" CommandParameter="{Binding Id}">
+                                <StackPanel Orientation="Horizontal" Spacing="10"><Path Classes="ic sm" Data="{StaticResource IcDuplicate}"/><TextBlock Text="Duplicate" FontSize="13"/></StackPanel>
+                              </Button>
+                            </StackPanel>
+                          </Flyout>
+                        </Button.Flyout>
                       </Button>
                       <Button Classes="icon" Width="32" Height="32" ToolTip.Tip="Remove"
                               Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).DeleteProfileCommand}"
