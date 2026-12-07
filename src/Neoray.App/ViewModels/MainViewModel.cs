@@ -670,6 +670,7 @@ public partial class MainViewModel : ObservableObject
             }
             // Relaunched elevated from "Restart as Administrator": finish the TUN connect the user asked for.
             StartUpdateWatch();
+            StartAdWatch();
             if (settings.AutoStart)
                 _ = Task.Run(() => AutoStart.Set(true)); // refresh the logon task (exe path, old Run key)
             bool resumeTun = App.StartupArgs.Contains(App.ResumeTunArg) && Elevator.IsElevated();

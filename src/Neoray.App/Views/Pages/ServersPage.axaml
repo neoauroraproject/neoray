@@ -41,7 +41,7 @@
 
     <!-- Groups + group actions -->
     <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="2,18,0,6">
-      <ListBox Classes="tabs" ItemsSource="{Binding GroupTabs}" SelectedItem="{Binding SelectedGroupTab}">
+      <ListBox Classes="tabs" ItemsSource="{Binding GroupTabs}" SelectedItem="{Binding SelectedGroupTab}" ContextRequested="OnGroupContext">
         <ListBox.ItemTemplate>
           <DataTemplate x:DataType="vm:GroupTab">
             <TextBlock Text="{Binding Header}" FontWeight="SemiBold" FontSize="12.5"/>
@@ -98,6 +98,7 @@
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:ProfileRow">
                 <Button Classes="row" Classes.sel="{Binding IsSelected}" Padding="12,9" Margin="0,0,0,4" DoubleTapped="OnRowDoubleTapped"
+                        ContextRequested="OnRowContext"
                         Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).SelectProfileCommand}"
                         CommandParameter="{Binding Id}">
                   <Grid ColumnDefinitions="Auto,*,90,96,Auto">

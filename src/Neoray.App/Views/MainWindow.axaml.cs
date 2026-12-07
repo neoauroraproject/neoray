@@ -25,6 +25,7 @@ public partial class MainWindow : Window
         _vm = new MainViewModel(App.Engine);
         _vm.ReadClipboard = ReadClipboardAsync;
         _vm.WriteClipboard = WriteClipboardAsync;
+        _vm.IsWindowOnScreen = () => IsVisible && WindowState != WindowState.Minimized;
         DataContext = _vm;
 
         Opened += OnApplyStartupWindowState;

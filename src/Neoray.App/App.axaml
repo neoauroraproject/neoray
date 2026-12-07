@@ -12,6 +12,8 @@
     <Color x:Key="SystemAccentColorLight2">#9C9DFA</Color>
     <Color x:Key="SystemAccentColorLight3">#C9CAFC</Color>
     <FontFamily x:Key="ContentControlThemeFontFamily">fonts:Inter#Inter, $Default</FontFamily>
+    <!-- Embedded Persian font (Assets/Fonts), used for ad text -->
+    <FontFamily x:Key="VazirFont">avares://Neoray/Assets/Fonts#Vazir</FontFamily>
   </Application.Resources>
   <Application.Styles>
     <FluentTheme />

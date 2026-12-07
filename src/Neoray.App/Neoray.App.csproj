@@ -9,7 +9,7 @@
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <RootNamespace>Neoray.App</RootNamespace>
     <AssemblyName>Neoray</AssemblyName>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
   </PropertyGroup>
 
   <ItemGroup>
@@ -26,6 +26,9 @@
     <AvaloniaResource Include="Assets\app.ico" />
     <AvaloniaResource Include="Assets\logo.png" />
     <AvaloniaResource Include="Assets\Flags\*.png" />
+    <!-- Vazir (Persian), embedded so ad text looks the same on every PC. Licence: Assets\Fonts\Vazir-LICENSE.txt -->
+    <AvaloniaResource Include="Assets\Fonts\*.ttf" />
+    <None Include="Assets\Fonts\Vazir-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="..\Neoray.Engine\Neoray.Engine.csproj" />
     <ProjectReference Include="..\Neoray.Protocols\Neoray.Protocols.csproj" />
   </ItemGroup>

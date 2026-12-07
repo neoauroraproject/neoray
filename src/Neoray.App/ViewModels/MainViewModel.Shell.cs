@@ -118,6 +118,7 @@ public partial class MainViewModel
             OnConnectionChangedForAi(value == ConnectionState.Connected);
             OnConnectionChangedForGeo(value == ConnectionState.Connected);
             OnConnectionChangedForUpdate(value == ConnectionState.Connected);
+            OnConnectionChangedForAds(value == ConnectionState.Connected);
         }
     }
 

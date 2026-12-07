@@ -22,6 +22,10 @@ public partial class ServersPage : UserControl
         Dispatcher.UIThread.Post(() => flyout?.Hide());
     }
 
+    private void OnRowContext(object? sender, ContextRequestedEventArgs e) => RowMenu.OnServerContext(sender, e);
+
+    private void OnGroupContext(object? sender, ContextRequestedEventArgs e) => RowMenu.OnGroupContext(sender, e);
+
     // Double-click a server to edit it, like v2rayN.
     private void OnRowDoubleTapped(object? sender, TappedEventArgs e)
     {

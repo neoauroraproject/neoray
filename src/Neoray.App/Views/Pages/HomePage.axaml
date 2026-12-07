@@ -256,7 +256,7 @@
 
     <!-- ═════════ Servers ═════════ -->
     <Border Grid.Column="2" Classes="card" Padding="18,20,12,12">
-      <Grid RowDefinitions="Auto,Auto,*">
+      <Grid RowDefinitions="Auto,Auto,*,Auto">
         <Grid ColumnDefinitions="*,Auto" Margin="4,0,6,0">
           <StackPanel Spacing="1">
             <TextBlock Classes="h2" Text="Servers"/>
@@ -289,7 +289,7 @@
           <ItemsControl ItemsSource="{Binding Profiles}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:ProfileRow">
-                <Button Classes="row" Classes.sel="{Binding IsSelected}"
+                <Button Classes="row" Classes.sel="{Binding IsSelected}" ContextRequested="OnRowContext" DoubleTapped="OnRowDoubleTapped"
                         Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).SelectProfileCommand}"
                         CommandParameter="{Binding Id}">
                   <Grid ColumnDefinitions="Auto,*,Auto,Auto">
@@ -349,6 +349,34 @@
             <TextBlock Classes="sub" Text="anywhere" VerticalAlignment="Center"/>
           </StackPanel>
         </StackPanel>
+
+        <!-- Sponsored: one quiet card under the list (NeoHub ads, product "neoray", placement "home") -->
+        <Border Grid.Row="3" Classes="ad-card" Margin="4,10,6,0" IsVisible="{Binding HasAd}" FlowDirection="{Binding AdFlow}"
+                TextElement.FontFamily="{StaticResource VazirFont}">
+          <Grid RowDefinitions="Auto,Auto">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <Border Classes="pill ad-badge" VerticalAlignment="Center">
+                <TextBlock Text="{Binding AdBadge}"/>
+              </Border>
+              <Button Grid.Column="2" Classes="icon ad-close" Command="{Binding DismissAdCommand}" ToolTip.Tip="Hide">
+                <Path Classes="ic sm muted" Data="{StaticResource IcClose}" Width="12" Height="12"/>
+              </Button>
+            </Grid>
+            <Button Grid.Row="1" Classes="ad-body" Command="{Binding OpenAdCommand}" ToolTip.Tip="Opens in your browser">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="3" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding AdTitle}" FontSize="13.5" FontWeight="SemiBold"
+                             TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Classes="sub" Text="{Binding AdBody}" FontSize="12" IsVisible="{Binding HasAdBody}"
+                             TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+                <Border Grid.Column="1" Classes="ad-cta" VerticalAlignment="Center" Margin="12,0,0,0">
+                  <TextBlock Text="{Binding AdButtonText}"/>
+                </Border>
+              </Grid>
+            </Button>
+          </Grid>
+        </Border>
       </Grid>
     </Border>
   </Grid>
