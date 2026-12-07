@@ -22,7 +22,8 @@ public sealed class SingBoxConfigBuilder
         ProxyProfile profile,
         AppSettings settings,
         IEnumerable<RouteRule>? routeRules = null,
-        bool includeTun = false)
+        bool includeTun = false,
+        ChainHop? chain = null)
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(settings);
@@ -36,8 +37,8 @@ public sealed class SingBoxConfigBuilder
             },
             ["dns"] = BuildDns(settings, includeTun),
             ["inbounds"] = BuildInbounds(settings, includeTun),
-            ["outbounds"] = BuildOutbounds(profile, settings),
-            ["route"] = BuildRoute(settings, routeRules, includeTun, RuleSetDir),
+            ["outbounds"] = BuildOutbounds(profile, settings, chain),
+            ["route"] = BuildRoute(settings, routeRules, includeTun, RuleSetDir, chain),
         };
 
         if (settings.ClashApiPort > 0)
@@ -263,12 +264,21 @@ public sealed class SingBoxConfigBuilder
         };
     }
 
-    private static JsonArray BuildOutbounds(ProxyProfile profile, AppSettings settings)
+    private static JsonArray BuildOutbounds(ProxyProfile profile, AppSettings settings, ChainHop? chain = null)
     {
-        var proxy = BuildProxyOutbound(profile);
+        // Chained: the real server is spoken to by a local Xray; sing-box only hands it the traffic.
+        var proxy = chain is null
+            ? BuildProxyOutbound(profile)
+            : new JsonObject
+            {
+                ["type"] = "socks",
+                ["server"] = "127.0.0.1",
+                ["server_port"] = chain.SocksPort,
+                ["version"] = "5",
+            };
         proxy["tag"] = ProxyTag;
 
-        if (settings.MuxEnabled && SupportsMux(profile.Type))
+        if (chain is null && settings.MuxEnabled && SupportsMux(profile.Type))
         {
             proxy["multiplex"] = new JsonObject
             {
@@ -558,13 +568,33 @@ public sealed class SingBoxConfigBuilder
         outbound["tls"] = tls;
     }
 
-    private static JsonObject BuildRoute(AppSettings settings, IEnumerable<RouteRule>? routeRules, bool includeTun = false, string? ruleSetDir = null)
+    private static JsonObject BuildRoute(AppSettings settings, IEnumerable<RouteRule>? routeRules, bool includeTun = false,
+        string? ruleSetDir = null, ChainHop? chain = null)
     {
         var mode = settings.RoutingMode;
         var rules = new JsonArray();
 
         if (settings.SniffingEnabled)
             rules.Add(new JsonObject { ["action"] = "sniff" });
+
+        if (chain is not null)
+        {
+            // The chained Xray dials the server itself; its packets must not loop back into the tunnel.
+            rules.Add(new JsonObject
+            {
+                ["process_name"] = new JsonArray(chain.ProcessName),
+                ["outbound"] = DirectTag,
+            });
+            if (chain.ServerIps.Count > 0)
+            {
+                rules.Add(new JsonObject
+                {
+                    ["ip_cidr"] = new JsonArray(chain.ServerIps
+                        .Select(ip => (JsonNode)JsonValue.Create(ip.Contains(':') ? ip + "/128" : ip + "/32")!).ToArray()),
+                    ["outbound"] = DirectTag,
+                });
+            }
+        }
 
         if (settings.FragmentEnabled)
         {
@@ -702,3 +732,9 @@ public sealed class SingBoxConfigBuilder
         return obj;
     }
 }
+
+/// <summary>
+/// TUN through a local Xray: sing-box owns the tunnel and forwards to Xray's SOCKS port, Xray speaks
+/// the protocol sing-box lacks (VLESS post-quantum encryption, XHTTP).
+/// </summary>
+public sealed record ChainHop(int SocksPort, string ProcessName, IReadOnlyList<string> ServerIps);

@@ -198,15 +198,20 @@
               <!-- Traffic -->
               <Grid Classes="stat" RowDefinitions="20,Auto,3,Auto">
                 <TextBlock Classes="eyebrow" Text="TRAFFIC" VerticalAlignment="Center"/>
-                <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" Margin="0,6,0,0" Height="30">
-                  <StackPanel Orientation="Horizontal" Spacing="4">
-                    <Path Classes="ic sm good" Data="{StaticResource IcArrowDown}" Width="13" Height="13"/>
-                    <TextBlock Classes="stat-value" FontSize="17" VerticalAlignment="Center" Text="{Binding DownRateText}"/>
-                  </StackPanel>
-                  <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
-                    <Path Classes="ic sm accent" Data="{StaticResource IcArrowUp}" Width="13" Height="13"/>
-                    <TextBlock Classes="stat-value" FontSize="17" VerticalAlignment="Center" Text="{Binding UpRateText}"/>
-                  </StackPanel>
+                <!-- Two equal halves: a long rate trims inside its half instead of spilling into the next column. -->
+                <Grid Grid.Row="1" ColumnDefinitions="*,10,*" Margin="0,6,0,0" Height="30">
+                  <Grid ColumnDefinitions="Auto,*">
+                    <Path Classes="ic sm good" Data="{StaticResource IcArrowDown}" Width="12" Height="12" Margin="0,0,4,0"/>
+                    <TextBlock Grid.Column="1" Classes="stat-value num" FontSize="15" VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" Text="{Binding DownRateText}"
+                               ToolTip.Tip="{Binding DownRateText}"/>
+                  </Grid>
+                  <Grid Grid.Column="2" ColumnDefinitions="Auto,*">
+                    <Path Classes="ic sm accent" Data="{StaticResource IcArrowUp}" Width="12" Height="12" Margin="0,0,4,0"/>
+                    <TextBlock Grid.Column="1" Classes="stat-value num" FontSize="15" VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" Text="{Binding UpRateText}"
+                               ToolTip.Tip="{Binding UpRateText}"/>
+                  </Grid>
                 </Grid>
                 <TextBlock Grid.Row="3" Classes="stat-caption num" Margin="0,8,0,0">
                   <Run Text="{Binding DownTotalText}"/><Run Text=" down · "/><Run Text="{Binding UpTotalText}"/><Run Text=" up"/>

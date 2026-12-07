@@ -19,6 +19,22 @@ public sealed class CoreSelector
             or ProtocolType.Naive
             or ProtocolType.WireGuard;
 
+    /// <summary>
+    /// Profiles only Xray can speak: VLESS post-quantum encryption (mlkem768x25519plus...) and the
+    /// XHTTP transport. sing-box would silently drop these and the server resets every connection.
+    /// </summary>
+    public static bool RequiresXray(ProxyProfile profile)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        if (profile.Type == ProtocolType.VLESS
+            && !string.IsNullOrWhiteSpace(profile.Encryption)
+            && !profile.Encryption.Equals("none", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        var net = (profile.Network ?? "").ToLowerInvariant();
+        return net is "xhttp" or "splithttp";
+    }
+
     public CoreKind Select(ProxyProfile profile, AppSettings settings)
     {
         ArgumentNullException.ThrowIfNull(profile);
@@ -26,6 +42,8 @@ public sealed class CoreSelector
 
         if (RequiresSingBox(profile.Type))
             return CoreKind.SingBox;
+        if (RequiresXray(profile))
+            return CoreKind.Xray;
 
         return settings.CorePreference;
     }

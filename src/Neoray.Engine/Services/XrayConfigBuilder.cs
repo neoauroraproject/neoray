@@ -93,6 +93,32 @@ public sealed class XrayConfigBuilder
         return root.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
     }
 
+    /// <summary>
+    /// Minimal Xray for a TUN chain: one SOCKS inbound on loopback, everything to the server.
+    /// Routing, DNS and country rules stay with sing-box in front of it.
+    /// </summary>
+    public string BuildChainHelper(ProxyProfile profile, int socksPort)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        var root = new JsonObject
+        {
+            ["log"] = new JsonObject { ["loglevel"] = "warning" },
+            ["inbounds"] = new JsonArray
+            {
+                new JsonObject
+                {
+                    ["tag"] = "chain-in",
+                    ["port"] = socksPort,
+                    ["listen"] = "127.0.0.1",
+                    ["protocol"] = "socks",
+                    ["settings"] = new JsonObject { ["udp"] = true, ["ip"] = "127.0.0.1" },
+                },
+            },
+            ["outbounds"] = new JsonArray { BuildProxyOutbound(profile) },
+        };
+        return root.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
+    }
+
     private static JsonObject BuildProxyOutbound(ProxyProfile profile)
     {
         var outbound = profile.Type switch
@@ -266,6 +292,13 @@ public sealed class XrayConfigBuilder
                 {
                     ["serviceName"] = profile.ServiceName ?? profile.Path ?? string.Empty,
                 };
+                break;
+            case "xhttp" or "splithttp":
+                stream["network"] = "xhttp";
+                var xhttp = new JsonObject { ["path"] = profile.Path ?? "/", ["mode"] = "auto" };
+                if (!string.IsNullOrEmpty(profile.Host))
+                    xhttp["host"] = profile.Host;
+                stream["xhttpSettings"] = xhttp;
                 break;
             case "h2" or "http":
                 stream["network"] = "h2";

@@ -53,6 +53,9 @@ public sealed class CoreHost : IAsyncDisposable, IDisposable
 
     public event EventHandler<string>? Output;
 
+    /// <summary>Lets a helper process (the chained Xray) write into this core's log stream.</summary>
+    internal void RaiseOutput(string line) => Output?.Invoke(this, line);
+
     public event EventHandler<int?>? Exited;
 
     /// <summary>

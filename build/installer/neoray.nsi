@@ -122,13 +122,20 @@ Section "Install"
 
   WriteUninstaller "$INSTDIR\Uninstall.exe"
 
-  CreateShortCut "$SMPROGRAMS\${APP}.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\${EXE}" 0
-  CreateShortCut "$DESKTOP\${APP}.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\${EXE}" 0
+  ; Shortcuts use a separate .ico: Windows caches a shortcut's icon by path, and installs before
+  ; 0.1.2 cached a blank one for Neoray.exe that a plain overwrite never refreshes.
+  File "/oname=$INSTDIR\neoray.ico" "..\..\src\Neoray.App\Assets\app.ico"
+  Delete "$SMPROGRAMS\${APP}.lnk"
+  Delete "$DESKTOP\${APP}.lnk"
+  CreateShortCut "$SMPROGRAMS\${APP}.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\neoray.ico" 0
+  CreateShortCut "$DESKTOP\${APP}.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\neoray.ico" 0
+  ; SHCNE_ASSOCCHANGED: Start menu, desktop and taskbar redraw their icons now.
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 
   WriteRegStr   HKLM "${UNINST_KEY}" "DisplayName" "${APP}"
   WriteRegStr   HKLM "${UNINST_KEY}" "DisplayVersion" "${VERSION}"
   WriteRegStr   HKLM "${UNINST_KEY}" "Publisher" "${COMPANY}"
-  WriteRegStr   HKLM "${UNINST_KEY}" "DisplayIcon" "$INSTDIR\${EXE}"
+  WriteRegStr   HKLM "${UNINST_KEY}" "DisplayIcon" "$INSTDIR\neoray.ico"
   WriteRegStr   HKLM "${UNINST_KEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr   HKLM "${UNINST_KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegStr   HKLM "${UNINST_KEY}" "QuietUninstallString" '"$INSTDIR\Uninstall.exe" /S'

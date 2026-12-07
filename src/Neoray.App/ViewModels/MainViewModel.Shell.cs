@@ -320,5 +320,18 @@ public partial class MainViewModel
         return u == 0 ? $"{bytes} B" : $"{v:0.0} {units[u]}";
     }
 
-    public static string FormatRate(long bytesPerSecond) => FormatBytes(bytesPerSecond) + "/s";
+    /// <summary>Live rate, kept short for the Home card: one decimal only below 100 ("65.7 KB/s", "512 KB/s").</summary>
+    public static string FormatRate(long bytesPerSecond)
+    {
+        string[] units = ["B", "KB", "MB", "GB"];
+        double v = Math.Max(0, bytesPerSecond);
+        var u = 0;
+        while (v >= 1000 && u < units.Length - 1)
+        {
+            v /= 1024;
+            u++;
+        }
+
+        return u == 0 || v >= 100 ? $"{v:0} {units[u]}/s" : $"{v:0.0} {units[u]}/s";
+    }
 }

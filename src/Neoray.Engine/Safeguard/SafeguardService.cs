@@ -104,6 +104,8 @@ public sealed class SafeguardService : IAsyncDisposable
     /// Called at the start of every connect: stops the previous session's monitor and, for a
     /// PROXY connection, drops a kill switch left from an earlier TUN session.
     /// </summary>
+    private IReadOnlyList<string>? _tunCoreExes;
+
     public void PrepareForConnect(bool tun)
     {
         StopMonitor();
@@ -112,12 +114,17 @@ public sealed class SafeguardService : IAsyncDisposable
     }
 
     /// <summary>TUN only. Installs the kill switch once the tunnel adapter exists.</summary>
-    public bool EngageKillSwitch(AppSettings settings, string coreExePath)
+    public bool EngageKillSwitch(AppSettings settings, string coreExePath) =>
+        EngageKillSwitch(settings, [coreExePath]);
+
+    /// <summary>TUN only, every core that dials the server (sing-box, plus Xray when chained).</summary>
+    public bool EngageKillSwitch(AppSettings settings, IReadOnlyList<string> coreExePaths)
     {
+        _tunCoreExes = coreExePaths;
         if (!settings.SafeguardEnabled || !settings.SafeguardKillSwitch || !OperatingSystem.IsWindows())
             return false;
 
-        var ok = _killSwitch!.Engage(coreExePath, settings.TunInterfaceName, settings.AllowLan || !settings.TunDisablePrivateBypass);
+        var ok = _killSwitch!.Engage(coreExePaths, settings.TunInterfaceName, settings.AllowLan || !settings.TunDisablePrivateBypass);
         if (!ok)
             Alert?.Invoke(this, $"Kill switch could not be enabled: {_killSwitch.LastError}");
         return ok;
@@ -135,7 +142,11 @@ public sealed class SafeguardService : IAsyncDisposable
             return false;
         }
 
-        return tunConnected && EngageKillSwitch(settings, coreExePath);
+        // The live session may run a chained Xray next to sing-box; keep it allowed.
+        var exes = _tunCoreExes is { } known && known.Contains(coreExePath, StringComparer.OrdinalIgnoreCase)
+            ? known
+            : [coreExePath];
+        return tunConnected && EngageKillSwitch(settings, exes);
     }
 
     /// <summary>

@@ -33,7 +33,11 @@ public sealed class KillSwitch : IDisposable
     /// Installs (or re-installs) the filters. The new set is committed before the old engine
     /// handle is closed, so re-engaging never opens a gap.
     /// </summary>
-    public bool Engage(string coreExePath, string tunInterfaceName, bool allowLan)
+    public bool Engage(string coreExePath, string tunInterfaceName, bool allowLan) =>
+        Engage([coreExePath], tunInterfaceName, allowLan);
+
+    /// <summary>Same, with every core process that must reach the server allowed (TUN chain: sing-box + Xray).</summary>
+    public bool Engage(IReadOnlyList<string> coreExePaths, string tunInterfaceName, bool allowLan)
     {
         if (!OperatingSystem.IsWindows())
         {
@@ -52,7 +56,7 @@ public sealed class KillSwitch : IDisposable
             try
             {
                 AddSubLayer(next);
-                AddFilters(next, coreExePath, tunLuid, allowLan);
+                AddFilters(next, coreExePaths, tunLuid, allowLan);
                 Check(FwpmTransactionCommit0(next), "TransactionCommit");
             }
             catch
@@ -137,18 +141,28 @@ public sealed class KillSwitch : IDisposable
         }
     }
 
-    private static void AddFilters(IntPtr engine, string coreExePath, ulong tunLuid, bool allowLan)
+    private static void AddFilters(IntPtr engine, IReadOnlyList<string> coreExePaths, ulong tunLuid, bool allowLan)
     {
-        Check(FwpmGetAppIdFromFileName0(coreExePath, out var appId), "GetAppId(core)");
+        var appIds = new List<IntPtr>();
         try
         {
+            foreach (var exe in coreExePaths.Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                Check(FwpmGetAppIdFromFileName0(exe, out var id), "GetAppId(core)");
+                appIds.Add(id);
+            }
+
             foreach (var layer in new[] { LayerAleAuthConnectV4, LayerAleAuthConnectV6 })
             {
                 var v6 = layer == LayerAleAuthConnectV6;
                 using var b = new FilterBuilder(engine, layer);
 
                 // Weights: higher is evaluated first; the first terminating match wins.
-                b.Add("core", 15, FWP_ACTION_PERMIT, c => c.Blob(ConditionAleAppId, appId));
+                for (var i = 0; i < appIds.Count; i++)
+                {
+                    var appId = appIds[i];
+                    b.Add(i == 0 ? "core" : $"core{i}", 15, FWP_ACTION_PERMIT, c => c.Blob(ConditionAleAppId, appId));
+                }
                 b.Add("tunnel", 14, FWP_ACTION_PERMIT, c => c.UInt64(ConditionIpLocalInterface, tunLuid));
                 b.Add("loopback", 13, FWP_ACTION_PERMIT, c => c.FlagsAllSet(ConditionFlags, FWP_CONDITION_FLAG_IS_LOOPBACK));
 
@@ -184,7 +198,11 @@ public sealed class KillSwitch : IDisposable
         }
         finally
         {
-            FwpmFreeMemory0(ref appId);
+            for (var i = 0; i < appIds.Count; i++)
+            {
+                var id = appIds[i];
+                FwpmFreeMemory0(ref id);
+            }
         }
     }
 

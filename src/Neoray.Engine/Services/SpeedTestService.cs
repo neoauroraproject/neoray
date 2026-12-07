@@ -147,15 +147,18 @@ public sealed class SpeedTestService
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(settings);
 
-        var exe = _paths.SingBoxExe;
+        // VLESS post-quantum encryption / XHTTP only work on Xray; sing-box would test a broken link.
+        var useXray = CoreSelector.RequiresXray(profile) && !CoreSelector.RequiresSingBox(profile.Type);
+        var exe = useXray ? _paths.XrayExe : _paths.SingBoxExe;
         if (!File.Exists(exe))
-            return ProfileSpeedResult.Fail("sing-box.exe missing — download cores from Tools.");
+            return ProfileSpeedResult.Fail($"{Path.GetFileName(exe)} missing — download cores from Tools.");
 
         var tempPort = GetFreePort();
-        var tempSettings = CloneSettings(settings, tempPort, tempPort + 1);
+        var tempSettings = CloneSettings(settings, tempPort, GetFreePort());
 
-        var builder = new SingBoxConfigBuilder();
-        var json = builder.Build(profile, tempSettings, routeRules: null, includeTun: false);
+        var json = useXray
+            ? new XrayConfigBuilder().Build(profile, tempSettings, routeRules: null)
+            : new SingBoxConfigBuilder().Build(profile, tempSettings, routeRules: null, includeTun: false);
 
         _paths.EnsureDirectories();
         var cfgPath = Path.Combine(_paths.Configs, $"speedtest-{Guid.NewGuid():N}.json");
@@ -181,7 +184,7 @@ public sealed class SpeedTestService
         };
 
         if (!proc.Start())
-            return ProfileSpeedResult.Fail("Failed to start temporary sing-box.");
+            return ProfileSpeedResult.Fail("Failed to start temporary core.");
         proc.BeginOutputReadLine();
         proc.BeginErrorReadLine();
 

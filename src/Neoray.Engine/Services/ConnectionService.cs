@@ -1,5 +1,8 @@
+using System.Net;
+using System.Net.Sockets;
 using Neoray.Engine.Models;
 using Neoray.Engine.Safeguard;
+using Neoray.Protocols.Models;
 
 namespace Neoray.Engine.Services;
 
@@ -14,6 +17,8 @@ public sealed class ConnectionService : IAsyncDisposable
     private readonly SingBoxConfigBuilder _singBox;
     private readonly XrayConfigBuilder _xray;
     private readonly CoreHost _core;
+    // Second process for TUN on an Xray-only server: sing-box owns the tunnel, Xray dials the server.
+    private readonly CoreHost _chain = new();
     private readonly SystemProxyService _proxy;
     private readonly TunService _tun;
     private readonly ConnectivityService _connectivity;
@@ -55,6 +60,8 @@ public sealed class ConnectionService : IAsyncDisposable
         _traffic = traffic;
 
         _core.Exited += OnCoreExited;
+        _chain.Exited += OnCoreExited;
+        _chain.Output += (s, line) => _core.RaiseOutput("[xray] " + line);
     }
 
     public ConnectionState State
@@ -107,11 +114,20 @@ public sealed class ConnectionService : IAsyncDisposable
             var profile = ProfileMapper.ToProxyProfile(entity);
             var rules = await _db.ListRouteRulesAsync(cancellationToken).ConfigureAwait(false);
             var core = _selector.Select(profile, settings);
-            var exe = _selector.ResolveExecutable(core, _paths, settings);
+            var useTun = settings.ConnectionMode == ConnectionMode.Tun;
 
-            if (!File.Exists(exe))
-                throw new FileNotFoundException(
-                    $"Core binary missing: {exe}. Use AssetDownloader to fetch sing-box/xray.", exe);
+            // TUN always runs on sing-box; an Xray-only server is reached through a local Xray hop.
+            var chained = useTun && core == CoreKind.Xray;
+            var mainCore = chained ? CoreKind.SingBox : core;
+            var exe = _selector.ResolveExecutable(mainCore, _paths, settings);
+            var xrayExe = chained ? _selector.ResolveExecutable(CoreKind.Xray, _paths, settings) : null;
+
+            foreach (var bin in new[] { exe, xrayExe }.OfType<string>())
+            {
+                if (!File.Exists(bin))
+                    throw new FileNotFoundException(
+                        $"Core binary missing: {bin}. Use Tools → Download cores & geo.", bin);
+            }
 
             _paths.EnsureDirectories();
 
@@ -121,10 +137,20 @@ public sealed class ConnectionService : IAsyncDisposable
             if (_core.IsRunning is false)
                 await _safeguard.CaptureHomeAsync(settings, cancellationToken).ConfigureAwait(false);
 
-            var useTun = settings.ConnectionMode == ConnectionMode.Tun;
             _safeguard.PrepareForConnect(useTun);
+
+            ChainHop? hop = null;
+            if (chained)
+            {
+                // Resolved now, before the tunnel exists: once it is up, Xray's lookup of its own
+                // server would have to travel through itself.
+                var ips = await ResolveServerAsync(profile.Address, cancellationToken).ConfigureAwait(false);
+                PinServerAddress(profile, ips);
+                hop = new ChainHop(FreeLoopbackPort(), Path.GetFileName(xrayExe!), ips);
+            }
+
             string json;
-            if (core == CoreKind.SingBox)
+            if (mainCore == CoreKind.SingBox)
             {
                 // First use of a direct country: one quick try to fetch its rule sets. Never fatal;
                 // the app refreshes them through the tunnel once connected.
@@ -150,7 +176,7 @@ public sealed class ConnectionService : IAsyncDisposable
                 else
                     _tun.Disable();
 
-                json = _singBox.Build(profile, settings, rules, includeTun: useTun);
+                json = _singBox.Build(profile, settings, rules, includeTun: useTun, chain: hop);
             }
             else
             {
@@ -161,10 +187,21 @@ public sealed class ConnectionService : IAsyncDisposable
                 json = _xray.Build(profile, settings, rules);
             }
 
-            var configPath = _paths.CoreConfigPath(core);
+            var configPath = _paths.CoreConfigPath(mainCore);
             await File.WriteAllTextAsync(configPath, json, cancellationToken).ConfigureAwait(false);
 
             await _core.StopAsync(cancellationToken).ConfigureAwait(false);
+            await _chain.StopAsync(cancellationToken).ConfigureAwait(false);
+
+            if (hop is not null)
+            {
+                var chainPath = _paths.CoreConfigPath(CoreKind.Xray);
+                await File.WriteAllTextAsync(chainPath, _xray.BuildChainHelper(profile, hop.SocksPort), cancellationToken)
+                    .ConfigureAwait(false);
+                await _chain.StartAsync(xrayExe!, chainPath, Path.GetDirectoryName(xrayExe),
+                    readyPort: hop.SocksPort, cancellationToken).ConfigureAwait(false);
+            }
+
             await _core.StartAsync(
                     exe,
                     configPath,
@@ -182,7 +219,7 @@ public sealed class ConnectionService : IAsyncDisposable
 
                 // Before anything is reported as connected: from here on, traffic either goes
                 // through the tunnel or nowhere.
-                _safeguard.EngageKillSwitch(settings, exe);
+                _safeguard.EngageKillSwitch(settings, xrayExe is null ? [exe] : [exe, xrayExe]);
             }
             else if (_proxy.IsSupported &&
                      !settings.SystemProxyMode.Equals("Off", StringComparison.OrdinalIgnoreCase))
@@ -203,7 +240,7 @@ public sealed class ConnectionService : IAsyncDisposable
             _activeCore = core;
             _activeProfileId = profileId;
             ConnectedSince = DateTimeOffset.Now;
-            if (core == CoreKind.SingBox && settings.ClashApiPort > 0)
+            if (mainCore == CoreKind.SingBox && settings.ClashApiPort > 0)
                 _traffic.Start(settings.ClashApiPort);
             State = ConnectionState.Connected;
 
@@ -267,9 +304,57 @@ public sealed class ConnectionService : IAsyncDisposable
         _tun.Disable();
         EgressLatencyMs = null;
         await _core.StopAsync().ConfigureAwait(false);
+        await _chain.StopAsync().ConfigureAwait(false);
 
         if (wasTun)
             await _tun.CleanupStaleAsync(tunName).ConfigureAwait(false);
+    }
+
+    private static async Task<IReadOnlyList<string>> ResolveServerAsync(string host, CancellationToken ct)
+    {
+        if (IPAddress.TryParse(host.Trim('[', ']'), out var literal))
+            return [literal.ToString()];
+
+        IPAddress[] addrs;
+        try
+        {
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            cts.CancelAfter(TimeSpan.FromSeconds(8));
+            addrs = await Dns.GetHostAddressesAsync(host, cts.Token).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is SocketException or OperationCanceledException && !ct.IsCancellationRequested)
+        {
+            throw new InvalidOperationException($"Could not resolve server address '{host}'.", ex);
+        }
+
+        // IPv4 first: the tunnel rejects IPv6 unless IPv6 tunneling is on.
+        var list = addrs.OrderBy(a => a.AddressFamily == AddressFamily.InterNetwork ? 0 : 1)
+            .Select(a => a.ToString()).Distinct().ToList();
+        if (list.Count == 0)
+            throw new InvalidOperationException($"Server address '{host}' has no IP.");
+        return list;
+    }
+
+    /// <summary>Dial the resolved IP but keep presenting the original name (SNI, Host header).</summary>
+    private static void PinServerAddress(ProxyProfile profile, IReadOnlyList<string> ips)
+    {
+        var host = profile.Address;
+        if (IPAddress.TryParse(host.Trim('[', ']'), out _))
+            return;
+        if (string.IsNullOrWhiteSpace(profile.Sni))
+            profile.Sni = host;
+        var net = (profile.Network ?? "tcp").ToLowerInvariant();
+        if (string.IsNullOrWhiteSpace(profile.Host) && net is "ws" or "websocket" or "h2" or "http" or "xhttp" or "splithttp" or "httpupgrade")
+            profile.Host = host;
+        profile.Address = ips[0];
+    }
+
+    private static int FreeLoopbackPort()
+    {
+        var l = new TcpListener(IPAddress.Loopback, 0);
+        l.Start();
+        try { return ((IPEndPoint)l.LocalEndpoint).Port; }
+        finally { l.Stop(); }
     }
 
     private void OnCoreExited(object? sender, int? exitCode)
@@ -291,6 +376,7 @@ public sealed class ConnectionService : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         _core.Exited -= OnCoreExited;
+        _chain.Exited -= OnCoreExited;
         try
         {
             await DisconnectAsync().ConfigureAwait(false);
@@ -301,6 +387,7 @@ public sealed class ConnectionService : IAsyncDisposable
         }
 
         await _core.DisposeAsync().ConfigureAwait(false);
+        await _chain.DisposeAsync().ConfigureAwait(false);
         _gate.Dispose();
     }
 }
