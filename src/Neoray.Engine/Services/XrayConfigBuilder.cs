@@ -291,11 +291,44 @@ public sealed class XrayConfigBuilder
                 stream["grpcSettings"] = new JsonObject
                 {
                     ["serviceName"] = profile.ServiceName ?? profile.Path ?? string.Empty,
+                    ["multiMode"] = string.Equals(ProfileExtras.Get(profile, "mode"), "multi", StringComparison.OrdinalIgnoreCase),
+                };
+                break;
+            case "httpupgrade":
+                var upgrade = new JsonObject { ["path"] = profile.Path ?? "/" };
+                if (!string.IsNullOrEmpty(profile.Host))
+                    upgrade["host"] = profile.Host;
+                stream["httpupgradeSettings"] = upgrade;
+                break;
+            case "kcp" or "mkcp":
+                // Xray 26 removed mKCP's header types and seed (moved to "finalmask"); plain mKCP
+                // still works, and a server that relies on a header needs a newer share link.
+                stream["network"] = "kcp";
+                stream["kcpSettings"] = new JsonObject();
+                break;
+            case "tcp" or "raw" when ProfileExtras.HeaderType(profile) == "http":
+                // TCP with HTTP/1.1 header camouflage (headerType=http).
+                stream["network"] = "tcp";
+                var hosts = string.IsNullOrEmpty(profile.Host)
+                    ? new JsonArray()
+                    : new JsonArray(profile.Host.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                        .Select(h => (JsonNode)JsonValue.Create(h)!).ToArray());
+                stream["tcpSettings"] = new JsonObject
+                {
+                    ["header"] = new JsonObject
+                    {
+                        ["type"] = "http",
+                        ["request"] = new JsonObject
+                        {
+                            ["path"] = new JsonArray(profile.Path ?? "/"),
+                            ["headers"] = new JsonObject { ["Host"] = hosts },
+                        },
+                    },
                 };
                 break;
             case "xhttp" or "splithttp":
                 stream["network"] = "xhttp";
-                var xhttp = new JsonObject { ["path"] = profile.Path ?? "/", ["mode"] = "auto" };
+                var xhttp = new JsonObject { ["path"] = profile.Path ?? "/", ["mode"] = ProfileExtras.Get(profile, "mode") ?? "auto" };
                 if (!string.IsNullOrEmpty(profile.Host))
                     xhttp["host"] = profile.Host;
                 stream["xhttpSettings"] = xhttp;
@@ -338,7 +371,7 @@ public sealed class XrayConfigBuilder
                 var tls = new JsonObject
                 {
                     ["serverName"] = profile.Sni ?? profile.Host ?? profile.Address,
-                    ["allowInsecure"] = false,
+                    ["allowInsecure"] = ProfileExtras.Insecure(profile),
                 };
                 if (!string.IsNullOrEmpty(profile.Fp))
                     tls["fingerprint"] = profile.Fp;

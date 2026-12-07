@@ -41,6 +41,14 @@ public sealed class SingBoxConfigBuilder
             ["route"] = BuildRoute(settings, routeRules, includeTun, RuleSetDir, chain),
         };
 
+        // WireGuard is an endpoint in sing-box 1.13, not an outbound.
+        if (chain is null && profile.Type == ProtocolType.WireGuard
+            && root["outbounds"] is JsonArray outs && outs.Count > 0 && outs[0] is JsonObject wg)
+        {
+            outs.RemoveAt(0);
+            root["endpoints"] = new JsonArray(wg);
+        }
+
         if (settings.ClashApiPort > 0)
         {
             root["experimental"] = new JsonObject
@@ -309,7 +317,7 @@ public sealed class SingBoxConfigBuilder
             ProtocolType.Shadowsocks => BuildShadowsocks(profile),
             ProtocolType.Trojan => BuildTrojan(profile),
             ProtocolType.Hysteria2 => BuildHysteria2(profile),
-            ProtocolType.Hysteria => BuildHysteria2(profile),
+            ProtocolType.Hysteria => BuildHysteria(profile),
             ProtocolType.TUIC => BuildTuic(profile),
             ProtocolType.Socks => BuildSocks(profile),
             ProtocolType.Http => BuildHttp(profile),
@@ -363,7 +371,7 @@ public sealed class SingBoxConfigBuilder
 
     private static JsonObject BuildShadowsocks(ProxyProfile profile)
     {
-        return new JsonObject
+        var o = new JsonObject
         {
             ["type"] = "shadowsocks",
             ["server"] = profile.Address,
@@ -371,6 +379,19 @@ public sealed class SingBoxConfigBuilder
             ["method"] = string.IsNullOrEmpty(profile.Encryption) ? "aes-128-gcm" : profile.Encryption,
             ["password"] = profile.Password ?? string.Empty,
         };
+
+        // SIP003 "plugin=obfs-local;obfs=http;obfs-host=x" → plugin + plugin_opts (sing-box has
+        // obfs-local and v2ray-plugin built in).
+        if (ProfileExtras.Get(profile, "plugin") is { } plugin)
+        {
+            var semi = plugin.IndexOf(';');
+            var name = semi >= 0 ? plugin[..semi] : plugin;
+            name = name.Equals("simple-obfs", StringComparison.OrdinalIgnoreCase) ? "obfs-local" : name;
+            o["plugin"] = name;
+            if (semi >= 0 && semi < plugin.Length - 1)
+                o["plugin_opts"] = plugin[(semi + 1)..];
+        }
+        return o;
     }
 
     private static JsonObject BuildTrojan(ProxyProfile profile)
@@ -401,7 +422,36 @@ public sealed class SingBoxConfigBuilder
             ["server_port"] = profile.Port,
             ["password"] = profile.Password ?? profile.Uuid ?? string.Empty,
         };
-        ApplyTls(o, profile, defaultTls: true);
+        if (ProfileExtras.Get(profile, "obfs") is { } obfs && !obfs.Equals("none", StringComparison.OrdinalIgnoreCase))
+        {
+            o["obfs"] = new JsonObject
+            {
+                ["type"] = obfs,
+                ["password"] = ProfileExtras.Get(profile, "obfs-password", "obfsPassword") ?? string.Empty,
+            };
+        }
+        if (ProfileExtras.Int(profile, "upmbps", "up") is int up) o["up_mbps"] = up;
+        if (ProfileExtras.Int(profile, "downmbps", "down") is int down) o["down_mbps"] = down;
+        ApplyTls(o, profile, defaultTls: true, required: true);
+        return o;
+    }
+
+    /// <summary>Hysteria v1: its own protocol (auth string, mandatory bandwidth, xplus obfs), not Hysteria2.</summary>
+    private static JsonObject BuildHysteria(ProxyProfile profile)
+    {
+        var o = new JsonObject
+        {
+            ["type"] = "hysteria",
+            ["server"] = profile.Address,
+            ["server_port"] = profile.Port,
+            ["up_mbps"] = ProfileExtras.Int(profile, "upmbps", "up") ?? 20,
+            ["down_mbps"] = ProfileExtras.Int(profile, "downmbps", "down") ?? 100,
+        };
+        if (!string.IsNullOrEmpty(profile.Password))
+            o["auth_str"] = profile.Password;
+        if (ProfileExtras.Get(profile, "obfsParam", "obfs-password") is { } obfs)
+            o["obfs"] = obfs;
+        ApplyTls(o, profile, defaultTls: true, required: true);
         return o;
     }
 
@@ -414,10 +464,10 @@ public sealed class SingBoxConfigBuilder
             ["server_port"] = profile.Port,
             ["uuid"] = profile.Uuid ?? string.Empty,
             ["password"] = profile.Password ?? string.Empty,
-            ["congestion_control"] = "bbr",
-            ["udp_relay_mode"] = "native",
+            ["congestion_control"] = ProfileExtras.Get(profile, "congestion_control") ?? "bbr",
+            ["udp_relay_mode"] = ProfileExtras.Get(profile, "udp_relay_mode") ?? "native",
         };
-        ApplyTls(o, profile, defaultTls: true);
+        ApplyTls(o, profile, defaultTls: true, required: true);
         return o;
     }
 
@@ -461,24 +511,94 @@ public sealed class SingBoxConfigBuilder
             ["server_port"] = profile.Port,
             ["password"] = profile.Password ?? profile.Uuid ?? string.Empty,
         };
-        ApplyTls(o, profile, defaultTls: true);
+        ApplyTls(o, profile, defaultTls: true, required: true);
         return o;
     }
 
     private static JsonObject BuildWireGuard(ProxyProfile profile)
     {
-        // Minimal WG outbound; peer details expected in ExtraJson when available.
+        // sing-box 1.13 removed the WireGuard *outbound*; it is an endpoint now (see Build, which
+        // moves this object to "endpoints"). Routes still address it by its "proxy" tag.
+        var addresses = (ProfileExtras.Get(profile, "address", "ip") ?? "172.16.0.2/32")
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(a => a.Contains('/') ? a : a + (a.Contains(':') ? "/128" : "/32"))
+            .Select(a => (JsonNode)JsonValue.Create(a)!).ToArray();
+
+        var peer = new JsonObject
+        {
+            ["address"] = profile.Address,
+            ["port"] = profile.Port,
+            ["public_key"] = profile.PublicKey ?? string.Empty,
+            ["allowed_ips"] = new JsonArray("0.0.0.0/0", "::/0"),
+        };
+        if (ProfileExtras.Get(profile, "presharedkey") is { } psk)
+            peer["pre_shared_key"] = psk;
+        if (ProfileExtras.Int(profile, "keepalive") is int ka && ka > 0)
+            peer["persistent_keepalive_interval"] = ka;
+        if (ProfileExtras.Get(profile, "reserved") is { } reserved)
+        {
+            var parts = reserved.Trim('[', ']').Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (parts.Length == 3 && parts.All(x => byte.TryParse(x, out _)))
+                peer["reserved"] = new JsonArray(parts.Select(x => (JsonNode)JsonValue.Create(int.Parse(x))!).ToArray());
+        }
+
         var o = new JsonObject
         {
             ["type"] = "wireguard",
-            ["server"] = profile.Address,
-            ["server_port"] = profile.Port,
+            ["address"] = new JsonArray(addresses),
             ["private_key"] = profile.Password ?? string.Empty,
-            ["peer_public_key"] = profile.PublicKey ?? string.Empty,
+            ["peers"] = new JsonArray(peer),
         };
-        if (!string.IsNullOrEmpty(profile.ShortId) && int.TryParse(profile.ShortId, out var mtu))
+        var mtu = ProfileExtras.Int(profile, "mtu")
+                  ?? (int.TryParse(profile.ShortId, out var legacyMtu) ? legacyMtu : null);
+        if (mtu is > 0)
             o["mtu"] = mtu;
         return o;
+    }
+
+    /// <summary>
+    /// WebSocket, with Xray-style early data: "/path?ed=2048" means the first 2048 bytes ride in the
+    /// Sec-WebSocket-Protocol header. sing-box wants that as fields, not in the path.
+    /// </summary>
+    private static JsonObject BuildWsTransport(ProxyProfile profile)
+    {
+        var (path, earlyData) = SplitEarlyData(profile.Path);
+
+        var ws = new JsonObject
+        {
+            ["type"] = "ws",
+            ["path"] = path,
+            ["headers"] = string.IsNullOrEmpty(profile.Host) ? null : new JsonObject { ["Host"] = profile.Host },
+        };
+        if (earlyData is int n)
+        {
+            ws["max_early_data"] = n;
+            ws["early_data_header_name"] = "Sec-WebSocket-Protocol";
+        }
+        return ws;
+    }
+
+    /// <summary>Takes "ed=N" out of a path's query: early data is a transport setting, not part of the path.</summary>
+    private static (string Path, int? EarlyData) SplitEarlyData(string? rawPath)
+    {
+        var path = string.IsNullOrEmpty(rawPath) ? "/" : rawPath;
+        int? earlyData = null;
+        var q = path.IndexOf('?');
+        if (q >= 0)
+        {
+            var kept = new List<string>();
+            foreach (var pair in path[(q + 1)..].Split('&', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var eq = pair.IndexOf('=');
+                if (eq > 0 && pair[..eq].Equals("ed", StringComparison.OrdinalIgnoreCase)
+                    && int.TryParse(pair[(eq + 1)..], out var ed) && ed > 0)
+                    earlyData = ed;
+                else
+                    kept.Add(pair);
+            }
+            path = path[..q] + (kept.Count > 0 ? "?" + string.Join('&', kept) : "");
+        }
+        return (string.IsNullOrEmpty(path) ? "/" : path, earlyData);
     }
 
     private static JsonObject? BuildTransport(ProxyProfile profile)
@@ -486,33 +606,36 @@ public sealed class SingBoxConfigBuilder
         var network = (profile.Network ?? "tcp").ToLowerInvariant();
         return network switch
         {
-            "ws" or "websocket" => new JsonObject
-            {
-                ["type"] = "ws",
-                ["path"] = profile.Path ?? "/",
-                ["headers"] = string.IsNullOrEmpty(profile.Host)
-                    ? null
-                    : new JsonObject { ["Host"] = profile.Host },
-            },
+            "ws" or "websocket" => BuildWsTransport(profile),
             "grpc" => new JsonObject
             {
                 ["type"] = "grpc",
                 ["service_name"] = profile.ServiceName ?? profile.Path ?? string.Empty,
             },
-            "http" or "h2" or "httpupgrade" => new JsonObject
+            // HTTPUpgrade takes one Host string; the HTTP/2 transport takes a list.
+            "httpupgrade" => new JsonObject
             {
-                ["type"] = network is "httpupgrade" ? "httpupgrade" : "http",
+                ["type"] = "httpupgrade",
+                ["path"] = SplitEarlyData(profile.Path).Path,
+                ["host"] = string.IsNullOrEmpty(profile.Host) ? null : profile.Host,
+            },
+            "http" or "h2" => new JsonObject
+            {
+                ["type"] = "http",
                 ["path"] = profile.Path ?? "/",
                 ["host"] = string.IsNullOrEmpty(profile.Host)
                     ? null
-                    : new JsonArray(profile.Host),
+                    : new JsonArray(profile.Host.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                        .Select(h => (JsonNode)JsonValue.Create(h)!).ToArray()),
             },
             "quic" => new JsonObject { ["type"] = "quic" },
             _ => null,
         };
     }
 
-    private static void ApplyTls(JsonObject outbound, ProxyProfile profile, bool defaultTls = false)
+    /// <param name="required">QUIC/AnyTLS protocols: TLS is part of the protocol, so a stray
+    /// "security=none" in the link must not switch it off.</param>
+    private static void ApplyTls(JsonObject outbound, ProxyProfile profile, bool defaultTls = false, bool required = false)
     {
         var security = (profile.Security ?? string.Empty).ToLowerInvariant();
         var enable = defaultTls
@@ -520,14 +643,14 @@ public sealed class SingBoxConfigBuilder
                      || !string.IsNullOrEmpty(profile.Sni)
                      || !string.IsNullOrEmpty(profile.PublicKey);
 
-        if (!enable || security is "none" or "0")
+        if (!required && (!enable || security is "none" or "0"))
             return;
 
         var tls = new JsonObject
         {
             ["enabled"] = true,
             ["server_name"] = profile.Sni ?? profile.Host ?? profile.Address,
-            ["insecure"] = false,
+            ["insecure"] = ProfileExtras.Insecure(profile),
         };
 
         var network = (profile.Network ?? "tcp").ToLowerInvariant();

@@ -20,8 +20,9 @@ public sealed class CoreSelector
             or ProtocolType.WireGuard;
 
     /// <summary>
-    /// Profiles only Xray can speak: VLESS post-quantum encryption (mlkem768x25519plus...) and the
-    /// XHTTP transport. sing-box would silently drop these and the server resets every connection.
+    /// Profiles that go to Xray: REALITY (sing-box's handshake is rejected by newer servers), VLESS
+    /// post-quantum encryption (mlkem768x25519plus...) and the XHTTP / mKCP / TCP-HTTP-header
+    /// transports, which sing-box would silently drop so the server resets every connection.
     /// </summary>
     public static bool RequiresXray(ProxyProfile profile)
     {
@@ -31,8 +32,17 @@ public sealed class CoreSelector
             && !profile.Encryption.Equals("none", StringComparison.OrdinalIgnoreCase))
             return true;
 
+        // REALITY is Xray's own protocol. Newer Xray servers turn away sing-box's REALITY handshake
+        // ("reality verification failed") while Xray connects, so Xray always speaks it.
+        if (string.Equals(profile.Security, "reality", StringComparison.OrdinalIgnoreCase)
+            || !string.IsNullOrEmpty(profile.PublicKey) && profile.Type is ProtocolType.VLESS or ProtocolType.Trojan)
+            return true;
+
+        // XHTTP, mKCP and TCP's HTTP-header camouflage exist only in Xray.
         var net = (profile.Network ?? "").ToLowerInvariant();
-        return net is "xhttp" or "splithttp";
+        if (net is "xhttp" or "splithttp" or "kcp" or "mkcp")
+            return true;
+        return net is "" or "tcp" or "raw" && ProfileExtras.HeaderType(profile) == "http";
     }
 
     public CoreKind Select(ProxyProfile profile, AppSettings settings)

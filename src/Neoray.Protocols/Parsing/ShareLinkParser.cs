@@ -320,7 +320,8 @@ public static class ShareLinkParser
             hostPort = decoded[(legacyAt + 1)..];
         }
 
-        if (!UriQueryHelper.TrySplitHostPort(hostPort, out var host, out var port))
+        // SIP002 puts a "/" before the query ("host:port/?plugin=..."); it is not part of the port.
+        if (!UriQueryHelper.TrySplitHostPort(hostPort.TrimEnd('/'), out var host, out var port))
             return null;
 
         SplitMethodPassword(userInfo, out var method, out var password);
@@ -403,7 +404,9 @@ public static class ShareLinkParser
             "type", "network", "transport", "security", "tls", "encryption", "flow",
             "sni", "peer", "fp", "fingerprint", "alpn", "pbk", "publicKey", "public-key",
             "sid", "shortId", "short-id", "spx", "spiderX", "path", "host", "authority",
-            "serviceName", "headerType", "mode",
+            "serviceName",
+            // headerType (tcp http camouflage, kcp header) and mode (grpc multi, xhttp mode) stay in
+            // ExtraJson: the config builders read them from there.
         };
 
         return new ProxyProfile
