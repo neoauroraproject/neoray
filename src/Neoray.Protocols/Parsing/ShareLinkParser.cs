@@ -45,6 +45,11 @@ public static class ShareLinkParser
         // Strip BOM / zero-width spaces sometimes pasted from web UIs.
         link = link.Trim('\uFEFF', '\u200B', '\u200C', '\u200D');
 
+        // One link is one line. Several lines are a list (ParseMany); taking them as one link
+        // puts every following link into the first one's #name.
+        if (link.IndexOfAny(['\n', '\r']) >= 0)
+            return null;
+
         try
         {
             if (StartsWithScheme(link, "vmess://"))
@@ -92,12 +97,16 @@ public static class ShareLinkParser
 
         var text = input.Trim().Trim('\uFEFF');
 
-        // Single link fast-path.
-        var single = Parse(text);
-        if (single is not null)
+        // Single link fast-path, only for one line: a plain-text list starting with a valid link
+        // would otherwise parse as ONE link whose #name swallows every following line.
+        if (text.IndexOfAny(['\n', '\r']) < 0)
         {
-            results.Add(single);
-            return results;
+            var single = Parse(text);
+            if (single is not null)
+            {
+                results.Add(single);
+                return results;
+            }
         }
 
         // Try Base64-wrapped subscription body first when it does not look like plain links.

@@ -28,7 +28,7 @@ public class SingBoxConfigIntegrationTests
             Security = "tls",
             Sni = "example.com",
         };
-        var settings = new AppSettings { MixedPort = 20901, HttpPort = 20902 };
+        var settings = new AppSettings { MixedPort = 20901, HttpPort = 20902, SocksPort = 20903, ClashApiPort = 0 };
 
         var json = new SingBoxConfigBuilder().Build(profile, settings, routeRules: null, includeTun: false);
         var cfgPath = Path.Combine(Path.GetTempPath(), $"neo-it-{Guid.NewGuid():N}.json");

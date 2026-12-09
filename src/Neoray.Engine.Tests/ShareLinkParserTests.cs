@@ -36,4 +36,25 @@ public class ShareLinkParserTests
         var list = SubscriptionBodyParser.Parse(b64);
         Assert.True(list.Count >= 2);
     }
+
+    /// <summary>
+    /// Plain-text subscription (3x-ui style): the first line is a valid link, so the old "single
+    /// link" shortcut took the whole body as one server named after every other line.
+    /// </summary>
+    [Fact]
+    public void PlainTextList_StartingWithValidLink_GivesOneServerPerLine()
+    {
+        const string u = "05a6a8cb-b2be-42fd-90b1-0fe23adb9576";
+        var body =
+            $"vless://{u}@1.1.1.1:32317?encryption=none&security=none&type=tcp&headerType=http&path=%2F#pro01%20%7C%20307%20left\n" +
+            $"vless://{u}@us.example.com:20988?encryption=none&security=reality&type=tcp&sni=a.com&pbk=abc&sid=6c#US\n" +
+            $"vless://{u}@cf.example.com:2083?encryption=none&security=tls&type=ws&path=%2F&host=p.example.com#WS\n";
+
+        var list = SubscriptionBodyParser.Parse(body);
+
+        Assert.Equal(3, list.Count);
+        Assert.Equal(["pro01 | 307 left", "US", "WS"], list.Select(p => p.Name));
+        Assert.All(list, p => Assert.DoesNotContain('\n', p.Name));
+        Assert.Null(ShareLinkParser.Parse(body));
+    }
 }
