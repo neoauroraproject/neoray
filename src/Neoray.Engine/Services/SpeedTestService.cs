@@ -264,7 +264,9 @@ public sealed class SpeedTestService
     {
         MixedPort = mixedPort,
         HttpPort = httpPort,
-        SocksPort = httpPort + 1,
+        // A port the OS just handed out, not httpPort + 1 (which can sit in a reserved range).
+        SocksPort = GetFreePort(),
+        ClashApiPort = 0,
         RemoteDns = s.RemoteDns,
         DirectDns = s.DirectDns,
         DnsStrategy = s.DnsStrategy,

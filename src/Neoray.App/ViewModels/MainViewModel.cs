@@ -471,6 +471,25 @@ public partial class MainViewModel : ObservableObject
     public MainViewModel(AppEngine engine)
     {
         _engine = engine;
+        _engine.Connection.PortsMoved += (_, moved) => Dispatcher.UIThread.Post(async () =>
+        {
+            // Show the new ports in Settings without marking anything as an unsaved edit.
+            var s = await _engine.GetSettingsAsync();
+            var wasLoading = _loadingSettings;
+            _loadingSettings = true;
+            try
+            {
+                MixedPort = s.MixedPort;
+                HttpPort = s.HttpPort;
+                SocksPort = s.SocksPort;
+            }
+            finally
+            {
+                _loadingSettings = wasLoading;
+            }
+            FileLog.Write("ports", "Windows reserved a local port; moved " + string.Join(", ", moved));
+            Toast("Local ports changed", $"Windows reserved the old ports, so Neoray now listens on {s.MixedPort} (HTTP {s.HttpPort}).");
+        });
         _engine.Connection.StateChanged += delegate(object? _, ConnectionState state)
         {
             Dispatcher.UIThread.Post(delegate

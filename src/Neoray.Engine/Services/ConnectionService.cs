@@ -90,6 +90,9 @@ public sealed class ConnectionService : IAsyncDisposable
 
     public event EventHandler<ConnectionState>? StateChanged;
 
+    /// <summary>Local ports were moved because Windows refused them ("mixed 2080→10808", …).</summary>
+    public event EventHandler<IReadOnlyList<string>>? PortsMoved;
+
     public event EventHandler<string>? CoreOutput
     {
         add => _core.Output += value;
@@ -110,6 +113,15 @@ public sealed class ConnectionService : IAsyncDisposable
 
             var entity = await _db.GetProfileAsync(profileId, cancellationToken).ConfigureAwait(false)
                          ?? throw new InvalidOperationException($"Profile '{profileId}' not found.");
+
+            // Windows may have reserved the local ports since they were chosen (Hyper-V / WSL /
+            // Docker ranges move after a reboot); a core that cannot bind exits at once.
+            var movedPorts = LocalPortGuard.EnsureBindable(settings, ownCoreRunning: _core.IsRunning || _chain.IsRunning);
+            if (movedPorts.Count > 0)
+            {
+                await _db.SaveSettingsAsync(settings, cancellationToken).ConfigureAwait(false);
+                PortsMoved?.Invoke(this, movedPorts);
+            }
 
             var profile = ProfileMapper.ToProxyProfile(entity);
             var rules = await _db.ListRouteRulesAsync(cancellationToken).ConfigureAwait(false);
