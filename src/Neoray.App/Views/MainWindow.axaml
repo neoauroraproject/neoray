@@ -50,6 +50,12 @@
                 <StackPanel Spacing="4" VerticalAlignment="Center"><Path Classes="ic" Data="{StaticResource IcLayers}"/><TextBlock Text="Servers"/></StackPanel>
               </Panel>
             </Button>
+            <Button Classes="nav" Classes.active="{Binding IsUsageVisible}" Command="{Binding GoTabCommand}" CommandParameter="Usage">
+              <Panel>
+                <Border Classes="marker"/>
+                <StackPanel Spacing="4" VerticalAlignment="Center"><Path Classes="ic" Data="{StaticResource IcChart}"/><TextBlock Text="Usage"/></StackPanel>
+              </Panel>
+            </Button>
             <Button Classes="nav" Classes.active="{Binding IsShieldVisible}" Command="{Binding GoTabCommand}" CommandParameter="Shield">
               <Panel>
                 <Border Classes="marker"/>
@@ -142,6 +148,7 @@
           <Panel.RenderTransform><TranslateTransform/></Panel.RenderTransform>
           <pages:HomePage IsVisible="{Binding IsHomeVisible}"/>
           <pages:ServersPage IsVisible="{Binding IsServersVisible}"/>
+          <pages:UsagePage IsVisible="{Binding IsUsageVisible}"/>
           <pages:ShieldPage IsVisible="{Binding IsShieldVisible}"/>
           <pages:RoutesPage IsVisible="{Binding IsRoutesVisible}"/>
           <pages:SpeedPage IsVisible="{Binding IsSpeedVisible}"/>

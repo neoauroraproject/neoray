@@ -99,7 +99,7 @@ public sealed class SubscriptionService : IAsyncDisposable
 
         try
         {
-            var (bytes, contentType) = await FetchAsync(group.Url, mode, settings, cancellationToken)
+            var (bytes, contentType, headers) = await FetchAsync(group.Url, mode, settings, cancellationToken)
                 .ConfigureAwait(false);
 
             List<ProxyProfile> profiles;
@@ -116,8 +116,11 @@ public sealed class SubscriptionService : IAsyncDisposable
             await _db.ReplaceGroupProfilesAsync(groupId, profiles, cancellationToken).ConfigureAwait(false);
             group.LastUpdatedUtc = DateTimeOffset.UtcNow;
             await _db.UpsertGroupAsync(group, cancellationToken).ConfigureAwait(false);
+            await SaveHeadersAsync(groupId, headers, cancellationToken).ConfigureAwait(false);
 
             Updated?.Invoke(this, new SubscriptionUpdatedEventArgs(groupId, profiles.Count));
+            if (headers.UserInfo is not null)
+                UsageUpdated?.Invoke(this, groupId);
             return profiles.Count;
         }
         catch (Exception ex)
@@ -127,7 +130,57 @@ public sealed class SubscriptionService : IAsyncDisposable
         }
     }
 
-    private async Task<(byte[] Body, string? ContentType)> FetchAsync(
+    /// <summary>
+    /// Reads only the quota (<c>subscription-userinfo</c>) of a subscription: the server list
+    /// stays as it is, so the selected server and its ping results survive. Returns null when
+    /// the panel does not report a quota.
+    /// </summary>
+    public async Task<SubscriptionUserInfo?> RefreshUsageAsync(
+        string groupId,
+        SubscriptionFetchMode mode,
+        AppSettings? settings,
+        CancellationToken cancellationToken = default)
+    {
+        var group = await _db.GetGroupAsync(groupId, cancellationToken).ConfigureAwait(false)
+                    ?? throw new InvalidOperationException($"Group '{groupId}' not found.");
+        if (string.IsNullOrWhiteSpace(group.Url))
+            return null;
+
+        settings ??= await _db.GetSettingsAsync(cancellationToken).ConfigureAwait(false);
+        var (_, _, headers) = await FetchAsync(group.Url, mode, settings, cancellationToken).ConfigureAwait(false);
+        await SaveHeadersAsync(groupId, headers, cancellationToken).ConfigureAwait(false);
+        if (headers.UserInfo is not null)
+            UsageUpdated?.Invoke(this, groupId);
+        return headers.UserInfo;
+    }
+
+    /// <summary>Raised after a quota reading was saved (group id). May fire on a background thread.</summary>
+    public event EventHandler<string>? UsageUpdated;
+
+    private async Task SaveHeadersAsync(string groupId, SubscriptionHeaders headers, CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (headers.UserInfo is not null)
+                await _db.AddUsageSnapshotAsync(groupId, headers.UserInfo, cancellationToken).ConfigureAwait(false);
+            if (headers.Title is not null || headers.WebPageUrl is not null || headers.SupportUrl is not null || headers.UpdateIntervalHours is not null)
+            {
+                await _db.UpsertSubscriptionMetaAsync(
+                    new SubscriptionMeta(groupId, headers.Title, headers.WebPageUrl, headers.SupportUrl, headers.UpdateIntervalHours),
+                    cancellationToken).ConfigureAwait(false);
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch
+        {
+            // Quota is extra information: never fail a server update because of it.
+        }
+    }
+
+    private async Task<(byte[] Body, string? ContentType, SubscriptionHeaders Headers)> FetchAsync(
         string url,
         SubscriptionFetchMode mode,
         AppSettings? settings,
@@ -159,7 +212,7 @@ public sealed class SubscriptionService : IAsyncDisposable
         return await GetAsync(_http, url, cancellationToken).ConfigureAwait(false);
     }
 
-    private static async Task<(byte[] Body, string? ContentType)> GetAsync(
+    private static async Task<(byte[] Body, string? ContentType, SubscriptionHeaders Headers)> GetAsync(
         HttpClient client,
         string url,
         CancellationToken cancellationToken)
@@ -167,7 +220,7 @@ public sealed class SubscriptionService : IAsyncDisposable
         using var response = await client.GetAsync(url, cancellationToken).ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
         var bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
-        return (bytes, response.Content.Headers.ContentType?.MediaType);
+        return (bytes, response.Content.Headers.ContentType?.MediaType, SubscriptionHeaders.From(response));
     }
 
     /// <summary>

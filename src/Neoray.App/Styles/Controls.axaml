@@ -1103,4 +1103,110 @@
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Foreground" Value="{StaticResource InkSoftBrush}" />
   </Style>
+
+  <!-- ── Subscriptions page ───────────────────────────────────────── -->
+  <Style Selector="ListBox.subcards">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="ItemsPanel">
+      <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="12" /></ItemsPanelTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ListBox.subcards ListBoxItem">
+    <Setter Property="Padding" Value="14,12" />
+    <Setter Property="Margin" Value="0,2,0,8" />
+    <Setter Property="CornerRadius" Value="20" />
+    <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="1.5" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="ListBox.subcards ListBoxItem /template/ ContentPresenter">
+    <Setter Property="BoxShadow" Value="0 1 2 0 #0A0E1222, 0 10 24 -12 #1A2A2F6B" />
+  </Style>
+  <Style Selector="ListBox.subcards ListBoxItem:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="#FAFAFF" />
+  </Style>
+  <Style Selector="ListBox.subcards ListBoxItem:selected /template/ ContentPresenter">
+    <Setter Property="Background" Value="#F6F6FF" />
+    <Setter Property="BorderBrush" Value="#C9CAFC" />
+  </Style>
+
+  <Style Selector="Arc.ring.time"><Setter Property="Stroke" Value="{StaticResource GoodBrush}" /></Style>
+  <Style Selector="Arc.ring.warn"><Setter Property="Stroke" Value="{StaticResource WarnBrush}" /></Style>
+  <Style Selector="Arc.ring.bad"><Setter Property="Stroke" Value="{StaticResource BadBrush}" /></Style>
+  <Style Selector="Arc.ring.idle"><Setter Property="Opacity" Value="0" /></Style>
+
+  <Style Selector="Border.card.tile">
+    <Setter Property="Padding" Value="18,16" />
+    <Setter Property="CornerRadius" Value="22" />
+    <Setter Property="MinHeight" Value="172" />
+  </Style>
+  <Style Selector="TextBlock.big">
+    <Setter Property="FontSize" Value="32" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="LetterSpacing" Value="-0.8" />
+    <Setter Property="VerticalAlignment" Value="Bottom" />
+  </Style>
+  <Style Selector="TextBlock.big-unit">
+    <Setter Property="FontSize" Value="15" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+    <Setter Property="VerticalAlignment" Value="Bottom" />
+    <Setter Property="Margin" Value="0,0,0,5" />
+  </Style>
+
+  <Style Selector="Border.forecast">
+    <Setter Property="Background" Value="{StaticResource AccentSoftBrush}" />
+    <Setter Property="CornerRadius" Value="16" />
+    <Setter Property="Padding" Value="16,12" />
+  </Style>
+  <Style Selector="Border.forecast Path.ic"><Setter Property="Stroke" Value="{StaticResource AccentBrush}" /></Style>
+  <Style Selector="Border.forecast.warn"><Setter Property="Background" Value="{StaticResource WarnSoftBrush}" /></Style>
+  <Style Selector="Border.forecast.warn Path.ic"><Setter Property="Stroke" Value="#B26B00" /></Style>
+
+  <Style Selector="ProgressBar.meter.usage"><Setter Property="Foreground" Value="{StaticResource AccentBrush}" /></Style>
+  <Style Selector="ProgressBar.meter.usage.warn"><Setter Property="Foreground" Value="{StaticResource WarnBrush}" /></Style>
+  <Style Selector="ProgressBar.meter.usage.bad"><Setter Property="Foreground" Value="{StaticResource BadBrush}" /></Style>
+
+  <Style Selector="Grid.srv.dim"><Setter Property="Opacity" Value="0.5" /></Style>
+
+  <!-- ── Home list: one section per subscription ──────────────────── -->
+  <Style Selector="Button.section">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Padding" Value="8,7" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.section:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#F5F6FB" />
+  </Style>
+  <Style Selector="Button.section:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#EEF0F8" />
+  </Style>
+  <Style Selector="Button.section Path.chev">
+    <Setter Property="RenderTransform" Value="rotate(-90deg)" />
+    <Setter Property="Transitions">
+      <Transitions><TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" /></Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Button.section.open Path.chev">
+    <Setter Property="RenderTransform" Value="rotate(0deg)" />
+  </Style>
+  <Style Selector="ProgressBar.mini">
+    <Setter Property="MinHeight" Value="3" />
+    <Setter Property="Height" Value="3" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="Width" Value="38" />
+    <Setter Property="CornerRadius" Value="2" />
+    <Setter Property="Background" Value="{StaticResource LineBrush}" />
+    <Setter Property="Foreground" Value="{StaticResource GoodBrush}" />
+  </Style>
+  <Style Selector="ProgressBar.mini.warn"><Setter Property="Foreground" Value="{StaticResource WarnBrush}" /></Style>
+  <Style Selector="ProgressBar.mini.bad"><Setter Property="Foreground" Value="{StaticResource BadBrush}" /></Style>
+  <Style Selector="TextBlock.quota.warn"><Setter Property="Foreground" Value="#B26B00" /></Style>
+  <Style Selector="TextBlock.quota.bad"><Setter Property="Foreground" Value="{StaticResource BadBrush}" /></Style>
 </Styles>

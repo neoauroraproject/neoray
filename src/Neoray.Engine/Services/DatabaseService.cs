@@ -8,7 +8,7 @@ namespace Neoray.Engine.Services;
 /// <summary>
 /// SQLite persistence for groups, profiles, route rules, and settings.
 /// </summary>
-public sealed class DatabaseService : IAsyncDisposable, IDisposable
+public sealed partial class DatabaseService : IAsyncDisposable, IDisposable
 {
     private const string SettingsKey = "app";
     private readonly PathsService _paths;
@@ -74,6 +74,38 @@ public sealed class DatabaseService : IAsyncDisposable, IDisposable
                     sort_order INTEGER NOT NULL DEFAULT 0,
                     enabled INTEGER NOT NULL DEFAULT 1,
                     remark TEXT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS sub_usage_snapshots (
+                    group_id TEXT NOT NULL,
+                    taken_utc TEXT NOT NULL,
+                    upload INTEGER NOT NULL,
+                    download INTEGER NOT NULL,
+                    total INTEGER NOT NULL,
+                    expire_utc TEXT NULL,
+                    FOREIGN KEY(group_id) REFERENCES groups(id) ON DELETE CASCADE
+                );
+
+                CREATE INDEX IF NOT EXISTS ix_sub_usage_group ON sub_usage_snapshots(group_id, taken_utc);
+
+                CREATE TABLE IF NOT EXISTS sub_meta (
+                    group_id TEXT PRIMARY KEY NOT NULL,
+                    title TEXT NULL,
+                    web_page_url TEXT NULL,
+                    support_url TEXT NULL,
+                    update_interval_hours INTEGER NULL,
+                    FOREIGN KEY(group_id) REFERENCES groups(id) ON DELETE CASCADE
+                );
+
+                CREATE TABLE IF NOT EXISTS traffic_daily (
+                    group_id TEXT NOT NULL,
+                    profile_key TEXT NOT NULL,
+                    profile_name TEXT NOT NULL,
+                    day TEXT NOT NULL,
+                    up INTEGER NOT NULL DEFAULT 0,
+                    down INTEGER NOT NULL DEFAULT 0,
+                    PRIMARY KEY(group_id, profile_key, day),
+                    FOREIGN KEY(group_id) REFERENCES groups(id) ON DELETE CASCADE
                 );
 
                 CREATE TABLE IF NOT EXISTS settings (

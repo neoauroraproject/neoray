@@ -165,6 +165,7 @@ public partial class MainViewModel
         InitImport();
         InitSpeed();
         InitProfiles();
+        InitUsage();
         _engine.Traffic.Sample += (up, down, totalUp, totalDown) => Dispatcher.UIThread.Post(() =>
         {
             UpRateText = FormatRate(up);

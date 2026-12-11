@@ -20,6 +20,8 @@ public partial class HomePage : UserControl
 
     private void OnRowContext(object? sender, ContextRequestedEventArgs e) => RowMenu.OnServerContext(sender, e);
 
+    private void OnSectionContext(object? sender, ContextRequestedEventArgs e) => RowMenu.OnSubscriptionContext(sender, e);
+
     // Double-click a server to edit it (same as the Servers page).
     private void OnRowDoubleTapped(object? sender, TappedEventArgs e)
     {

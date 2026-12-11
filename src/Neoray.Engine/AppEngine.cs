@@ -28,6 +28,7 @@ public sealed class AppEngine : IAsyncDisposable
         Connection = new ConnectionService(
             Paths, Database, CoreSelector, SingBoxConfig, XrayConfig, CoreHost, SystemProxy, Tun, Connectivity, Safeguard, Traffic, GeoRules);
         Subscriptions = new SubscriptionService(Database);
+        Accounting = new TrafficAccountant(Database, Traffic, Connection);
         Assets = new AssetDownloader(Paths);
         SpeedTest = new SpeedTestService(Paths);
         Ookla = new OoklaSpeedTestService(Paths);
@@ -50,6 +51,7 @@ public sealed class AppEngine : IAsyncDisposable
     public SafeguardService Safeguard { get; }
     public TrafficMonitor Traffic { get; }
     public SubscriptionService Subscriptions { get; }
+    public TrafficAccountant Accounting { get; }
     public AssetDownloader Assets { get; }
     public SpeedTestService SpeedTest { get; }
     public OoklaSpeedTestService Ookla { get; }
@@ -183,6 +185,7 @@ public sealed class AppEngine : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         await Connection.DisposeAsync().ConfigureAwait(false);
+        try { await Accounting.DisposeAsync().ConfigureAwait(false); } catch { /* best effort: last few seconds of traffic */ }
         await Safeguard.DisposeAsync().ConfigureAwait(false);
         await Subscriptions.DisposeAsync().ConfigureAwait(false);
         Assets.Dispose();

@@ -33,7 +33,8 @@ public enum AppTab
     Speed,
     Tools,
     Settings,
-    Shield
+    Shield,
+    Usage
 }
 
 public partial class MainViewModel : ObservableObject
@@ -408,6 +409,8 @@ public partial class MainViewModel : ObservableObject
 
     public bool IsShieldVisible => SelectedTab == AppTab.Shield;
 
+    public bool IsUsageVisible => SelectedTab == AppTab.Usage;
+
     public bool IsCategoryConnection => SettingsCategory == "Connection";
 
     public bool IsCategoryNetwork => SettingsCategory == "Network";
@@ -651,6 +654,7 @@ public partial class MainViewModel : ObservableObject
         OnPropertyChanged("IsToolsVisible");
         OnPropertyChanged("IsSettingsVisible");
         OnPropertyChanged("IsShieldVisible");
+        OnPropertyChanged("IsUsageVisible");
     }
 
     private void SyncConnectButtonClasses()
@@ -747,10 +751,15 @@ public partial class MainViewModel : ObservableObject
             AppTab.Tools => "Logs", 
             AppTab.Settings => "Settings", 
             AppTab.Shield => "Safeguard", 
+            AppTab.Usage => "Subscriptions", 
             _ => "Neoray", 
         };
         PageTitle = pageTitle;
         NotifyTabVisibility();
+        if (value == AppTab.Usage)
+        {
+            _ = LoadUsageAsync();
+        }
     }
 
     partial void OnSpeedRunningChanged(bool value)
@@ -973,10 +982,12 @@ public partial class MainViewModel : ObservableObject
                 List<ProfileRow> list2 = Profiles.Where((ProfileRow p) => p.GroupId == g.Id).ToList();
                 GroupTabs.Add(new GroupTab(g.Id, g.Name, list2.Count, isAll: false)
                 {
+                    IsSubscription = g.Type == "Subscription",
                     Profiles = new ObservableCollection<ProfileRow>(list2)
                 });
             }
             SelectedGroupTab = GroupTabs.FirstOrDefault((GroupTab t) => t.Id == selectedTabId) ?? GroupTabs.FirstOrDefault();
+            RebuildHomeSections();
             foreach (RouteRule item4 in rules)
             {
                 Rules.Add(item4);
@@ -1313,31 +1324,73 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private async Task PingGroupAsync(string? groupId)
     {
-        string groupId2 = groupId;
-        StatusMessage = "Pinging group…";
+        bool all = string.IsNullOrEmpty(groupId) || groupId == "__all__";
+        string label = all ? "all servers" : (Groups.FirstOrDefault((GroupRow g) => g.Id == groupId)?.Name ?? "group");
         IReadOnlyList<ProfileEntity> entities = await _engine.Database.ListProfilesAsync();
-        IReadOnlyList<ProfileEntity> readOnlyList2;
-        if (!string.IsNullOrEmpty(groupId2) && !(groupId2 == "__all__"))
+        List<ProfileEntity> scoped = all ? entities.ToList() : entities.Where((ProfileEntity e) => e.GroupId == groupId).ToList();
+        if (scoped.Count == 0)
         {
-            IReadOnlyList<ProfileEntity> readOnlyList = entities.Where((ProfileEntity e) => e.GroupId == groupId2).ToList();
-            readOnlyList2 = readOnlyList;
+            StatusMessage = "No servers to ping in " + label;
+            return;
         }
-        else
+        // Every row waiting for its turn shows "…", so it is clear which servers are being tested.
+        foreach (ProfileEntity e in scoped)
         {
-            readOnlyList2 = entities;
-        }
-        IReadOnlyList<ProfileEntity> scoped = readOnlyList2;
-        foreach (ProfileEntity entity in scoped)
-        {
-            int? ms = await _engine.SpeedTest.MeasureAndStoreAsync(entity, _engine.Database);
-            ProfileRow row = Profiles.FirstOrDefault((ProfileRow p) => p.Id == entity.Id);
-            if (row != null)
+            ProfileRow? waiting = Profiles.FirstOrDefault((ProfileRow p) => p.Id == e.Id);
+            if (waiting != null)
             {
-                row.LatencyMs = ms;
+                waiting.IsPingTesting = true;
+            }
+        }
+        int done = 0;
+        int ok = 0;
+        (string Name, int Ms)? best = null;
+        try
+        {
+            foreach (ProfileEntity entity in scoped)
+            {
+                StatusMessage = $"Ping test · {label} · {done + 1}/{scoped.Count}";
+                int? ms = null;
+                try
+                {
+                    ms = await _engine.SpeedTest.MeasureAndStoreAsync(entity, _engine.Database);
+                }
+                catch (Exception ex)
+                {
+                    FileLog.Write("ping", ex.Message);
+                }
+                done++;
+                if (ms is int v && v > 0)
+                {
+                    ok++;
+                    if (best == null || v < best.Value.Ms)
+                    {
+                        best = (ProfileRow.StripFlags(entity.Name), v);
+                    }
+                }
+                ProfileRow? row = Profiles.FirstOrDefault((ProfileRow p) => p.Id == entity.Id);
+                if (row != null)
+                {
+                    row.LatencyMs = ms;
+                    row.IsPingTesting = false;
+                }
+            }
+        }
+        finally
+        {
+            foreach (ProfileEntity e in scoped)
+            {
+                ProfileRow? left = Profiles.FirstOrDefault((ProfileRow p) => p.Id == e.Id);
+                if (left != null)
+                {
+                    left.IsPingTesting = false;
+                }
             }
         }
         RebuildTabProfiles();
-        StatusMessage = "Group ping complete";
+        StatusMessage = best is { } b
+            ? $"Ping test · {label}: {ok}/{scoped.Count} reachable · fastest {b.Name} ({b.Ms} ms)"
+            : $"Ping test · {label}: no server answered";
     }
 
     [RelayCommand]
@@ -1408,6 +1461,7 @@ public partial class MainViewModel : ObservableObject
             }
             tab.Count = tab.Profiles.Count;
         }
+        RebuildHomeSections();
     }
 
     [RelayCommand]
@@ -2006,6 +2060,32 @@ public partial class GroupTab : ObservableObject
     public ObservableCollection<ProfileRow> Profiles { get; set; } = new ObservableCollection<ProfileRow>();
 
     public string Header => $"{Name} ({Count})";
+
+    /// <summary>Open (servers shown) in the home list's section for this group.</summary>
+    [ObservableProperty]
+    private bool _isExpanded = true;
+
+    /// <summary>Short quota line for the section header, e.g. "12.4 GB left · 18d".</summary>
+    [ObservableProperty]
+    private string? _quotaText;
+
+    /// <summary>Data left as 0–100 for the header meter; 100 when unlimited.</summary>
+    [ObservableProperty]
+    private double _quotaPercent;
+
+    [ObservableProperty]
+    private bool _quotaWarn;
+
+    [ObservableProperty]
+    private bool _quotaBad;
+
+    public bool HasQuota => !string.IsNullOrEmpty(QuotaText);
+
+    public bool IsSubscription { get; init; }
+
+    partial void OnQuotaTextChanged(string? value) => OnPropertyChanged(nameof(HasQuota));
+
+    partial void OnCountChanged(int value) => OnPropertyChanged(nameof(Header));
 
     public GroupTab(string id, string name, int count, bool isAll)
     {

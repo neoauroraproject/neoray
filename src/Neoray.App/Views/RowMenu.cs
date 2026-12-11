@@ -60,25 +60,68 @@ public static class RowMenu
         if (item?.DataContext is not GroupTab tab || FindVm(host) is not { } vm)
             return;
         e.Handled = true;
+        ShowGroupMenu(host, e, vm, tab.Id, tab.Name, tab.IsAll);
+    }
 
-        var items = new List<Item?>();
-        if (!tab.IsAll)
-            items.Add(new("IcEdit", "Edit subscription / group", () => vm.EditGroupCommand.ExecuteAsync(tab.Id)));
-        items.Add(new("IcShare", "Share", () => vm.ShareGroupCommand.ExecuteAsync(tab.Id)));
-        items.Add(new("IcCopy", "Copy all share links", () => vm.CopyGroupLinksCommand.ExecuteAsync(tab.Id)));
-        items.Add(null);
-        items.Add(new("IcActivity", "Ping all", () => vm.PingGroupCommand.ExecuteAsync(tab.Id)));
-        items.Add(new("IcBolt", "Speed test all", () => vm.SpeedGroupCommand.ExecuteAsync(tab.Id)));
-        items.Add(null);
-        items.Add(new("IcRefresh", "Update subscription", () => vm.RefreshGroupCommand.ExecuteAsync(tab.Id)));
-        items.Add(new("IcShield", "Update via VPN", () => vm.RefreshGroupViaVpnCommand.ExecuteAsync(tab.Id), Enabled: vm.IsConnected));
-        if (!tab.IsAll)
+    /// <summary>
+    /// Right-click on a subscription anywhere it appears: a section header in the Connect list
+    /// (its DataContext is the group's tab) or a card on the Subscriptions page.
+    /// </summary>
+    public static void OnSubscriptionContext(object? sender, ContextRequestedEventArgs e)
+    {
+        if (e.Handled || sender is not Control host || FindVm(host) is not { } vm)
+            return;
+        var source = e.Source as Visual ?? host;
+        var owner = source.FindAncestorOfType<ListBoxItem>(includeSelf: true) as Control ?? host;
+        switch (owner.DataContext ?? host.DataContext)
+        {
+            case GroupTab { IsAll: false } tab:
+                e.Handled = true;
+                ShowGroupMenu(host, e, vm, tab.Id, tab.Name, isAll: false);
+                break;
+            case UsageCard card:
+                e.Handled = true;
+                ShowGroupMenu(host, e, vm, card.Id, card.View.Name, isAll: false);
+                break;
+        }
+    }
+
+    private static void ShowGroupMenu(Control host, ContextRequestedEventArgs e, MainViewModel vm, string id, string name, bool isAll)
+    {
+        var isSub = !isAll && vm.IsSubscriptionGroup(id);
+        var items = new List<Item?>
+        {
+            new("IcActivity", isAll ? "Ping test all servers" : isSub ? "Ping test this subscription" : "Ping test this group",
+                () => vm.PingGroupCommand.ExecuteAsync(id)),
+            new("IcBolt", isAll ? "Speed test all servers" : "Speed test every server here", () => vm.SpeedGroupCommand.ExecuteAsync(id)),
+            null,
+        };
+        if (isSub)
+        {
+            items.Add(new("IcChart", "Usage details", () => vm.OpenUsageCommand.ExecuteAsync(id)));
+            items.Add(new("IcClock", "Check data and days left", () => vm.RefreshQuotaCommand.ExecuteAsync(id)));
+            items.Add(null);
+        }
+
+        if (!isAll)
+            items.Add(new("IcEdit", "Edit subscription / group", () => vm.EditGroupCommand.ExecuteAsync(id)));
+        items.Add(new("IcShare", "Share", () => vm.ShareGroupCommand.ExecuteAsync(id)));
+        items.Add(new("IcCopy", "Copy all share links", () => vm.CopyGroupLinksCommand.ExecuteAsync(id)));
+        if (isAll || isSub)
         {
             items.Add(null);
-            items.Add(new("IcTrash", vm.IsSubscriptionGroup(tab.Id) ? "Remove subscription" : "Remove group",
-                () => vm.RemoveGroupCommand.ExecuteAsync(tab.Id), Danger: true));
+            items.Add(new("IcRefresh", "Update servers", () => vm.RefreshGroupCommand.ExecuteAsync(id)));
+            items.Add(new("IcShield", "Update servers via VPN", () => vm.RefreshGroupViaVpnCommand.ExecuteAsync(id), Enabled: vm.IsConnected));
         }
-        Show(host, e, items, tab.Name);
+
+        if (!isAll)
+        {
+            items.Add(null);
+            items.Add(new("IcTrash", isSub ? "Remove subscription" : "Remove group",
+                () => vm.RemoveGroupCommand.ExecuteAsync(id), Danger: true));
+        }
+
+        Show(host, e, items, name);
     }
 
     private static MainViewModel? FindVm(Control host) =>
