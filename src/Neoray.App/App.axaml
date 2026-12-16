@@ -1,0 +1,38 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Neoray.App.App"
+             RequestedThemeVariant="Light">
+  <Application.Resources>
+    <!-- Fluent picks these up for toggles, checkboxes, combos and focus rings. -->
+    <Color x:Key="SystemAccentColor">#5B5CF6</Color>
+    <Color x:Key="SystemAccentColorDark1">#4C4DEB</Color>
+    <Color x:Key="SystemAccentColorDark2">#4041D6</Color>
+    <Color x:Key="SystemAccentColorDark3">#3334B8</Color>
+    <Color x:Key="SystemAccentColorLight1">#7475F8</Color>
+    <Color x:Key="SystemAccentColorLight2">#9C9DFA</Color>
+    <Color x:Key="SystemAccentColorLight3">#C9CAFC</Color>
+    <FontFamily x:Key="ContentControlThemeFontFamily">fonts:Inter#Inter, $Default</FontFamily>
+    <!-- Embedded Persian font (Assets/Fonts), used for ad text -->
+    <FontFamily x:Key="VazirFont">avares://Neoray/Assets/Fonts#Vazir</FontFamily>
+  </Application.Resources>
+  <Application.Styles>
+    <FluentTheme />
+    <StyleInclude Source="/Styles/Tokens.axaml" />
+    <StyleInclude Source="/Styles/Controls.axaml" />
+  </Application.Styles>
+  <TrayIcon.Icons>
+    <TrayIcons>
+      <TrayIcon Icon="/Assets/app.ico" ToolTipText="Neoray"
+                Clicked="OnTrayClicked">
+        <TrayIcon.Menu>
+          <NativeMenu>
+            <NativeMenuItem Header="Show Neoray" Click="OnTrayShow"/>
+            <NativeMenuItem Header="Connect / Disconnect" Click="OnTrayToggle"/>
+            <NativeMenuItemSeparator/>
+            <NativeMenuItem Header="Quit" Click="OnTrayQuit"/>
+          </NativeMenu>
+        </TrayIcon.Menu>
+      </TrayIcon>
+    </TrayIcons>
+  </TrayIcon.Icons>
+</Application>

@@ -1,0 +1,113 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Neoray.App.ViewModels"
+             xmlns:m="using:Neoray.Engine.Models"
+             xmlns:conv="using:Neoray.App.Converters"
+             x:Class="Neoray.App.Views.Pages.RoutesPage"
+             x:DataType="vm:MainViewModel">
+
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Spacing="18" MaxWidth="900" HorizontalAlignment="Left" Margin="0,0,10,10">
+      <StackPanel Spacing="2">
+        <TextBlock Classes="h2" Text="What goes through the VPN?"/>
+        <TextBlock Classes="sub" Text="Pick one. You can change it any time, even while connected."/>
+      </StackPanel>
+
+      <Grid ColumnDefinitions="*,14,*,14,*">
+        <Button Grid.Column="0" Classes="opt" Classes.sel="{Binding IsRouteSmart}" Command="{Binding SetRoutingCommand}" CommandParameter="Smart">
+          <StackPanel Spacing="12">
+            <Border Classes="opt-ic"><Path Classes="ic" Data="{StaticResource IcSparkle}"/></Border>
+            <StackPanel Spacing="3">
+              <TextBlock Classes="h3" Text="Smart"/>
+              <TextBlock Classes="sub" Text="Blocked and foreign sites use the VPN; local sites stay fast and direct. Recommended."/>
+            </StackPanel>
+          </StackPanel>
+        </Button>
+        <Button Grid.Column="2" Classes="opt" Classes.sel="{Binding IsRouteGlobal}" Command="{Binding SetRoutingCommand}" CommandParameter="Global">
+          <StackPanel Spacing="12">
+            <Border Classes="opt-ic"><Path Classes="ic" Data="{StaticResource IcGlobe}"/></Border>
+            <StackPanel Spacing="3">
+              <TextBlock Classes="h3" Text="Everything"/>
+              <TextBlock Classes="sub" Text="All traffic goes through the VPN. Most private, a little slower for local sites."/>
+            </StackPanel>
+          </StackPanel>
+        </Button>
+        <Button Grid.Column="4" Classes="opt" Classes.sel="{Binding IsRouteDirect}" Command="{Binding SetRoutingCommand}" CommandParameter="Direct">
+          <StackPanel Spacing="12">
+            <Border Classes="opt-ic"><Path Classes="ic" Data="{StaticResource IcArrowRight}"/></Border>
+            <StackPanel Spacing="3">
+              <TextBlock Classes="h3" Text="Nothing"/>
+              <TextBlock Classes="sub" Text="Traffic goes direct. Useful to quickly compare speeds without disconnecting."/>
+            </StackPanel>
+          </StackPanel>
+        </Button>
+      </Grid>
+
+      <Border Classes="card">
+        <StackPanel Spacing="14">
+          <StackPanel Spacing="2">
+            <TextBlock Classes="h2" Text="Go direct for these countries"/>
+            <TextBlock Classes="sub" TextWrapping="Wrap" Text="Sites and IPs of the countries you pick skip the VPN in Smart mode: local banks, shops and government sites keep working and stay fast. Lists come from geosite / geoip rule sets on GitHub."/>
+          </StackPanel>
+          <ItemsControl ItemsSource="{Binding DirectCountries}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:DirectCountryOption">
+                <Button Classes="country-chip" Classes.on="{Binding IsOn}" Margin="0,0,10,10"
+                        Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ToggleDirectCountryCommand}"
+                        CommandParameter="{Binding Code}">
+                  <StackPanel Orientation="Horizontal" Spacing="9">
+                    <Border Classes="flag">
+                      <Image Source="{Binding Code, Converter={x:Static conv:FlagConverter.Instance}}" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                    </Border>
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center"/>
+                    <Path Classes="ic sm accent" Data="{StaticResource IcCheck}" IsVisible="{Binding IsOn}" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Classes="sub" Text="{Binding DirectCountriesNote}" TextWrapping="Wrap"
+                     IsVisible="{Binding DirectCountriesNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="14">
+          <StackPanel Spacing="2">
+            <TextBlock Classes="h2" Text="Always use the VPN for…"/>
+            <TextBlock Classes="sub" Text="Add a website (for example instagram.com). It will go through the VPN in Smart mode too."/>
+          </StackPanel>
+          <Grid ColumnDefinitions="*,10,Auto">
+            <TextBox Classes="field" Text="{Binding NewRulePattern}" Watermark="example.com"/>
+            <Button Grid.Column="2" Classes="btn primary" Command="{Binding AddRuleCommand}">
+              <StackPanel Orientation="Horizontal" Spacing="7">
+                <Path Classes="ic sm" Data="{StaticResource IcPlus}"/>
+                <TextBlock Text="Add rule" FontWeight="SemiBold"/>
+              </StackPanel>
+            </Button>
+          </Grid>
+          <ItemsControl ItemsSource="{Binding Rules}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="m:RouteRule">
+                <Border Classes="chip" Margin="0,0,8,8" Padding="12,7">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="{Binding Pattern}" FontWeight="SemiBold" FontSize="12.5"/>
+                    <Path Classes="ic sm muted" Data="{StaticResource IcArrowRight}" Width="12" Height="12"/>
+                    <TextBlock Text="{Binding Action}" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}"/>
+                    <TextBlock Text="{Binding MatchType}" FontSize="11" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

@@ -1,0 +1,222 @@
+using Avalonia;
+using Avalonia.Animation;
+using Avalonia.Animation.Easings;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Platform.Storage;
+using Avalonia.Styling;
+using Avalonia.Threading;
+using Neoray.App.Motion;
+using Neoray.App.ViewModels;
+
+namespace Neoray.App.Views;
+
+public partial class MainWindow : Window
+{
+    private readonly MainViewModel _vm;
+    public MainViewModel ViewModel => _vm;
+    private AppTab _lastTab = AppTab.Home;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        _vm = new MainViewModel(App.Engine);
+        _vm.ReadClipboard = ReadClipboardAsync;
+        _vm.WriteClipboard = WriteClipboardAsync;
+        _vm.IsWindowOnScreen = () => IsVisible && WindowState != WindowState.Minimized;
+        DataContext = _vm;
+
+        Opened += OnApplyStartupWindowState;
+        _vm.PropertyChanged += OnVmPropertyChanged;
+        AddHandler(KeyDownEvent, OnGlobalKeyDown, RoutingStrategies.Tunnel);
+
+        AddHandler(DragDrop.DragEnterEvent, OnDragEnter);
+        AddHandler(DragDrop.DragLeaveEvent, OnDragLeave);
+        AddHandler(DragDrop.DropEvent, OnDrop);
+
+        if (Environment.GetCommandLineArgs().Contains("--connect", StringComparer.OrdinalIgnoreCase))
+        {
+            Opened += async (_, _) =>
+            {
+                await Task.Delay(800);
+                _vm.ConnectToggleCommand.Execute(null);
+            };
+        }
+    }
+
+    private async Task WriteClipboardAsync(string text)
+    {
+        var clipboard = Clipboard ?? GetTopLevel(this)?.Clipboard;
+        if (clipboard is not null)
+            await clipboard.SetTextAsync(text);
+    }
+
+    private async Task<string?> ReadClipboardAsync()
+    {
+        var clipboard = Clipboard ?? GetTopLevel(this)?.Clipboard;
+        return clipboard is null ? null : await clipboard.GetTextAsync();
+    }
+
+    private async void OnApplyStartupWindowState(object? sender, EventArgs e)
+    {
+        try
+        {
+            var settings = await App.Engine.GetSettingsAsync();
+            if (settings.HideOnStart)
+                Hide();
+            else if (settings.StartMinimal)
+                WindowState = WindowState.Minimized;
+        }
+        catch
+        {
+            // Startup preference is cosmetic; never block the window on it.
+        }
+    }
+
+    private void OnGlobalKeyDown(object? sender, KeyEventArgs e)
+    {
+        // Ctrl+V anywhere adds servers, unless the user is typing in a text field.
+        if (e.Key == Key.V && e.KeyModifiers == KeyModifiers.Control && FocusManager?.GetFocusedElement() is not TextBox)
+        {
+            _vm.PasteClipboardCommand.Execute(null);
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key == Key.Escape && (_vm.IsAddSheetOpen || _vm.IsEditSheetOpen || _vm.IsGroupSheetOpen || _vm.IsShareSheetOpen || _vm.IsUpdateSheetOpen))
+        {
+            _vm.IsAddSheetOpen = false;
+            _vm.CloseSheetsCommand.Execute(null);
+            e.Handled = true;
+            return;
+        }
+
+        if (Matches(_vm.HotkeyShow, e))
+        {
+            Show();
+            WindowState = WindowState.Normal;
+            Activate();
+            e.Handled = true;
+        }
+        else if (Matches(_vm.HotkeyToggleProxy, e))
+        {
+            _vm.SetProxyModeCommand.Execute(null);
+            e.Handled = true;
+        }
+        else if (Matches(_vm.HotkeyToggleTun, e))
+        {
+            _vm.SetTunModeCommand.Execute(null);
+            e.Handled = true;
+        }
+    }
+
+    private static bool Matches(string? gesture, KeyEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(gesture))
+            return false;
+        try
+        {
+            var parsed = KeyGesture.Parse(gesture);
+            return parsed.Key == e.Key && parsed.KeyModifiers == e.KeyModifiers;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private void OnScrimPressed(object? sender, PointerPressedEventArgs e)
+    {
+        _vm.IsAddSheetOpen = false;
+        _vm.CloseSheetsCommand.Execute(null);
+    }
+
+    // ── Drag and drop: text with links, or .txt / .conf / .json files ──
+    private void OnDragEnter(object? sender, DragEventArgs e)
+    {
+        var ok = e.Data.Contains(DataFormats.Text) || e.Data.Contains(DataFormats.Files);
+        e.DragEffects = ok ? DragDropEffects.Copy : DragDropEffects.None;
+        if (ok && this.FindControl<Border>("DropHint") is { } hint)
+            hint.IsVisible = true;
+    }
+
+    private void OnDragLeave(object? sender, DragEventArgs e)
+    {
+        if (this.FindControl<Border>("DropHint") is { } hint)
+            hint.IsVisible = false;
+    }
+
+    private async void OnDrop(object? sender, DragEventArgs e)
+    {
+        OnDragLeave(sender, e);
+        try
+        {
+            var text = e.Data.GetText();
+            if (string.IsNullOrWhiteSpace(text) && e.Data.GetFiles() is { } files)
+            {
+                var parts = new List<string>();
+                foreach (var f in files.OfType<IStorageFile>().Take(20))
+                {
+                    var props = await f.GetBasicPropertiesAsync();
+                    if (props.Size is > 2_000_000)
+                        continue;
+                    await using var s = await f.OpenReadAsync();
+                    using var r = new StreamReader(s);
+                    parts.Add(await r.ReadToEndAsync());
+                }
+                text = string.Join('\n', parts);
+            }
+
+            if (!string.IsNullOrWhiteSpace(text))
+                await _vm.ImportFromTextAsync(text);
+        }
+        catch (Exception ex)
+        {
+            _vm.Toast("Couldn't read the dropped item", ex.Message);
+        }
+    }
+
+    private void OnVmPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(MainViewModel.SelectedTab))
+            return;
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_vm.SelectedTab == _lastTab)
+                return;
+            _lastTab = _vm.SelectedTab;
+            PlayPageTransition();
+        });
+    }
+
+    /// <summary>The incoming page rises a few pixels while fading in.</summary>
+    private void PlayPageTransition()
+    {
+        var host = this.FindControl<Panel>("ContentHost");
+        if (host is null || !MotionSystem.IsEnabled)
+            return;
+
+        var anim = new Animation
+        {
+            Duration = TimeSpan.FromMilliseconds(360),
+            Easing = new CubicEaseOut(),
+            Children =
+            {
+                new KeyFrame
+                {
+                    Cue = new Cue(0),
+                    Setters = { new Setter(OpacityProperty, 0d), new Setter(TranslateTransform.YProperty, 14d) },
+                },
+                new KeyFrame
+                {
+                    Cue = new Cue(1),
+                    Setters = { new Setter(OpacityProperty, 1d), new Setter(TranslateTransform.YProperty, 0d) },
+                },
+            },
+        };
+        try { _ = anim.RunAsync(host); } catch { /* ignore */ }
+    }
+}

@@ -1,0 +1,559 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Neoray.App.ViewModels"
+        xmlns:pages="using:Neoray.App.Views.Pages"
+        xmlns:views="using:Neoray.App.Views"
+        xmlns:conv="using:Neoray.App.Converters"
+        x:Class="Neoray.App.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Width="1220" Height="780"
+        MinWidth="1060" MinHeight="700"
+        WindowStartupLocation="CenterScreen"
+        Title="Neoray"
+        Icon="/Assets/app.ico"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaChromeHints="PreferSystemChrome"
+        ExtendClientAreaTitleBarHeightHint="44"
+        Background="{StaticResource CanvasBrush}"
+        DragDrop.AllowDrop="True">
+
+  <Panel>
+    <!-- Ambient wash behind the content: cool at the top, fading into the canvas. -->
+    <Border IsHitTestVisible="False" Height="380" VerticalAlignment="Top">
+      <Border.Background>
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+          <GradientStop Offset="0" Color="#E9EBFF" />
+          <GradientStop Offset="1" Color="#00F3F4F9" />
+        </LinearGradientBrush>
+      </Border.Background>
+    </Border>
+
+    <Grid ColumnDefinitions="100,*">
+
+      <!-- ═════════ Rail ═════════ -->
+      <Border Grid.Column="0" Background="{StaticResource RailBrush}" CornerRadius="28" Margin="12,12,0,12"
+              BoxShadow="0 20 40 -16 #660F1326">
+        <Grid RowDefinitions="Auto,*,Auto">
+          <views:BrandMark Grid.Row="0" Width="46" Height="46" Margin="0,22,0,0" HorizontalAlignment="Center"
+                           ToolTip.Tip="Neoray"/>
+
+          <StackPanel Grid.Row="1" Spacing="6" Margin="0,30,0,0" HorizontalAlignment="Center">
+            <Button Classes="nav" Classes.active="{Binding IsHomeVisible}" Command="{Binding GoTabCommand}" CommandParameter="Home">
+              <Panel>
+                <Border Classes="marker"/>
+                <StackPanel Spacing="4" VerticalAlignment="Center"><Path Classes="ic" Data="{StaticResource IcPower}"/><TextBlock Text="Connect"/></StackPanel>
+              </Panel>
+            </Button>
+            <Button Classes="nav" Classes.active="{Binding IsServersVisible}" Command="{Binding GoTabCommand}" CommandParameter="Servers">
+              <Panel>
+                <Border Classes="marker"/>
+                <StackPanel Spacing="4" VerticalAlignment="Center"><Path Classes="ic" Data="{StaticResource IcLayers}"/><TextBlock Text="Servers"/></StackPanel>
+              </Panel>
+            </Button>
+            <Button Classes="nav" Classes.active="{Binding IsUsageVisible}" Command="{Binding GoTabCommand}" CommandParameter="Usage">
+              <Panel>
+                <Border Classes="marker"/>
+                <StackPanel Spacing="4" VerticalAlignment="Center"><Path Classes="ic" Data="{StaticResource IcChart}"/><TextBlock Text="Usage"/></StackPanel>
+              </Panel>
+            </Button>
+            <Button Classes="nav" Classes.active="{Binding IsShieldVisible}" Command="{Binding GoTabCommand}" CommandParameter="Shield">
+              <Panel>
+                <Border Classes="marker"/>
+                <StackPanel Spacing="4" VerticalAlignment="Center"><Path Classes="ic" Data="{StaticResource IcShieldCheck}"/><TextBlock Text="Safeguard"/></StackPanel>
+              </Panel>
+            </Button>
+            <Button Classes="nav" Classes.active="{Binding IsRoutesVisible}" Command="{Binding GoTabCommand}" CommandParameter="Routes">
+              <Panel>
+                <Border Classes="marker"/>
+                <StackPanel Spacing="4" VerticalAlignment="Center"><Path Classes="ic" Data="{StaticResource IcRoute}"/><TextBlock Text="Routing"/></StackPanel>
+              </Panel>
+            </Button>
+            <Button Classes="nav" Classes.active="{Binding IsSpeedVisible}" Command="{Binding GoTabCommand}" CommandParameter="Speed">
+              <Panel>
+                <Border Classes="marker"/>
+                <StackPanel Spacing="4" VerticalAlignment="Center"><Path Classes="ic" Data="{StaticResource IcGauge}"/><TextBlock Text="Speed"/></StackPanel>
+              </Panel>
+            </Button>
+            <Button Classes="nav" Classes.active="{Binding IsToolsVisible}" Command="{Binding GoTabCommand}" CommandParameter="Tools">
+              <Panel>
+                <Border Classes="marker"/>
+                <StackPanel Spacing="4" VerticalAlignment="Center"><Path Classes="ic" Data="{StaticResource IcTerminal}"/><TextBlock Text="Logs"/></StackPanel>
+              </Panel>
+            </Button>
+          </StackPanel>
+
+          <StackPanel Grid.Row="2" Spacing="14" Margin="0,0,0,18" HorizontalAlignment="Center">
+            <Button Classes="nav" Classes.active="{Binding IsSettingsVisible}" Command="{Binding GoTabCommand}" CommandParameter="Settings">
+              <Panel>
+                <Border Classes="marker"/>
+                <StackPanel Spacing="4" VerticalAlignment="Center"><Path Classes="ic" Data="{StaticResource IcSettings}"/><TextBlock Text="Settings"/></StackPanel>
+              </Panel>
+            </Button>
+            <!-- Where you really are: the country Windows-level traffic leaves from without the tunnel. -->
+            <Border Classes="flag lg" HorizontalAlignment="Center" ToolTip.Tip="{Binding HomeCountry, StringFormat='Your location: {0}'}"
+                    IsVisible="{Binding HomeFlag, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <Panel>
+                <Image Source="{Binding HomeFlag, Converter={x:Static conv:FlagConverter.Instance}}" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                <Border Classes="flag-edge"/>
+              </Panel>
+            </Border>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- ═════════ Main ═════════ -->
+      <Grid Grid.Column="1" RowDefinitions="76,*" Margin="26,0,22,18">
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto,150">
+          <StackPanel VerticalAlignment="Center" Margin="0,10,0,0" Spacing="1">
+            <TextBlock Classes="h1" Text="{Binding PageTitle}"/>
+            <TextBlock Classes="sub" Text="{Binding StatusMessage}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" MaxWidth="560"
+                       HorizontalAlignment="Left"/>
+          </StackPanel>
+
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="0,10,12,0">
+            <Button Classes="btn primary" Padding="12,6" MinHeight="34" IsVisible="{Binding IsUpdateReady}"
+                    Command="{Binding InstallUpdateCommand}" ToolTip.Tip="Install the new version; Neoray restarts">
+              <StackPanel Orientation="Horizontal" Spacing="7">
+                <Path Classes="ic sm" Data="{StaticResource IcDownload}"/>
+                <TextBlock FontSize="12.5" FontWeight="SemiBold" Text="{Binding UpdateReadyText}"/>
+              </StackPanel>
+            </Button>
+            <Button Classes="btn soft" Padding="12,6" MinHeight="34" IsVisible="{Binding IsUpdateDownloading}"
+                    Command="{Binding OpenUpdateSheetCommand}" ToolTip.Tip="Show the update">
+              <StackPanel Orientation="Horizontal" Spacing="7">
+                <Path Classes="ic sm" Data="{StaticResource IcDownload}"/>
+                <TextBlock FontSize="12.5" FontWeight="SemiBold" Text="{Binding UpdateProgress, StringFormat='Update {0:0}%'}"/>
+              </StackPanel>
+            </Button>
+            <Button Classes="btn ghost" Padding="12,6" MinHeight="34" Command="{Binding GoTabCommand}" CommandParameter="Shield"
+                    ToolTip.Tip="Leak protection score">
+              <StackPanel Orientation="Horizontal" Spacing="7">
+                <Path Classes="ic sm" Data="{StaticResource IcShield}" Stroke="{Binding SafeguardScoreBrush}"/>
+                <TextBlock FontSize="12.5" FontWeight="SemiBold">
+                  <Run Text="Protection "/><Run Text="{Binding ScoreText}"/><Run Text="%"/>
+                </TextBlock>
+              </StackPanel>
+            </Button>
+            <Border Classes="chip" Padding="12,7" ToolTip.Tip="{Binding KillSwitchStatus}">
+              <StackPanel Orientation="Horizontal" Spacing="7">
+                <Ellipse Classes="dot" Classes.good="{Binding KillSwitchActive}"
+                         Classes.warn="{Binding !KillSwitchEnabled}"/>
+                <TextBlock FontSize="12.5" FontWeight="SemiBold" Text="Kill switch"/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </Grid>
+
+        <Panel Grid.Row="1" Name="ContentHost">
+          <Panel.RenderTransform><TranslateTransform/></Panel.RenderTransform>
+          <pages:HomePage IsVisible="{Binding IsHomeVisible}"/>
+          <pages:ServersPage IsVisible="{Binding IsServersVisible}"/>
+          <pages:UsagePage IsVisible="{Binding IsUsageVisible}"/>
+          <pages:ShieldPage IsVisible="{Binding IsShieldVisible}"/>
+          <pages:RoutesPage IsVisible="{Binding IsRoutesVisible}"/>
+          <pages:SpeedPage IsVisible="{Binding IsSpeedVisible}"/>
+          <pages:LogsPage IsVisible="{Binding IsToolsVisible}"/>
+          <pages:SettingsPage IsVisible="{Binding IsSettingsVisible}"/>
+        </Panel>
+      </Grid>
+    </Grid>
+
+    <!-- ═════════ Add servers sheet ═════════ -->
+    <Panel Classes="modal" Classes.open="{Binding IsAddSheetOpen}">
+      <Border Background="#590E1222" PointerPressed="OnScrimPressed"/>
+      <Border Classes="card sheet" Width="560" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="26">
+        <StackPanel Spacing="16">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="3">
+              <TextBlock Classes="h2" Text="Add servers"/>
+              <TextBlock Classes="sub" Text="A single link, a whole list, or a subscription URL: Neoray figures out which."/>
+            </StackPanel>
+            <Button Grid.Column="1" Classes="icon" VerticalAlignment="Top" Command="{Binding CloseAddSheetCommand}" ToolTip.Tip="Close">
+              <Path Classes="ic" Data="{StaticResource IcClose}"/>
+            </Button>
+          </Grid>
+
+          <Button Classes="drop" Command="{Binding PasteClipboardCommand}">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <Border Width="44" Height="44" CornerRadius="14" Background="{StaticResource AccentBrush}">
+                <Path Classes="ic white" Width="22" Height="22" Data="{StaticResource IcClipboard}"/>
+              </Border>
+              <StackPanel Grid.Column="1" Margin="14,0" VerticalAlignment="Center" Spacing="2">
+                <TextBlock Classes="h3" Text="Paste from clipboard"/>
+                <TextBlock Classes="sub" Text="Copy the link in Telegram or your browser, then click here."/>
+              </StackPanel>
+              <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                <Border Classes="kbd"><TextBlock Text="Ctrl"/></Border>
+                <Border Classes="kbd"><TextBlock Text="V"/></Border>
+              </StackPanel>
+            </Grid>
+          </Button>
+
+          <StackPanel Spacing="8">
+            <TextBlock Classes="eyebrow" Text="OR TYPE / PASTE HERE"/>
+            <TextBox Classes="field area mono" Height="120" Text="{Binding ImportText}"
+                     Watermark="vless://…  vmess://…  trojan://…  hy2://…  or  https://your-provider/sub"/>
+            <StackPanel Orientation="Horizontal" Spacing="7"
+                        IsVisible="{Binding ImportDetection, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <Path Classes="ic sm" Data="{StaticResource IcInfo}"
+                    Stroke="{StaticResource AccentBrush}"/>
+              <TextBlock Classes="sub" Text="{Binding ImportDetection}" VerticalAlignment="Center"/>
+            </StackPanel>
+          </StackPanel>
+
+          <Grid ColumnDefinitions="*,12,150" IsVisible="{Binding ImportIsSubscription}">
+            <StackPanel Spacing="6">
+              <TextBlock Classes="eyebrow" Text="NAME (OPTIONAL)"/>
+              <TextBox Classes="field" Text="{Binding SubscriptionName}" Watermark="My provider"/>
+            </StackPanel>
+            <StackPanel Grid.Column="2" Spacing="6">
+              <TextBlock Classes="eyebrow" Text="UPDATE EVERY (MIN)"/>
+              <NumericUpDown Value="{Binding AutoUpdateMinutes}" Minimum="0" Maximum="10080" Increment="60" FormatString="0"/>
+            </StackPanel>
+          </Grid>
+
+          <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+            <Button Classes="btn ghost" Content="Cancel" Command="{Binding CloseAddSheetCommand}"/>
+            <Button Classes="btn primary" Command="{Binding AddFromSheetCommand}" IsEnabled="{Binding ImportLooksValid}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Path Classes="ic sm" Data="{StaticResource IcPlus}"/>
+                <TextBlock Text="Add servers" FontWeight="SemiBold"/>
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Panel>
+
+    <!-- ═════════ Edit server sheet ═════════ -->
+    <Panel Classes="modal" Classes.open="{Binding IsEditSheetOpen}">
+      <Border Background="#590E1222" PointerPressed="OnScrimPressed"/>
+      <Border Classes="card sheet" Width="640" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="26">
+        <StackPanel Spacing="16" DataContext="{Binding Editor}" x:DataType="vm:ServerEditor">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="3">
+              <TextBlock Classes="h2" Text="Edit server"/>
+              <TextBlock Classes="sub" Text="{Binding ProtocolName, StringFormat='{}{0} · changes are saved into the share link too'}"/>
+            </StackPanel>
+            <Button Grid.Column="1" Classes="icon" VerticalAlignment="Top" ToolTip.Tip="Close"
+                    Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CloseSheetsCommand}">
+              <Path Classes="ic" Data="{StaticResource IcClose}"/>
+            </Button>
+          </Grid>
+
+          <ScrollViewer MaxHeight="470" Padding="0,0,8,0">
+            <StackPanel Spacing="12">
+              <StackPanel Spacing="6">
+                <TextBlock Classes="eyebrow" Text="NAME"/>
+                <TextBox Classes="field" Text="{Binding Name}"/>
+              </StackPanel>
+              <Grid ColumnDefinitions="*,12,170">
+                <StackPanel Spacing="6">
+                  <TextBlock Classes="eyebrow" Text="ADDRESS"/>
+                  <TextBox Classes="field mono" Text="{Binding Address}"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="6">
+                  <TextBlock Classes="eyebrow" Text="PORT"/>
+                  <NumericUpDown Value="{Binding Port}" Minimum="1" Maximum="65535" Increment="1" FormatString="0"/>
+                </StackPanel>
+              </Grid>
+              <StackPanel Spacing="6" IsVisible="{Binding ShowUuid}">
+                <TextBlock Classes="eyebrow" Text="{Binding UuidLabel}"/>
+                <TextBox Classes="field mono" Text="{Binding Uuid}"/>
+              </StackPanel>
+              <StackPanel Spacing="6" IsVisible="{Binding ShowPassword}">
+                <TextBlock Classes="eyebrow" Text="PASSWORD"/>
+                <TextBox Classes="field mono" Text="{Binding Password}"/>
+              </StackPanel>
+              <StackPanel Spacing="6" IsVisible="{Binding ShowVmessCipher}">
+                <TextBlock Classes="eyebrow" Text="ENCRYPTION"/>
+                <ComboBox ItemsSource="{x:Static vm:ServerEditor.VmessCiphers}" SelectedItem="{Binding Encryption}" HorizontalAlignment="Stretch"/>
+              </StackPanel>
+              <StackPanel Spacing="6" IsVisible="{Binding ShowSsCipher}">
+                <TextBlock Classes="eyebrow" Text="METHOD"/>
+                <ComboBox ItemsSource="{x:Static vm:ServerEditor.SsCiphers}" SelectedItem="{Binding Encryption}" HorizontalAlignment="Stretch"/>
+              </StackPanel>
+              <StackPanel Spacing="6" IsVisible="{Binding ShowFlow}">
+                <TextBlock Classes="eyebrow" Text="FLOW"/>
+                <ComboBox ItemsSource="{x:Static vm:ServerEditor.Flows}" SelectedItem="{Binding Flow}" HorizontalAlignment="Stretch"/>
+              </StackPanel>
+
+              <Grid ColumnDefinitions="*,12,*" IsVisible="{Binding ShowTransport}">
+                <StackPanel Spacing="6">
+                  <TextBlock Classes="eyebrow" Text="TRANSPORT"/>
+                  <ComboBox ItemsSource="{x:Static vm:ServerEditor.Networks}" SelectedItem="{Binding Network}" HorizontalAlignment="Stretch"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="6">
+                  <TextBlock Classes="eyebrow" Text="SECURITY"/>
+                  <ComboBox ItemsSource="{x:Static vm:ServerEditor.Securities}" SelectedItem="{Binding Security}" HorizontalAlignment="Stretch"/>
+                </StackPanel>
+              </Grid>
+              <Grid ColumnDefinitions="*,12,*" IsVisible="{Binding ShowTransport}">
+                <StackPanel Spacing="6" IsVisible="{Binding ShowHost}">
+                  <TextBlock Classes="eyebrow" Text="HOST"/>
+                  <TextBox Classes="field mono" Text="{Binding Host}"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="6">
+                  <TextBlock Classes="eyebrow" Text="{Binding PathLabel}"/>
+                  <TextBox Classes="field mono" Text="{Binding Path}"/>
+                </StackPanel>
+              </Grid>
+
+              <Grid ColumnDefinitions="*,12,*" IsVisible="{Binding ShowTlsFields}">
+                <StackPanel Spacing="6">
+                  <TextBlock Classes="eyebrow" Text="SNI"/>
+                  <TextBox Classes="field mono" Text="{Binding Sni}"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="6">
+                  <TextBlock Classes="eyebrow" Text="ALPN"/>
+                  <TextBox Classes="field mono" Text="{Binding Alpn}" Watermark="h2,http/1.1"/>
+                </StackPanel>
+              </Grid>
+              <StackPanel Spacing="6" IsVisible="{Binding ShowTransport}">
+                <StackPanel Spacing="6" IsVisible="{Binding ShowTlsFields}">
+                  <TextBlock Classes="eyebrow" Text="FINGERPRINT"/>
+                  <ComboBox ItemsSource="{x:Static vm:ServerEditor.Fingerprints}" SelectedItem="{Binding Fp}" HorizontalAlignment="Stretch"/>
+                </StackPanel>
+              </StackPanel>
+              <Grid ColumnDefinitions="*,12,*,12,*" IsVisible="{Binding IsReality}">
+                <StackPanel Spacing="6">
+                  <TextBlock Classes="eyebrow" Text="PUBLIC KEY"/>
+                  <TextBox Classes="field mono" Text="{Binding PublicKey}"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="6">
+                  <TextBlock Classes="eyebrow" Text="SHORT ID"/>
+                  <TextBox Classes="field mono" Text="{Binding ShortId}"/>
+                </StackPanel>
+                <StackPanel Grid.Column="4" Spacing="6">
+                  <TextBlock Classes="eyebrow" Text="SPIDER X"/>
+                  <TextBox Classes="field mono" Text="{Binding SpiderX}"/>
+                </StackPanel>
+              </Grid>
+              <TextBlock Classes="sub" TextWrapping="Wrap" IsVisible="{Binding IsLimited}"
+                         Text="For this protocol you can change the name, address and port; the other settings stay as in the original link."/>
+            </StackPanel>
+          </ScrollViewer>
+
+          <TextBlock Text="{Binding Error}" Foreground="{StaticResource BadBrush}" TextWrapping="Wrap"
+                     IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+          <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+            <Button Classes="btn ghost" Content="Cancel" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CloseSheetsCommand}"/>
+            <Button Classes="btn primary" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).SaveProfileEditCommand}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Path Classes="ic sm" Data="{StaticResource IcCheck}"/>
+                <TextBlock Text="Save" FontWeight="SemiBold"/>
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Panel>
+
+    <!-- ═════════ Edit subscription / group sheet ═════════ -->
+    <Panel Classes="modal" Classes.open="{Binding IsGroupSheetOpen}">
+      <Border Background="#590E1222" PointerPressed="OnScrimPressed"/>
+      <Border Classes="card sheet" Width="560" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="26">
+        <StackPanel Spacing="16" DataContext="{Binding GroupEditor}" x:DataType="vm:GroupEditor">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="3">
+              <TextBlock Classes="h2" Text="{Binding SheetTitle}"/>
+              <TextBlock Classes="sub" Text="Name, link and how often Neoray fetches new servers." IsVisible="{Binding IsEditing}"/>
+            </StackPanel>
+            <Button Grid.Column="1" Classes="icon" VerticalAlignment="Top" ToolTip.Tip="Close"
+                    Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CloseSheetsCommand}">
+              <Path Classes="ic" Data="{StaticResource IcClose}"/>
+            </Button>
+          </Grid>
+          <StackPanel Spacing="16" IsVisible="{Binding IsEditing}">
+            <StackPanel Spacing="6">
+              <TextBlock Classes="eyebrow" Text="NAME"/>
+              <TextBox Classes="field" Text="{Binding Name}"/>
+            </StackPanel>
+            <StackPanel Spacing="6" IsVisible="{Binding IsSubscription}">
+              <TextBlock Classes="eyebrow" Text="SUBSCRIPTION URL"/>
+              <TextBox Classes="field mono" Text="{Binding Url}" Watermark="https://your-provider/sub/…"/>
+            </StackPanel>
+            <StackPanel Spacing="6" IsVisible="{Binding IsSubscription}" HorizontalAlignment="Left" Width="200">
+              <TextBlock Classes="eyebrow" Text="UPDATE EVERY (MIN, 0 = OFF)"/>
+              <NumericUpDown Value="{Binding AutoUpdateMinutes}" Minimum="0" Maximum="10080" Increment="60" FormatString="0"/>
+            </StackPanel>
+          </StackPanel>
+
+          <!-- Remove, step 2: says exactly what goes, then one more click. -->
+          <Border IsVisible="{Binding ConfirmingDelete}" CornerRadius="10" Padding="14,12"
+                  BorderBrush="{StaticResource BadBrush}" BorderThickness="1">
+            <Grid ColumnDefinitions="Auto,*">
+              <Path Classes="ic" Data="{StaticResource IcTrash}" Stroke="{StaticResource BadBrush}" VerticalAlignment="Top" Margin="0,1,12,0"/>
+              <TextBlock Grid.Column="1" Text="{Binding DeleteWarning}" TextWrapping="Wrap" LineHeight="20"/>
+            </Grid>
+          </Border>
+
+          <TextBlock Text="{Binding Error}" Foreground="{StaticResource BadBrush}" TextWrapping="Wrap"
+                     IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+
+          <Grid ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding IsEditing}">
+            <Button Classes="btn ghost" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).AskRemoveGroupCommand}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Path Classes="ic sm" Data="{StaticResource IcTrash}" Stroke="{StaticResource BadBrush}"/>
+                <TextBlock Text="Remove" Foreground="{StaticResource BadBrush}"/>
+              </StackPanel>
+            </Button>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10">
+              <Button Classes="btn ghost" Content="Cancel" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CloseSheetsCommand}"/>
+              <Button Classes="btn primary" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).SaveGroupEditCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Path Classes="ic sm" Data="{StaticResource IcCheck}"/>
+                  <TextBlock Text="Save" FontWeight="SemiBold"/>
+                </StackPanel>
+              </Button>
+            </StackPanel>
+          </Grid>
+
+          <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right" IsVisible="{Binding ConfirmingDelete}">
+            <Button Classes="btn ghost" Content="Keep it" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CancelRemoveGroupCommand}"/>
+            <Button Classes="btn danger" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).ConfirmRemoveGroupCommand}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Path Classes="ic sm" Data="{StaticResource IcTrash}"/>
+                <TextBlock Text="{Binding IsSubscription, Converter={x:Static conv:BoolToText.Instance}, ConverterParameter='Remove subscription|Remove group'}" FontWeight="SemiBold"/>
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Panel>
+
+    <!-- ═════════ Share sheet (QR + link) ═════════ -->
+    <Panel Classes="modal" Classes.open="{Binding IsShareSheetOpen}">
+      <Border Background="#590E1222" PointerPressed="OnScrimPressed"/>
+      <Border Classes="card sheet" Width="520" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="26">
+        <StackPanel Spacing="16">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="3">
+              <TextBlock Classes="h2" Text="{Binding ShareTitle}" TextTrimming="CharacterEllipsis"/>
+              <TextBlock Classes="sub" Text="{Binding ShareHint}" TextWrapping="Wrap"/>
+            </StackPanel>
+            <Button Grid.Column="1" Classes="icon" VerticalAlignment="Top" Command="{Binding CloseSheetsCommand}" ToolTip.Tip="Close">
+              <Path Classes="ic" Data="{StaticResource IcClose}"/>
+            </Button>
+          </Grid>
+          <Border IsVisible="{Binding ShareHasQr}" HorizontalAlignment="Center" Background="White" CornerRadius="18"
+                  BorderBrush="{StaticResource LineBrush}" BorderThickness="1" Padding="10">
+            <Image Source="{Binding ShareQr}" Width="260" Height="260" RenderOptions.BitmapInterpolationMode="None"/>
+          </Border>
+          <TextBox Classes="field area mono" Text="{Binding ShareText}" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="120" Height="NaN"/>
+          <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+            <Button Classes="btn ghost" Content="Close" Command="{Binding CloseSheetsCommand}"/>
+            <Button Classes="btn primary" Command="{Binding CopyShareTextCommand}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Path Classes="ic sm" Data="{StaticResource IcClipboard}"/>
+                <TextBlock Text="Copy" FontWeight="SemiBold"/>
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Panel>
+
+    <!-- ═════════ New version popup ═════════ -->
+    <Panel Classes="modal" Classes.open="{Binding IsUpdateSheetOpen}">
+      <Border Background="#590E1222" PointerPressed="OnScrimPressed"/>
+      <Border Classes="card sheet" Width="500" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="26">
+        <StackPanel Spacing="18">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <Border Width="48" Height="48" CornerRadius="15" Background="{StaticResource AccentSoftBrush}" VerticalAlignment="Top">
+              <Path Classes="ic accent" Width="22" Height="22" Data="{StaticResource IcDownload}" HorizontalAlignment="Center"/>
+            </Border>
+            <StackPanel Grid.Column="1" Spacing="3" Margin="14,0,8,0">
+              <TextBlock Classes="h2" Text="{Binding UpdateSheetTitle}" TextWrapping="Wrap"/>
+              <TextBlock Classes="sub" Text="{Binding UpdateSheetSub}" TextWrapping="Wrap"/>
+            </StackPanel>
+            <Button Grid.Column="2" Classes="icon" VerticalAlignment="Top" Command="{Binding CloseUpdateSheetCommand}" ToolTip.Tip="Later">
+              <Path Classes="ic" Data="{StaticResource IcClose}"/>
+            </Button>
+          </Grid>
+
+          <!-- What's new: the Persian list from the release notes -->
+          <Border Classes="panel" IsVisible="{Binding HasUpdateNotes}" FlowDirection="RightToLeft"
+                  TextElement.FontFamily="{StaticResource VazirFont}">
+            <StackPanel Spacing="6">
+              <TextBlock Text="تغییرات این نسخه" FontWeight="Bold" FontSize="13.5"/>
+              <ItemsControl ItemsSource="{Binding UpdateNotes}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="x:String">
+                    <Grid ColumnDefinitions="Auto,*" Margin="0,3,0,0">
+                      <Ellipse Width="5" Height="5" Fill="{StaticResource AccentBrush}" VerticalAlignment="Top" Margin="0,9,0,0"/>
+                      <TextBlock Grid.Column="1" Text="{Binding}" TextWrapping="Wrap" FontSize="13" Margin="10,0,0,0"
+                                 Foreground="{StaticResource InkSoftBrush}"/>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+
+          <!-- Download state -->
+          <StackPanel Spacing="8" IsVisible="{Binding !HasUpdateError}">
+            <ProgressBar Classes="meter" Maximum="100" Value="{Binding UpdateProgress}" Classes.good="{Binding IsUpdateReady}"/>
+            <TextBlock Classes="sub" Text="{Binding UpdateProgressText}"/>
+          </StackPanel>
+          <Border Classes="panel" Background="{StaticResource BadSoftBrush}" IsVisible="{Binding HasUpdateError}">
+            <TextBlock Text="{Binding UpdateError}" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource BadBrush}"/>
+          </Border>
+
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <Button Classes="btn ghost" Content="Download from website" Command="{Binding OpenUpdateWebsiteCommand}"
+                    IsVisible="{Binding HasUpdateError}" ToolTip.Tip="Opens neoauroraproject.github.io/neoray"/>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10">
+              <Button Classes="btn ghost" Content="Later" Command="{Binding CloseUpdateSheetCommand}"/>
+              <Button Classes="btn soft" Content="Try again" Command="{Binding RetryUpdateCommand}" IsVisible="{Binding CanRetryUpdate}"/>
+              <Button Classes="btn primary" Command="{Binding InstallUpdateCommand}" IsEnabled="{Binding IsUpdateReady}"
+                      ToolTip.Tip="Neoray closes, installs the new version and starts again">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Path Classes="ic sm" Data="{StaticResource IcDownload}"/>
+                  <TextBlock Text="Install now" FontWeight="SemiBold"/>
+                </StackPanel>
+              </Button>
+            </StackPanel>
+          </Grid>
+        </StackPanel>
+      </Border>
+    </Panel>
+
+    <!-- Drop hint while dragging text or a file over the window -->
+    <Border Name="DropHint" IsVisible="False" IsHitTestVisible="False" Margin="16" CornerRadius="28"
+            BorderBrush="{StaticResource AccentBrush}" BorderThickness="2" Background="#E6F3F4F9">
+      <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10">
+        <Path Classes="ic accent" Width="40" Height="40" Data="{StaticResource IcDownload}" HorizontalAlignment="Center"/>
+        <TextBlock Classes="h2" Text="Drop to add servers" HorizontalAlignment="Center"/>
+      </StackPanel>
+    </Border>
+
+    <!-- ═════════ Toast ═════════ -->
+    <Border Classes="toast" Classes.show="{Binding HasNotice}" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+            Margin="100,0,0,28" MaxWidth="520" MinWidth="320">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <Border Width="30" Height="30" CornerRadius="10" Background="#2A5B5CF6" VerticalAlignment="Top">
+          <Path Classes="ic sm" Data="{StaticResource IcSparkle}" Stroke="#B9BAFF"/>
+        </Border>
+        <StackPanel Grid.Column="1" Spacing="2" Margin="12,0,8,0" VerticalAlignment="Center">
+          <TextBlock Text="{Binding NoticeTitle}" FontWeight="SemiBold"/>
+          <TextBlock Text="{Binding NoticeBody}" FontSize="12" Opacity="0.72" TextWrapping="Wrap"
+                     IsVisible="{Binding NoticeBody, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+          <Button Classes="btn primary" Content="Download components" HorizontalAlignment="Left" Margin="0,8,0,0"
+                  MinHeight="32" Padding="14,5" Command="{Binding DownloadAssetsCommand}" IsVisible="{Binding NoticeCanDownload}"/>
+          <Button Classes="btn primary" HorizontalAlignment="Left" Margin="0,8,0,0" MinHeight="32" Padding="14,5"
+                  Command="{Binding RestartAsAdminCommand}" IsVisible="{Binding NoticeCanElevate}">
+            <StackPanel Orientation="Horizontal" Spacing="7">
+              <Path Classes="ic sm" Data="{StaticResource IcShield}"/>
+              <TextBlock Text="Restart as Administrator"/>
+            </StackPanel>
+          </Button>
+        </StackPanel>
+        <Button Grid.Column="2" Classes="icon" Width="28" Height="28" VerticalAlignment="Top"
+                Command="{Binding DismissNoticeCommand}">
+          <Path Classes="ic sm" Data="{StaticResource IcClose}" Stroke="#9AA0B8"/>
+        </Button>
+      </Grid>
+    </Border>
+  </Panel>
+</Window>

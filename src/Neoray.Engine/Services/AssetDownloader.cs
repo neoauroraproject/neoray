@@ -1,0 +1,315 @@
+using System.IO.Compression;
+using System.Net.Http.Json;
+using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
+
+namespace Neoray.Engine.Services;
+
+/// <summary>
+/// Downloads sing-box, Xray, and geo data assets into AppData bin/geo folders.
+/// </summary>
+public sealed class AssetDownloader : IDisposable
+{
+    private readonly PathsService _paths;
+    private readonly HttpClient _http;
+    private readonly bool _ownsHttp;
+
+    public AssetDownloader(PathsService paths, HttpClient? httpClient = null)
+    {
+        _paths = paths;
+        if (httpClient is null)
+        {
+            _http = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
+            _http.DefaultRequestHeaders.UserAgent.ParseAdd("Neoray/0.1");
+            _http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+            _ownsHttp = true;
+        }
+        else
+        {
+            _http = httpClient;
+        }
+    }
+
+    public async Task DownloadSingBoxAsync(
+        IProgress<AssetDownloadProgress>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        _paths.EnsureDirectories();
+        var assetUrl = await ResolveGithubAssetAsync(
+            "SagerNet/sing-box",
+            name => IsWindowsAmd64Zip(name) && name.Contains("sing-box", StringComparison.OrdinalIgnoreCase),
+            cancellationToken).ConfigureAwait(false);
+
+        var zipPath = Path.Combine(_paths.Staging, "sing-box.zip");
+        await DownloadFileAsync(assetUrl, zipPath, progress, "sing-box", cancellationToken).ConfigureAwait(false);
+        ExtractExeFromZip(zipPath, _paths.Bin, "sing-box.exe");
+        // WinTun driver DLL is required for TUN mode on Windows.
+        ExtractNamedFromZip(zipPath, _paths.Bin, "wintun.dll");
+        ExtractCompanionDlls(zipPath, _paths.Bin);
+        TryDelete(zipPath);
+
+        if (!File.Exists(Path.Combine(_paths.Bin, "wintun.dll")))
+            await DownloadWintunAsync(progress, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task DownloadXrayAsync(
+        IProgress<AssetDownloadProgress>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        _paths.EnsureDirectories();
+        var assetUrl = await ResolveGithubAssetAsync(
+            "XTLS/Xray-core",
+            name => IsWindowsAmd64Zip(name) && name.Contains("Xray", StringComparison.OrdinalIgnoreCase),
+            cancellationToken).ConfigureAwait(false);
+
+        var zipPath = Path.Combine(_paths.Staging, "xray.zip");
+        await DownloadFileAsync(assetUrl, zipPath, progress, "xray", cancellationToken).ConfigureAwait(false);
+        ExtractExeFromZip(zipPath, _paths.Bin, "xray.exe");
+        // Xray ships geo files inside the zip sometimes — leave them; we also download Loyalsoldier separately.
+        TryDelete(zipPath);
+    }
+
+    /// <summary>Downloads official WinTun DLL when not present in the sing-box zip.</summary>
+    public async Task DownloadWintunAsync(
+        IProgress<AssetDownloadProgress>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        _paths.EnsureDirectories();
+        const string url = "https://www.wintun.net/builds/wintun-0.14.1.zip";
+        var zipPath = Path.Combine(_paths.Staging, "wintun.zip");
+        await DownloadFileAsync(url, zipPath, progress, "wintun", cancellationToken).ConfigureAwait(false);
+        try
+        {
+            using var archive = ZipFile.OpenRead(zipPath);
+            // Prefer amd64 DLL: wintun/bin/amd64/wintun.dll
+            var entry = archive.Entries.FirstOrDefault(e =>
+                            e.FullName.Replace('\\', '/').Contains("amd64/wintun.dll", StringComparison.OrdinalIgnoreCase))
+                        ?? archive.Entries.FirstOrDefault(e =>
+                            e.Name.Equals("wintun.dll", StringComparison.OrdinalIgnoreCase));
+            if (entry is not null)
+                entry.ExtractToFile(Path.Combine(_paths.Bin, "wintun.dll"), overwrite: true);
+        }
+        finally
+        {
+            TryDelete(zipPath);
+        }
+    }
+
+    public async Task DownloadGeoAsync(
+        IProgress<AssetDownloadProgress>? progress = null,
+        CancellationToken cancellationToken = default,
+        string? geoSource = null)
+    {
+        _paths.EnsureDirectories();
+        var repo = ResolveGeoRepo(geoSource);
+        var geoIp = $"https://github.com/{repo}/releases/latest/download/geoip.dat";
+        var geoSite = $"https://github.com/{repo}/releases/latest/download/geosite.dat";
+
+        await DownloadFileAsync(geoIp, _paths.GeoIpDat, progress, "geoip.dat", cancellationToken).ConfigureAwait(false);
+        await DownloadFileAsync(geoSite, _paths.GeoSiteDat, progress, "geosite.dat", cancellationToken).ConfigureAwait(false);
+
+        // Also copy into bin for Xray default lookup.
+        TryCopy(_paths.GeoIpDat, Path.Combine(_paths.Bin, "geoip.dat"));
+        TryCopy(_paths.GeoSiteDat, Path.Combine(_paths.Bin, "geosite.dat"));
+    }
+
+    public async Task DownloadAllAsync(
+        IProgress<AssetDownloadProgress>? progress = null,
+        CancellationToken cancellationToken = default,
+        string? geoSource = null)
+    {
+        await DownloadSingBoxAsync(progress, cancellationToken).ConfigureAwait(false);
+        await DownloadXrayAsync(progress, cancellationToken).ConfigureAwait(false);
+        await DownloadGeoAsync(progress, cancellationToken, geoSource).ConfigureAwait(false);
+    }
+
+    private static string ResolveGeoRepo(string? geoSource) =>
+        (geoSource ?? string.Empty).Trim().ToLowerInvariant() switch
+        {
+            "chocolate4u" => "Chocolate4U/Iran-v2ray-rules",
+            "runetfreedom" => "runetfreedom/russia-v2ray-rules-dat",
+            _ => "Loyalsoldier/v2ray-rules-dat",
+        };
+
+    /// <summary>True when every binary needed for the current mode is already on disk.</summary>
+    public bool HasRequiredCores(bool requireTun)
+    {
+        if (!File.Exists(_paths.SingBoxExe))
+            return false;
+
+        return !requireTun || File.Exists(Path.Combine(_paths.Bin, "wintun.dll"));
+    }
+
+    public bool HasWintun() => File.Exists(Path.Combine(_paths.Bin, "wintun.dll"));
+
+    public bool HasGeoAssets() => File.Exists(_paths.GeoIpDat) && File.Exists(_paths.GeoSiteDat);
+
+    public bool HasXray() => File.Exists(_paths.XrayExe);
+
+    private async Task<string> ResolveGithubAssetAsync(
+        string repo,
+        Func<string, bool> assetPredicate,
+        CancellationToken cancellationToken)
+    {
+        var url = $"https://api.github.com/repos/{repo}/releases/latest";
+        using var response = await _http.GetAsync(url, cancellationToken).ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
+
+        var release = await response.Content.ReadFromJsonAsync<GithubRelease>(cancellationToken: cancellationToken)
+                      .ConfigureAwait(false)
+                      ?? throw new InvalidOperationException($"Empty GitHub release response for {repo}.");
+
+        var asset = release.Assets?.FirstOrDefault(a => a.Name is not null && assetPredicate(a.Name))
+                    ?? throw new InvalidOperationException($"No matching Windows amd64 asset found for {repo}.");
+
+        return asset.BrowserDownloadUrl
+               ?? throw new InvalidOperationException($"Asset '{asset.Name}' has no download URL.");
+    }
+
+    private async Task DownloadFileAsync(
+        string url,
+        string destinationPath,
+        IProgress<AssetDownloadProgress>? progress,
+        string label,
+        CancellationToken cancellationToken)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(destinationPath)!);
+        using var response = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
+            .ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
+
+        var total = response.Content.Headers.ContentLength;
+        await using var remote = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+        await using var local = new FileStream(destinationPath, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true);
+
+        var buffer = new byte[81920];
+        long readTotal = 0;
+        int read;
+        while ((read = await remote.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken).ConfigureAwait(false)) > 0)
+        {
+            await local.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
+            readTotal += read;
+            progress?.Report(new AssetDownloadProgress(label, readTotal, total));
+        }
+    }
+
+    private static void ExtractExeFromZip(string zipPath, string destinationDir, string exeName)
+    {
+        Directory.CreateDirectory(destinationDir);
+        using var archive = ZipFile.OpenRead(zipPath);
+        var entry = archive.Entries.FirstOrDefault(e =>
+                        e.FullName.EndsWith(exeName, StringComparison.OrdinalIgnoreCase))
+                    ?? archive.Entries.FirstOrDefault(e =>
+                        e.Name.Equals(exeName, StringComparison.OrdinalIgnoreCase))
+                    ?? throw new InvalidOperationException($"Zip does not contain {exeName}.");
+
+        var dest = Path.Combine(destinationDir, exeName);
+        entry.ExtractToFile(dest, overwrite: true);
+    }
+
+    /// <summary>Extract a named file if present (best-effort; does not throw if missing).</summary>
+    private static void ExtractNamedFromZip(string zipPath, string destinationDir, string fileName)
+    {
+        try
+        {
+            Directory.CreateDirectory(destinationDir);
+            using var archive = ZipFile.OpenRead(zipPath);
+            var entry = archive.Entries.FirstOrDefault(e =>
+                e.Name.Equals(fileName, StringComparison.OrdinalIgnoreCase));
+            if (entry is null) return;
+            entry.ExtractToFile(Path.Combine(destinationDir, fileName), overwrite: true);
+        }
+        catch
+        {
+            // best effort
+        }
+    }
+
+    /// <summary>Extract any root-level .dll companions (e.g. wintun.dll) into bin.</summary>
+    private static void ExtractCompanionDlls(string zipPath, string destinationDir)
+    {
+        try
+        {
+            Directory.CreateDirectory(destinationDir);
+            using var archive = ZipFile.OpenRead(zipPath);
+            foreach (var entry in archive.Entries)
+            {
+                if (string.IsNullOrEmpty(entry.Name)) continue;
+                if (!entry.Name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)) continue;
+                entry.ExtractToFile(Path.Combine(destinationDir, entry.Name), overwrite: true);
+            }
+        }
+        catch
+        {
+            // best effort
+        }
+    }
+
+    private static bool IsWindowsAmd64Zip(string name)
+    {
+        if (!name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        var lower = name.ToLowerInvariant();
+        // Prefer windows amd64 / x86_64 / 64
+        var isWindows = lower.Contains("windows") || lower.Contains("win64") || Regex.IsMatch(lower, @"windows[-_]amd64|windows[-_]64");
+        var isAmd64 = lower.Contains("amd64")
+                      || lower.Contains("x86_64")
+                      || lower.Contains("64")
+                      || lower.Contains("win64");
+        var isArm = lower.Contains("arm64") || lower.Contains("aarch64");
+
+        if (isArm)
+            return false;
+
+        // Xray naming: Xray-windows-64.zip
+        if (lower.Contains("windows") && (lower.Contains("-64") || lower.Contains("amd64") || lower.Contains("x64")))
+            return true;
+
+        return isWindows && isAmd64;
+    }
+
+    private static void TryDelete(string path)
+    {
+        try { File.Delete(path); } catch { /* ignore */ }
+    }
+
+    private static void TryCopy(string src, string dst)
+    {
+        try
+        {
+            if (File.Exists(src))
+                File.Copy(src, dst, overwrite: true);
+        }
+        catch
+        {
+            // ignore
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_ownsHttp)
+            _http.Dispose();
+    }
+
+    private sealed class GithubRelease
+    {
+        [JsonPropertyName("assets")]
+        public List<GithubAsset>? Assets { get; set; }
+    }
+
+    private sealed class GithubAsset
+    {
+        [JsonPropertyName("name")]
+        public string? Name { get; set; }
+
+        [JsonPropertyName("browser_download_url")]
+        public string? BrowserDownloadUrl { get; set; }
+    }
+}
+
+public readonly record struct AssetDownloadProgress(string Label, long BytesReceived, long? TotalBytes)
+{
+    public double? Percent => TotalBytes is > 0 ? BytesReceived * 100.0 / TotalBytes.Value : null;
+}
