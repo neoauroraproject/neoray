@@ -23,6 +23,9 @@ public partial class MainViewModel
     /// <summary>Set by the window: reads the system clipboard as text.</summary>
     public Func<Task<string?>>? ReadClipboard { get; set; }
 
+    /// <summary>Files copied in Explorer (Ctrl+C on an .ovpn), set by the window.</summary>
+    public Func<Task<IReadOnlyList<string>>>? ReadClipboardFiles { get; set; }
+
     public bool HasProfiles => Profiles.Count > 0;
     public string ServerCountText => Profiles.Count == 1 ? "1 server" : $"{Profiles.Count} servers";
 
@@ -129,7 +132,23 @@ public partial class MainViewModel
 
         if (string.IsNullOrWhiteSpace(text))
         {
-            Toast("Clipboard is empty", "Copy a server link or subscription URL first, then press Ctrl+V.");
+            IReadOnlyList<string> files = [];
+            try
+            {
+                if (ReadClipboardFiles is not null)
+                    files = await ReadClipboardFiles();
+            }
+            catch
+            {
+                // As above.
+            }
+            if (files.Count > 0)
+            {
+                if (await ImportFilesAsync(files))
+                    IsAddSheetOpen = false;
+                return;
+            }
+            Toast("Clipboard is empty", "Copy a server link, a subscription URL or a config file first, then press Ctrl+V.");
             return;
         }
 
@@ -151,6 +170,53 @@ public partial class MainViewModel
             SubscriptionName = "";
             IsAddSheetOpen = false;
         }
+    }
+
+    /// <summary>File types the Choose file button offers (anything else can still be dropped).</summary>
+    public static readonly string[] ImportFilePatterns = ["*.ovpn", "*.conf", "*.txt", "*.json", "*.yaml", "*.yml"];
+
+    /// <summary>
+    /// Imports dropped, picked or copied files. Each OpenVPN / WireGuard config becomes one server
+    /// named after its file; other files are read as lists of links.
+    /// </summary>
+    public async Task<bool> ImportFilesAsync(IEnumerable<string> paths)
+    {
+        var parts = new List<string>();
+        var problems = new List<string>();
+        foreach (var path in paths.Take(20))
+        {
+            var name = Path.GetFileName(path);
+            try
+            {
+                var info = new FileInfo(path);
+                if (!info.Exists)
+                {
+                    problems.Add($"{name} is a folder or is gone");
+                    continue;
+                }
+                if (info.Length > 2_000_000)
+                {
+                    problems.Add($"{name} is too big for a config");
+                    continue;
+                }
+                var content = await File.ReadAllTextAsync(path);
+                parts.Add(VpnConfigParser.ParseConfigFile(content, Path.GetFileNameWithoutExtension(path))?.RawShareLink ?? content);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                problems.Add($"{name} couldn't be read");
+            }
+        }
+
+        if (parts.Count == 0)
+        {
+            Toast("Couldn't add that file",
+                problems.Count > 0 ? string.Join("; ", problems) + "." : "Choose an .ovpn, .conf or text file with links.");
+            return false;
+        }
+        if (problems.Count > 0)
+            Toast("Some files were skipped", string.Join("; ", problems) + ".");
+        return await ImportFromTextAsync(string.Join('\n', parts));
     }
 
     /// <summary>Imports links, lists or a subscription URL. Returns true when something was added.</summary>

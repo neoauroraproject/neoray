@@ -26,6 +26,8 @@ public partial class ServersPage : UserControl
 
     private void OnGroupContext(object? sender, ContextRequestedEventArgs e) => RowMenu.OnGroupContext(sender, e);
 
+    private void OnSectionContext(object? sender, ContextRequestedEventArgs e) => RowMenu.OnSubscriptionContext(sender, e);
+
     // Double-click a server to edit it, like v2rayN.
     private void OnRowDoubleTapped(object? sender, TappedEventArgs e)
     {

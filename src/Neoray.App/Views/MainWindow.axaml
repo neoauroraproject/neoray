@@ -121,21 +121,38 @@
             </Button>
           </Grid>
 
-          <Button Classes="drop" Command="{Binding PasteClipboardCommand}">
-            <Grid ColumnDefinitions="Auto,*,Auto">
-              <Border Width="44" Height="44" CornerRadius="999" Background="{DynamicResource AccentBrush}">
-                <Path Classes="ic white" Width="22" Height="22" Data="{StaticResource IcClipboard}"/>
-              </Border>
-              <StackPanel Grid.Column="1" Margin="14,0" VerticalAlignment="Center" Spacing="2">
-                <TextBlock Classes="h3" Text="Paste from clipboard"/>
-                <TextBlock Classes="sub" TextWrapping="Wrap" Text="Copy the link in Telegram or your browser, then click here."/>
+          <Grid ColumnDefinitions="*,12,*">
+            <Button Classes="drop" Command="{Binding PasteClipboardCommand}"
+                    ToolTip.Tip="Links, subscriptions, service codes, or a config file copied in Explorer">
+              <StackPanel Spacing="12">
+                <Grid ColumnDefinitions="Auto,*">
+                  <Border Width="44" Height="44" CornerRadius="999" Background="{DynamicResource AccentBrush}">
+                    <Path Classes="ic white" Width="22" Height="22" Data="{StaticResource IcClipboard}"/>
+                  </Border>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right" VerticalAlignment="Top">
+                    <Border Classes="kbd"><TextBlock Text="Ctrl"/></Border>
+                    <Border Classes="kbd"><TextBlock Text="V"/></Border>
+                  </StackPanel>
+                </Grid>
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="h3" Text="Paste from clipboard"/>
+                  <TextBlock Classes="sub" TextWrapping="Wrap" Text="A link from Telegram or your browser."/>
+                </StackPanel>
               </StackPanel>
-              <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                <Border Classes="kbd"><TextBlock Text="Ctrl"/></Border>
-                <Border Classes="kbd"><TextBlock Text="V"/></Border>
+            </Button>
+            <Button Grid.Column="2" Classes="drop" Click="OnChooseFilesClick"
+                    ToolTip.Tip="OpenVPN (.ovpn), WireGuard (.conf), or a text file of links">
+              <StackPanel Spacing="12">
+                <Border Width="44" Height="44" CornerRadius="999" Background="{DynamicResource AccentSoftBrush}" HorizontalAlignment="Left">
+                  <Path Classes="ic" Width="22" Height="22" Data="{StaticResource IcFile}" Stroke="{DynamicResource AccentBrush}"/>
+                </Border>
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="h3" Text="Choose a file"/>
+                  <TextBlock Classes="sub" TextWrapping="Wrap" Text=".ovpn, WireGuard .conf or a list. Or drag files onto this window."/>
+                </StackPanel>
               </StackPanel>
-            </Grid>
-          </Button>
+            </Button>
+          </Grid>
 
           <StackPanel Spacing="8">
             <TextBlock Classes="eyebrow" Text="Or type or paste here"/>

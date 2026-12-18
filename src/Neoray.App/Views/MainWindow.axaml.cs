@@ -24,6 +24,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         _vm = new MainViewModel(App.Engine);
         _vm.ReadClipboard = ReadClipboardAsync;
+        _vm.ReadClipboardFiles = ReadClipboardFilesAsync;
         _vm.WriteClipboard = WriteClipboardAsync;
         _vm.IsWindowOnScreen = () => IsVisible && WindowState != WindowState.Minimized;
         DataContext = _vm;
@@ -42,6 +43,13 @@ public partial class MainWindow : Window
         AddHandler(DragDrop.DragEnterEvent, OnDragEnter);
         AddHandler(DragDrop.DragLeaveEvent, OnDragLeave);
         AddHandler(DragDrop.DropEvent, OnDrop);
+        // As administrator, Explorer's drops only arrive the classic way (see ElevatedFileDrop).
+        Opened += (_, _) => ElevatedFileDrop.TryEnable(this,
+            files => Dispatcher.UIThread.Post(async () =>
+            {
+                if (await _vm.ImportFilesAsync(files))
+                    _vm.IsAddSheetOpen = false;
+            }));
 
         if (Environment.GetCommandLineArgs().Contains("--connect", StringComparer.OrdinalIgnoreCase))
         {
@@ -64,6 +72,44 @@ public partial class MainWindow : Window
     {
         var clipboard = Clipboard ?? GetTopLevel(this)?.Clipboard;
         return clipboard is null ? null : await clipboard.GetTextAsync();
+    }
+
+    private async Task<IReadOnlyList<string>> ReadClipboardFilesAsync()
+    {
+        var clipboard = Clipboard ?? GetTopLevel(this)?.Clipboard;
+        if (clipboard is null)
+            return [];
+        return await clipboard.GetDataAsync(DataFormats.Files) switch
+        {
+            IEnumerable<IStorageItem> items => items.Select(i => i.TryGetLocalPath()).OfType<string>().ToList(),
+            IEnumerable<string> paths => paths.ToList(),
+            _ => [],
+        };
+    }
+
+    /// <summary>Choose file: .ovpn, WireGuard .conf, or a text/JSON file of links.</summary>
+    private async void OnChooseFilesClick(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var picked = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = "Choose config files",
+                AllowMultiple = true,
+                FileTypeFilter =
+                [
+                    new FilePickerFileType("VPN configs and link lists") { Patterns = MainViewModel.ImportFilePatterns },
+                    FilePickerFileTypes.All,
+                ],
+            });
+            var paths = picked.Select(f => f.TryGetLocalPath()).OfType<string>().ToList();
+            if (paths.Count > 0 && await _vm.ImportFilesAsync(paths))
+                _vm.IsAddSheetOpen = false;
+        }
+        catch (Exception ex)
+        {
+            _vm.Toast("Couldn't open the file", ex.Message);
+        }
     }
 
     /// <summary>
@@ -190,25 +236,13 @@ public partial class MainWindow : Window
         OnDragLeave(sender, e);
         try
         {
-            var text = e.Data.GetText();
-            if (string.IsNullOrWhiteSpace(text) && e.Data.GetFiles() is { } files)
+            if (e.Data.GetFiles() is { } files && files.Select(f => f.TryGetLocalPath()).OfType<string>().ToList() is { Count: > 0 } paths)
             {
-                var parts = new List<string>();
-                foreach (var f in files.OfType<IStorageFile>().Take(20))
-                {
-                    var props = await f.GetBasicPropertiesAsync();
-                    if (props.Size is > 2_000_000)
-                        continue;
-                    await using var s = await f.OpenReadAsync();
-                    using var r = new StreamReader(s);
-                    var content = await r.ReadToEndAsync();
-                    // Each .ovpn / WireGuard .conf is one server, named after its file.
-                    var asConfig = Neoray.Protocols.Parsing.VpnConfigParser.ParseConfigFile(content, Path.GetFileNameWithoutExtension(f.Name));
-                    parts.Add(asConfig?.RawShareLink ?? content);
-                }
-                text = string.Join('\n', parts);
+                if (await _vm.ImportFilesAsync(paths))
+                    _vm.IsAddSheetOpen = false;
+                return;
             }
-
+            var text = e.Data.GetText();
             if (!string.IsNullOrWhiteSpace(text))
                 await _vm.ImportFromTextAsync(text);
         }

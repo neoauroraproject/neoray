@@ -138,7 +138,7 @@ public partial class MainViewModel : ObservableObject
     private string _subscriptionUrl = "";
 
     [ObservableProperty]
-    private string _subscriptionName = "Subscription";
+    private string _subscriptionName = "";
 
     [ObservableProperty]
     private int _autoUpdateMinutes = 60;
@@ -945,6 +945,28 @@ public partial class MainViewModel : ObservableObject
         }
     }
 
+    private static string? SourceHost(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url) || !Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri) || uri.Host.Length == 0)
+            return null;
+        return uri.Host.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? uri.Host[4..] : uri.Host;
+    }
+
+    private static string UpdatedAgo(DateTimeOffset? lastUtc, int autoMinutes)
+    {
+        string auto = autoMinutes > 0
+            ? autoMinutes % 60 == 0 ? $" · auto every {autoMinutes / 60}h" : $" · auto every {autoMinutes} min"
+            : "";
+        if (lastUtc is not { } t)
+            return "Not updated yet" + auto;
+        var ago = DateTimeOffset.UtcNow - t;
+        string when = ago.TotalMinutes < 1 ? "just now"
+            : ago.TotalHours < 1 ? $"{(int)ago.TotalMinutes} min ago"
+            : ago.TotalDays < 1 ? $"{(int)ago.TotalHours}h ago"
+            : $"{(int)ago.TotalDays}d ago";
+        return $"Updated {when}{auto}";
+    }
+
     public async Task RefreshListsAsync()
     {
         Dictionary<string, (int? LatencyMs, double? SpeedMbps)> prevLatency = Profiles.ToDictionary((ProfileRow p) => p.Id, (ProfileRow p) => (LatencyMs: p.LatencyMs, SpeedMbps: p.SpeedMbps));
@@ -961,7 +983,7 @@ public partial class MainViewModel : ObservableObject
             GroupTabs.Clear();
             foreach (GroupEntity item2 in groups)
             {
-                Groups.Add(new GroupRow(item2.Id, item2.Name, item2.Type.ToString(), item2.Url ?? "", item2.AutoUpdateMinutes));
+                Groups.Add(new GroupRow(item2.Id, item2.Name, item2.Type.ToString(), item2.Url ?? "", item2.AutoUpdateMinutes, item2.LastUpdatedUtc));
             }
             List<ProfileEntity> list = profiles.Where((ProfileEntity p) => string.IsNullOrWhiteSpace(SearchText) || p.Name.Contains(SearchText, StringComparison.OrdinalIgnoreCase) || (!IsProtectedGroup(p.GroupId) && p.Address.Contains(SearchText, StringComparison.OrdinalIgnoreCase))).ToList();
             foreach (ProfileEntity item3 in list)
@@ -982,13 +1004,26 @@ public partial class MainViewModel : ObservableObject
             {
                 Profiles = new ObservableCollection<ProfileRow>(Profiles)
             });
+            var sameName = Groups.GroupBy(g => g.Name.Trim(), StringComparer.OrdinalIgnoreCase)
+                .Where(x => x.Count() > 1).Select(x => x.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
             foreach (GroupRow g in Groups)
             {
                 List<ProfileRow> list2 = Profiles.Where((ProfileRow p) => p.GroupId == g.Id).ToList();
-                GroupTabs.Add(new GroupTab(g.Id, g.Name, list2.Count, isAll: false)
+                bool isProtected = IsProtectedGroup(g.Id);
+                bool isSub = g.Type == "Subscription";
+                // The panel's host tells two subscriptions apart; locked and service lists keep it hidden.
+                string? host = isSub && !isProtected ? SourceHost(g.Url) : null;
+                string label = g.Name.Trim();
+                if (host is not null && (label.Length == 0 || label.Equals("Subscription", StringComparison.OrdinalIgnoreCase)))
+                    label = host;
+                else if (host is not null && sameName.Contains(label))
+                    label = $"{label} · {host}";
+                GroupTabs.Add(new GroupTab(g.Id, label.Length > 0 ? label : "Servers", list2.Count, isAll: false)
                 {
-                    IsSubscription = g.Type == "Subscription",
-                    IsProtected = IsProtectedGroup(g.Id),
+                    IsSubscription = isSub,
+                    IsProtected = isProtected,
+                    SourceText = isProtected ? ProtectedLabel(g.Id) : host is not null ? host : isSub ? "Subscription" : "Added by hand",
+                    UpdatedText = isSub ? UpdatedAgo(g.LastUpdatedUtc, g.AutoUpdateMinutes) : null,
                     Profiles = new ObservableCollection<ProfileRow>(list2)
                 });
             }
@@ -2045,7 +2080,7 @@ public sealed record SafeguardCheckRow(string Title, string Detail, string Statu
     }
 }
 
-public sealed record GroupRow(string Id, string Name, string Type, string Url, int AutoUpdateMinutes);
+public sealed record GroupRow(string Id, string Name, string Type, string Url, int AutoUpdateMinutes, DateTimeOffset? LastUpdatedUtc = null);
 
 public partial class SettingsCategoryItem : ObservableObject
 {
@@ -2078,6 +2113,21 @@ public partial class GroupTab : ObservableObject
 
     public string Header => $"{Name} · {Count}";
 
+    /// <summary>Second line of the source card: how many servers, and data / days left.</summary>
+    public string Detail => HasQuota ? $"{CountText} · {QuotaText}" : CountText;
+
+    public string CountText => Count == 1 ? "1 server" : $"{Count} servers";
+
+    /// <summary>Where the list comes from: the panel's host, "Added by hand", or what locked it.</summary>
+    public string? SourceText { get; init; }
+
+    /// <summary>"Updated 3h ago · auto every 12h" for subscriptions.</summary>
+    public string? UpdatedText { get; init; }
+
+    public bool IsLocal => !IsAll && !IsSubscription && !IsProtected;
+
+    public bool IsLink => IsSubscription && !IsProtected;
+
     /// <summary>Open (servers shown) in the home list's section for this group.</summary>
     [ObservableProperty]
     private bool _isExpanded = true;
@@ -2100,9 +2150,18 @@ public partial class GroupTab : ObservableObject
 
     public bool IsSubscription { get; init; }
 
-    partial void OnQuotaTextChanged(string? value) => OnPropertyChanged(nameof(HasQuota));
+    partial void OnQuotaTextChanged(string? value)
+    {
+        OnPropertyChanged(nameof(HasQuota));
+        OnPropertyChanged(nameof(Detail));
+    }
 
-    partial void OnCountChanged(int value) => OnPropertyChanged(nameof(Header));
+    partial void OnCountChanged(int value)
+    {
+        OnPropertyChanged(nameof(Header));
+        OnPropertyChanged(nameof(CountText));
+        OnPropertyChanged(nameof(Detail));
+    }
 
     public GroupTab(string id, string name, int count, bool isAll)
     {

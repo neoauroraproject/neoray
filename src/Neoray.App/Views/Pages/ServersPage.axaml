@@ -5,12 +5,45 @@
              x:Class="Neoray.App.Views.Pages.ServersPage"
              x:DataType="vm:MainViewModel">
 
+  <UserControl.Resources>
+    <DataTemplate x:Key="ServerRow" x:DataType="vm:ProfileRow">
+      <Button Classes="row" Margin="0,0,0,6" Classes.sel="{Binding IsSelected}" DoubleTapped="OnRowDoubleTapped" ContextRequested="OnRowContext"
+              Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).SelectProfileCommand}"
+              CommandParameter="{Binding Id}">
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+          <Border Classes="flag lg">
+            <Panel>
+              <TextBlock Text="{Binding Initials}"/>
+              <Image Source="{Binding FlagCode, Converter={x:Static conv:FlagConverter.Instance}}" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+              <Border Classes="flag-edge"/>
+            </Panel>
+          </Border>
+          <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center" Spacing="1">
+            <TextBlock Text="{Binding DisplayName}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+            <TextBlock Classes="sub" Text="{Binding Meta}" TextTrimming="CharacterEllipsis"/>
+          </StackPanel>
+          <TextBlock Grid.Column="2" Classes="ping" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0"
+                     Text="{Binding SpeedMbps, StringFormat={}{0:0.0} Mbps}" IsVisible="{Binding ShowSpeedResult}"/>
+          <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+            <TextBlock Classes="ping" Text="{Binding LatencyText}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+            <StackPanel Orientation="Horizontal" Spacing="2" Height="14" VerticalAlignment="Center">
+              <Border Classes="bar" Height="5" Background="{Binding Bar1}"/>
+              <Border Classes="bar" Height="8" Background="{Binding Bar2}"/>
+              <Border Classes="bar" Height="11" Background="{Binding Bar3}"/>
+              <Border Classes="bar" Height="14" Background="{Binding Bar4}"/>
+            </StackPanel>
+          </StackPanel>
+        </Grid>
+      </Button>
+    </DataTemplate>
+  </UserControl.Resources>
+
   <!-- Servers: every server by source on the left; the one Connect uses, in detail, on the right. -->
   <Grid ColumnDefinitions="*,20,360">
 
     <!-- ═════════ List ═════════ -->
     <Border Grid.Column="0" Classes="card" Padding="24,20,16,16">
-      <Grid RowDefinitions="Auto,Auto,*">
+      <Grid RowDefinitions="Auto,Auto,Auto,*">
 
         <Grid ColumnDefinitions="*,Auto" Margin="0,0,8,0">
           <TextBox Text="{Binding SearchText}" Watermark="Search servers" MaxWidth="360" HorizontalAlignment="Stretch">
@@ -62,48 +95,88 @@
           </StackPanel>
         </Grid>
 
-        <ListBox Grid.Row="1" Classes="tabs" Margin="0,12,0,8" ItemsSource="{Binding GroupTabs}" SelectedItem="{Binding SelectedGroupTab}"
-                 ContextRequested="OnGroupContext">
-          <ListBox.ItemTemplate>
-            <DataTemplate x:DataType="vm:GroupTab">
-              <TextBlock Text="{Binding Header}"/>
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
+        <!-- Sources: All, each subscription, each hand-made list -->
+        <ScrollViewer Grid.Row="1" Margin="0,14,8,0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+          <ListBox Classes="sources" ItemsSource="{Binding GroupTabs}" SelectedItem="{Binding SelectedGroupTab}"
+                   ContextRequested="OnGroupContext" Margin="0,0,0,6">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:GroupTab">
+                <Grid ColumnDefinitions="Auto,*" ToolTip.Tip="{Binding SourceText}">
+                  <Border Classes="source-icon">
+                    <Panel>
+                      <Path Classes="ic" Data="{StaticResource IcLayers}" IsVisible="{Binding IsAll}"/>
+                      <Path Classes="ic" Data="{StaticResource IcLink}" IsVisible="{Binding IsLink}"/>
+                      <Path Classes="ic" Data="{StaticResource IcLock}" IsVisible="{Binding IsProtected}"/>
+                      <Path Classes="ic" Data="{StaticResource IcPin}" IsVisible="{Binding IsLocal}"/>
+                    </Panel>
+                  </Border>
+                  <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center" Spacing="1">
+                    <TextBlock Classes="source-name" Text="{Binding Name}" MaxWidth="200" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Classes="source-detail" Classes.warn="{Binding QuotaWarn}" Classes.bad="{Binding QuotaBad}"
+                               Text="{Binding Detail}" MaxWidth="200" TextTrimming="CharacterEllipsis"/>
+                  </StackPanel>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </ScrollViewer>
 
-        <Panel Grid.Row="2">
-          <ScrollViewer Padding="0,0,8,0">
-            <ItemsControl ItemsSource="{Binding SelectedGroupTab.Profiles}">
+        <!-- The chosen source: where it comes from, when it was fetched, data left -->
+        <Border Grid.Row="2" Classes="panel" Padding="16,12" Margin="0,6,8,4"
+                IsVisible="{Binding !SelectedGroupTab.IsAll, FallbackValue=False}">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="2" VerticalAlignment="Center">
+              <TextBlock Text="{Binding SelectedGroupTab.SourceText}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+              <TextBlock Classes="sub" Text="{Binding SelectedGroupTab.UpdatedText}" TextTrimming="CharacterEllipsis"
+                         IsVisible="{Binding SelectedGroupTab.UpdatedText, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Width="220" Spacing="6" VerticalAlignment="Center" Margin="16,0,0,0"
+                        IsVisible="{Binding SelectedGroupTab.HasQuota, FallbackValue=False}">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="eyebrow" Text="Plan"/>
+                <TextBlock Grid.Column="1" Text="{Binding SelectedGroupTab.QuotaText}" FontSize="12" FontWeight="SemiBold"/>
+              </Grid>
+              <ProgressBar Classes="meter usage" Classes.warn="{Binding SelectedGroupTab.QuotaWarn}" Classes.bad="{Binding SelectedGroupTab.QuotaBad}"
+                           Minimum="0" Maximum="100" Value="{Binding SelectedGroupTab.QuotaPercent}" Height="6" MinHeight="6"/>
+            </StackPanel>
+          </Grid>
+        </Border>
+
+        <Panel Grid.Row="3" Margin="0,6,0,0">
+          <!-- One source: its servers -->
+          <ScrollViewer Padding="0,0,8,0" IsVisible="{Binding !SelectedGroupTab.IsAll, FallbackValue=False}">
+            <ItemsControl ItemsSource="{Binding SelectedGroupTab.Profiles}" ItemTemplate="{StaticResource ServerRow}"/>
+          </ScrollViewer>
+
+          <!-- All: every source under its own heading -->
+          <ScrollViewer Padding="0,0,8,0" IsVisible="{Binding SelectedGroupTab.IsAll, FallbackValue=False}">
+            <ItemsControl ItemsSource="{Binding HomeSections}">
               <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:ProfileRow">
-                  <Button Classes="row" Classes.sel="{Binding IsSelected}" DoubleTapped="OnRowDoubleTapped" ContextRequested="OnRowContext"
-                          Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).SelectProfileCommand}"
-                          CommandParameter="{Binding Id}">
-                    <Grid ColumnDefinitions="Auto,*,Auto,Auto">
-                      <Border Classes="flag lg">
-                        <Panel>
-                          <TextBlock Text="{Binding Initials}"/>
-                          <Image Source="{Binding FlagCode, Converter={x:Static conv:FlagConverter.Instance}}" RenderOptions.BitmapInterpolationMode="HighQuality"/>
-                          <Border Classes="flag-edge"/>
+                <DataTemplate x:DataType="vm:GroupTab">
+                  <StackPanel>
+                    <Button Classes="section-toggle" Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ToggleSectionCommand}"
+                            CommandParameter="{Binding Id}" ContextRequested="OnSectionContext"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Background="Transparent"
+                            BorderThickness="0" Padding="4,14,4,8" ToolTip.Tip="Show or hide these servers (right-click for more)">
+                      <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto">
+                        <Panel Width="18" Height="18" VerticalAlignment="Center">
+                          <Path Classes="ic sm muted" Data="{StaticResource IcLink}" IsVisible="{Binding IsLink}"/>
+                          <Path Classes="ic sm muted" Data="{StaticResource IcLock}" IsVisible="{Binding IsProtected}"/>
+                          <Path Classes="ic sm muted" Data="{StaticResource IcPin}" IsVisible="{Binding IsLocal}"/>
                         </Panel>
-                      </Border>
-                      <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center" Spacing="1">
-                        <TextBlock Text="{Binding DisplayName}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                        <TextBlock Classes="sub" Text="{Binding Meta}" TextTrimming="CharacterEllipsis"/>
-                      </StackPanel>
-                      <TextBlock Grid.Column="2" Classes="ping" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0"
-                                 Text="{Binding SpeedMbps, StringFormat={}{0:0.0} Mbps}" IsVisible="{Binding ShowSpeedResult}"/>
-                      <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                        <TextBlock Classes="ping" Text="{Binding LatencyText}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                        <StackPanel Orientation="Horizontal" Spacing="2" Height="14" VerticalAlignment="Center">
-                          <Border Classes="bar" Height="5" Background="{Binding Bar1}"/>
-                          <Border Classes="bar" Height="8" Background="{Binding Bar2}"/>
-                          <Border Classes="bar" Height="11" Background="{Binding Bar3}"/>
-                          <Border Classes="bar" Height="14" Background="{Binding Bar4}"/>
-                        </StackPanel>
-                      </StackPanel>
-                    </Grid>
-                  </Button>
+                        <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="14" FontWeight="Bold" Margin="8,0,8,0"
+                                   VerticalAlignment="Center" MaxWidth="320" TextTrimming="CharacterEllipsis"/>
+                        <Border Grid.Column="2" Classes="pill" HorizontalAlignment="Left" VerticalAlignment="Center">
+                          <TextBlock Text="{Binding CountText}"/>
+                        </Border>
+                        <TextBlock Grid.Column="3" Classes="sub" Text="{Binding QuotaText}" VerticalAlignment="Center" Margin="12,0"
+                                   IsVisible="{Binding HasQuota}"/>
+                        <Path Grid.Column="4" Classes="ic sm muted chev" Classes.closed="{Binding !IsExpanded}"
+                              Data="{StaticResource IcChevronDown}" VerticalAlignment="Center"/>
+                      </Grid>
+                    </Button>
+                    <ItemsControl ItemsSource="{Binding Profiles}" ItemTemplate="{StaticResource ServerRow}" IsVisible="{Binding IsExpanded}"/>
+                  </StackPanel>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>

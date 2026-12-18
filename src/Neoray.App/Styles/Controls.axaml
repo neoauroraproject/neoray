@@ -587,6 +587,97 @@
     <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
   </Style>
 
+  <!-- Server sources (Servers page): one card per subscription / list, black when chosen -->
+  <Style Selector="ListBox.sources">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="ItemsPanel">
+      <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="8" /></ItemsPanelTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ListBox.sources ListBoxItem">
+    <Setter Property="Padding" Value="8,8,16,8" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="ListBox.sources ListBoxItem /template/ ContentPresenter">
+    <Setter Property="CornerRadius" Value="18" />
+    <Setter Property="Background" Value="{DynamicResource SoftBrush}" />
+    <Setter Property="Transitions">
+      <Transitions><BrushTransition Property="Background" Duration="0:0:0.16" /></Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="ListBox.sources ListBoxItem:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource TileBrush}" />
+  </Style>
+  <Style Selector="ListBox.sources ListBoxItem:selected /template/ ContentPresenter, ListBox.sources ListBoxItem:selected:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ActiveBrush}" />
+  </Style>
+  <Style Selector="ListBox.sources Border.source-icon">
+    <Setter Property="Width" Value="36" />
+    <Setter Property="Height" Value="36" />
+    <Setter Property="CornerRadius" Value="999" />
+    <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+  </Style>
+  <Style Selector="ListBox.sources ListBoxItem:selected Border.source-icon">
+    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+  </Style>
+  <Style Selector="ListBox.sources Border.source-icon Path.ic">
+    <Setter Property="Width" Value="16" />
+    <Setter Property="Height" Value="16" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Stroke" Value="{DynamicResource InkBrush}" />
+  </Style>
+  <Style Selector="ListBox.sources ListBoxItem:selected Border.source-icon Path.ic">
+    <Setter Property="Stroke" Value="White" />
+  </Style>
+  <Style Selector="ListBox.sources TextBlock.source-name">
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+  </Style>
+  <Style Selector="ListBox.sources TextBlock.source-detail">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+  </Style>
+  <Style Selector="ListBox.sources TextBlock.source-detail.warn">
+    <Setter Property="Foreground" Value="{DynamicResource WarnBrush}" />
+  </Style>
+  <Style Selector="ListBox.sources TextBlock.source-detail.bad">
+    <Setter Property="Foreground" Value="{DynamicResource BadBrush}" />
+  </Style>
+  <Style Selector="ListBox.sources ListBoxItem:selected TextBlock.source-name">
+    <Setter Property="Foreground" Value="{DynamicResource OnActiveBrush}" />
+  </Style>
+  <Style Selector="ListBox.sources ListBoxItem:selected TextBlock.source-detail">
+    <Setter Property="Foreground" Value="{DynamicResource OnActiveMutedBrush}" />
+  </Style>
+
+  <!-- Section heading in the Servers "All" list -->
+  <Style Selector="Button.section-toggle /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="CornerRadius" Value="12" />
+  </Style>
+  <Style Selector="Button.section-toggle:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SoftBrush}" />
+  </Style>
+  <Style Selector="Path.chev">
+    <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+    <Setter Property="RenderTransform" Value="rotate(0deg)" />
+  </Style>
+  <Style Selector="Path.chev.closed">
+    <Setter Property="RenderTransform" Value="rotate(-90deg)" />
+  </Style>
+  <Style Selector="Border.section-head">
+    <Setter Property="Padding" Value="4,18,4,8" />
+  </Style>
+  <Style Selector="Border.meter">
+    <Setter Property="Height" Value="6" />
+    <Setter Property="CornerRadius" Value="999" />
+    <Setter Property="Background" Value="{DynamicResource TrackBrush}" />
+  </Style>
+
   <!-- Settings categories / sub-lists: black pill for the selected one -->
   <Style Selector="ListBox.cats, ListBox.subcards">
     <Setter Property="Background" Value="Transparent" />
