@@ -91,6 +91,69 @@ internal static class CarrierNet
     /// The tunnel came up without a default route (on purpose). Windows only lets a socket bound
     /// to an adapter use that adapter's routes, so give it one, with a metric nothing else picks.
     /// </summary>
+    private static readonly IPEndPoint[] ProbeTargets =
+    [
+        new(IPAddress.Parse("1.1.1.1"), 443),
+        new(IPAddress.Parse("8.8.8.8"), 443),
+        new(IPAddress.Parse("9.9.9.9"), 443),
+    ];
+
+    /// <summary>
+    /// Waits until traffic really leaves through the tunnel. A tunnel adapter's new address stays
+    /// "tentative" for a moment after OpenVPN or Windows sets it, and sockets on it fail with
+    /// "unreachable host" until then: starting the core in that window made every probe fail.
+    /// Throws when the tunnel is up but nothing passes, which means the server isn't forwarding.
+    /// </summary>
+    public static async Task WaitUntilPassingAsync(string localAddress, string label, Action<string>? log, CancellationToken ct)
+    {
+        if (!IPAddress.TryParse(localAddress, out var local))
+            return;
+        var clock = Stopwatch.StartNew();
+
+        // 1. Windows' duplicate-address check on the new address.
+        while (clock.Elapsed < TimeSpan.FromSeconds(8))
+        {
+            var state = NetworkInterface.GetAllNetworkInterfaces()
+                .SelectMany(n => n.GetIPProperties().UnicastAddresses)
+                .FirstOrDefault(u => u.Address.Equals(local))?.DuplicateAddressDetectionState;
+            if (state is null or DuplicateAddressDetectionState.Preferred)
+                break;
+            await Task.Delay(150, ct).ConfigureAwait(false);
+        }
+
+        // 2. A real connection out through the tunnel (bound to its address, so it can't use Wi-Fi).
+        string? last = null;
+        for (var attempt = 0; clock.Elapsed < TimeSpan.FromSeconds(15); attempt++)
+        {
+            var target = ProbeTargets[attempt % ProbeTargets.Length];
+            using var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, System.Net.Sockets.ProtocolType.Tcp);
+            try
+            {
+                socket.Bind(new IPEndPoint(local, 0));
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                timeout.CancelAfter(TimeSpan.FromSeconds(3));
+                await socket.ConnectAsync(target, timeout.Token).ConfigureAwait(false);
+                log?.Invoke($"[{label}] traffic passes through the tunnel after {clock.Elapsed.TotalSeconds:0.0}s");
+                return;
+            }
+            catch (SocketException e) when (e.SocketErrorCode == SocketError.AccessDenied)
+            {
+                return; // A firewall (the kill switch) is in the way of this test: let the core's own check decide.
+            }
+            catch (SocketException e)
+            {
+                last = e.Message;
+            }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+            {
+                last = "no answer";
+            }
+            await Task.Delay(400, ct).ConfigureAwait(false);
+        }
+        throw new InvalidOperationException(
+            $"{label} connected to the server, but no traffic passes through it ({last}). The server isn't forwarding to the internet: ask the provider to check it.");
+    }
+
     public static async Task AddFallbackRouteAsync(int interfaceIndex, CancellationToken ct)
     {
         if (interfaceIndex <= 0)

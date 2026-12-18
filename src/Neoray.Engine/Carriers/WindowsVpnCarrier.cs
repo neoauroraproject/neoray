@@ -111,6 +111,15 @@ public sealed class WindowsVpnCarrier : ICarrier
         }
 
         await CarrierNet.AddFallbackRouteAsync(nic.Value.Index, cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await CarrierNet.WaitUntilPassingAsync(nic.Value.Address, Label, Log, cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            await DisconnectAsync().ConfigureAwait(false);
+            throw;
+        }
         _link = new CarrierLink(nic.Value.Name, nic.Value.Index, nic.Value.Address, null);
         StartWatch();
         return _link;

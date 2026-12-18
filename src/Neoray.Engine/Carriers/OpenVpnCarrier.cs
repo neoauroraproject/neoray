@@ -159,6 +159,7 @@ public sealed class OpenVpnCarrier : ICarrier
             var nic = CarrierNet.FindByAddress(local)
                       ?? throw new InvalidOperationException($"OpenVPN's adapter ({local}) wasn't found.");
             await CarrierNet.AddFallbackRouteAsync(nic.Index, cancellationToken).ConfigureAwait(false);
+            await CarrierNet.WaitUntilPassingAsync(local, Label, l => Output?.Invoke(this, l), cancellationToken).ConfigureAwait(false);
             _link = new CarrierLink(nic.Name, nic.Index, local, exe);
             return _link;
         }
