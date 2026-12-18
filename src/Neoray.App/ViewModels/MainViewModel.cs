@@ -581,7 +581,7 @@ public partial class MainViewModel : ObservableObject
         SafeguardScore = report.Score;
         SafeguardGrade = report.Grade;
         int score = report.Score;
-        SolidColorBrush safeguardScoreBrush = ((score >= 90) ? new SolidColorBrush(Color.Parse("#34C759")) : ((score < 70) ? new SolidColorBrush(Color.Parse("#FF5A6A")) : new SolidColorBrush(Color.Parse("#FFB020"))));
+        SolidColorBrush safeguardScoreBrush = ((score >= 90) ? new SolidColorBrush(Color.Parse("#5B5CF6")) : ((score < 70) ? new SolidColorBrush(Color.Parse("#C4314B")) : new SolidColorBrush(Color.Parse("#B45F06"))));
         SafeguardScoreBrush = safeguardScoreBrush;
         GeoVerdict exit = report.Exit;
         List<string> list = new List<string>();
@@ -655,6 +655,7 @@ public partial class MainViewModel : ObservableObject
         OnPropertyChanged("IsSettingsVisible");
         OnPropertyChanged("IsShieldVisible");
         OnPropertyChanged("IsUsageVisible");
+        OnPropertyChanged(nameof(IsSettingsAreaVisible));
     }
 
     private void SyncConnectButtonClasses()
@@ -733,6 +734,7 @@ public partial class MainViewModel : ObservableObject
     partial void OnHasSafeguardReportChanged(bool value)
     {
         OnPropertyChanged("ShowSafeguardCard");
+        NotifyRedesign();
     }
 
     partial void OnSafeguardStatusLineChanged(string value)
@@ -950,6 +952,7 @@ public partial class MainViewModel : ObservableObject
         IReadOnlyList<GroupEntity> groups = await _engine.Database.ListGroupsAsync();
         IReadOnlyList<ProfileEntity> profiles = await _engine.Database.ListProfilesAsync();
         IReadOnlyList<RouteRule> rules = await _engine.Database.ListRouteRulesAsync();
+        _serviceGroups = await _engine.GetServiceGroupsAsync();
         await Dispatcher.UIThread.InvokeAsync(delegate
         {
             Profiles.Clear();
@@ -960,16 +963,18 @@ public partial class MainViewModel : ObservableObject
             {
                 Groups.Add(new GroupRow(item2.Id, item2.Name, item2.Type.ToString(), item2.Url ?? "", item2.AutoUpdateMinutes));
             }
-            List<ProfileEntity> list = profiles.Where((ProfileEntity p) => string.IsNullOrWhiteSpace(SearchText) || p.Name.Contains(SearchText, StringComparison.OrdinalIgnoreCase) || p.Address.Contains(SearchText, StringComparison.OrdinalIgnoreCase)).ToList();
+            List<ProfileEntity> list = profiles.Where((ProfileEntity p) => string.IsNullOrWhiteSpace(SearchText) || p.Name.Contains(SearchText, StringComparison.OrdinalIgnoreCase) || (!IsProtectedGroup(p.GroupId) && p.Address.Contains(SearchText, StringComparison.OrdinalIgnoreCase))).ToList();
             foreach (ProfileEntity item3 in list)
             {
                 prevLatency.TryGetValue(item3.Id, out (int?, double?) value);
-                ProfileRow item = new ProfileRow(item3.Id, item3.Name, item3.Protocol.ToString(), item3.Address, item3.Port, value.Item1 ?? item3.LatencyMs, item3.GroupId)
+                bool isProtected = IsProtectedGroup(item3.GroupId);
+                ProfileRow item = new ProfileRow(item3.Id, item3.Name, item3.Protocol.ToString(), isProtected ? "" : item3.Address, isProtected ? 0 : item3.Port, value.Item1 ?? item3.LatencyMs, item3.GroupId)
                 {
                     SpeedMbps = value.Item2,
                     IsSelected = (item3.Id == SelectedProfileId),
                     FlagCode = CountryHint.FromName(item3.Name),
-                    Meta = DescribeProfile(item3)
+                    IsProtected = isProtected,
+                    Meta = isProtected ? $"{item3.Protocol} · {ProtectedLabel(item3.GroupId)}" : DescribeProfile(item3)
                 };
                 Profiles.Add(item);
             }
@@ -983,6 +988,7 @@ public partial class MainViewModel : ObservableObject
                 GroupTabs.Add(new GroupTab(g.Id, g.Name, list2.Count, isAll: false)
                 {
                     IsSubscription = g.Type == "Subscription",
+                    IsProtected = IsProtectedGroup(g.Id),
                     Profiles = new ObservableCollection<ProfileRow>(list2)
                 });
             }
@@ -1000,6 +1006,10 @@ public partial class MainViewModel : ObservableObject
         try
         {
             ProxyProfile proxyProfile = ProfileMapper.ToProxyProfile(p);
+            if (p.Protocol == ProtocolType.OpenVPN)
+                return $"OpenVPN · {(proxyProfile.Network ?? "udp").ToUpperInvariant()}";
+            if (Neoray.Protocols.Parsing.VpnConfigParser.IsWindowsVpn(p.Protocol))
+                return $"{Neoray.Engine.Carriers.WindowsVpnCarrier.Describe(p.Protocol)} · Windows VPN";
             bool flag = string.IsNullOrWhiteSpace(proxyProfile.Security);
             bool flag2 = flag;
             if (!flag2)
@@ -1046,6 +1056,7 @@ public partial class MainViewModel : ObservableObject
         {
             SelectedServerName = "Select a server";
             SelectedServerMeta = "Paste a link or open Servers";
+            SelectedServerFlag = null;
             return;
         }
         ProfileEntity p = await _engine.Database.GetProfileAsync(SelectedProfileId);
@@ -1055,12 +1066,17 @@ public partial class MainViewModel : ObservableObject
         }
         SelectedProfileLatencyMs = p.LatencyMs;
         OnPropertyChanged("SignalLabel");
+        OnPropertyChanged(nameof(PingValue));
+        OnPropertyChanged(nameof(HasPing));
         SelectedServerName = (string.IsNullOrWhiteSpace(p.Name) ? $"{p.Address}:{p.Port}" : p.Name);
-        SelectedServerMeta = $"{p.Protocol} · {p.Address}:{p.Port}";
+        SelectedServerMeta = p.Protocol.ToString();
+        SelectedServerFlag = CountryHint.FromName(p.Name);
         foreach (ProfileRow row in Profiles)
         {
             row.IsSelected = row.Id == SelectedProfileId;
         }
+        OnPropertyChanged(nameof(SelectedRow));
+        OnPropertyChanged(nameof(HasSelectedRow));
     }
 
     [RelayCommand]
@@ -1548,6 +1564,7 @@ public partial class MainViewModel : ObservableObject
         HasXray = _engine.Assets.HasXray();
         HasWintun = _engine.Assets.HasWintun();
         HasGeoAssets = _engine.Assets.HasGeoAssets();
+        RefreshOpenVpnStatus();
         CoreStatusLine = $"sing-box {Mark(HasSingBox)}   ·   Xray {Mark(HasXray)}   ·   WinTun {Mark(HasWintun)}   ·   Geo {Mark(HasGeoAssets)}";
         static string Mark(bool ok)
         {
@@ -1831,7 +1848,7 @@ public partial class ProfileRow : ObservableObject
     [ObservableProperty]
     private bool _isSelected;
 
-    private static readonly IBrush Dim = new SolidColorBrush(Color.Parse("#DDE1E8"));
+    private static readonly IBrush Dim = new SolidColorBrush(Color.Parse("#7FA39E95"));
 
     public string Id { get; }
 
@@ -1960,11 +1977,11 @@ public partial class ProfileRow : ObservableObject
             int signalLevel = SignalLevel;
             string s = signalLevel switch
             {
-                4 => "#22C55E", 
-                3 => "#84CC16", 
-                2 => "#F59E0B", 
-                1 => "#F97316", 
-                _ => "#C4C8D0", 
+                4 => "#5B5CF6", 
+                3 => "#5B5CF6", 
+                2 => "#B45F06", 
+                1 => "#C4314B", 
+                _ => "#A39E95", 
             };
             return new SolidColorBrush(Color.Parse(s));
         }
@@ -2019,10 +2036,10 @@ public sealed record SafeguardCheckRow(string Title, string Detail, string Statu
         CheckStatus status2 = c.Status;
         string s = status2 switch
         {
-            CheckStatus.Pass => "#34C759", 
-            CheckStatus.Info => "#9AA0AC", 
-            CheckStatus.Warn => "#FFB020", 
-            _ => "#FF5A6A", 
+            CheckStatus.Pass => "#5B5CF6", 
+            CheckStatus.Info => "#A39E95", 
+            CheckStatus.Warn => "#B45F06", 
+            _ => "#C4314B", 
         };
         return new SafeguardCheckRow(title, detail, statusText, new SolidColorBrush(Color.Parse(s)));
     }
@@ -2059,7 +2076,7 @@ public partial class GroupTab : ObservableObject
 
     public ObservableCollection<ProfileRow> Profiles { get; set; } = new ObservableCollection<ProfileRow>();
 
-    public string Header => $"{Name} ({Count})";
+    public string Header => $"{Name} · {Count}";
 
     /// <summary>Open (servers shown) in the home list's section for this group.</summary>
     [ObservableProperty]

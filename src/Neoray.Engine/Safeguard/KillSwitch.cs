@@ -37,7 +37,8 @@ public sealed class KillSwitch : IDisposable
         Engage([coreExePath], tunInterfaceName, allowLan);
 
     /// <summary>Same, with every core process that must reach the server allowed (TUN chain: sing-box + Xray).</summary>
-    public bool Engage(IReadOnlyList<string> coreExePaths, string tunInterfaceName, bool allowLan)
+    public bool Engage(IReadOnlyList<string> coreExePaths, string tunInterfaceName, bool allowLan,
+        IReadOnlyList<string>? allowedServers = null)
     {
         if (!OperatingSystem.IsWindows())
         {
@@ -56,7 +57,7 @@ public sealed class KillSwitch : IDisposable
             try
             {
                 AddSubLayer(next);
-                AddFilters(next, coreExePaths, tunLuid, allowLan);
+                AddFilters(next, coreExePaths, tunLuid, allowLan, allowedServers ?? []);
                 Check(FwpmTransactionCommit0(next), "TransactionCommit");
             }
             catch
@@ -141,7 +142,8 @@ public sealed class KillSwitch : IDisposable
         }
     }
 
-    private static void AddFilters(IntPtr engine, IReadOnlyList<string> coreExePaths, ulong tunLuid, bool allowLan)
+    private static void AddFilters(IntPtr engine, IReadOnlyList<string> coreExePaths, ulong tunLuid, bool allowLan,
+        IReadOnlyList<string> allowedServers)
     {
         var appIds = new List<IntPtr>();
         try
@@ -164,6 +166,18 @@ public sealed class KillSwitch : IDisposable
                     b.Add(i == 0 ? "core" : $"core{i}", 15, FWP_ACTION_PERMIT, c => c.Blob(ConditionAleAppId, appId));
                 }
                 b.Add("tunnel", 14, FWP_ACTION_PERMIT, c => c.UInt64(ConditionIpLocalInterface, tunLuid));
+
+                // A Windows VPN (L2TP, IKEv2…) is dialled by the system, not by a process we can name:
+                // allow its server by address.
+                for (var i = 0; i < allowedServers.Count; i++)
+                {
+                    var ip = allowedServers[i];
+                    if (!System.Net.IPAddress.TryParse(ip, out var parsed)) continue;
+                    var isV6 = parsed.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6;
+                    if (isV6 != v6) continue;
+                    if (v6) b.Add($"server{i}", 15, FWP_ACTION_PERMIT, c => c.V6(ConditionIpRemoteAddress, ip, 128));
+                    else b.Add($"server{i}", 15, FWP_ACTION_PERMIT, c => c.V4(ConditionIpRemoteAddress, ip, 32));
+                }
                 b.Add("loopback", 13, FWP_ACTION_PERMIT, c => c.FlagsAllSet(ConditionFlags, FWP_CONDITION_FLAG_IS_LOOPBACK));
 
                 // DNS outside the tunnel is the classic leak (Windows asks every adapter's resolver).

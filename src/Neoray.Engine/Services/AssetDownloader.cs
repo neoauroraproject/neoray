@@ -95,6 +95,40 @@ public sealed class AssetDownloader : IDisposable
         }
     }
 
+    /// <summary>
+    /// Downloads the official OpenVPN 2.6 installer (it brings the drivers openvpn.exe needs) and
+    /// returns its path. The newest of the known releases is used.
+    /// </summary>
+    public async Task<string> DownloadOpenVpnInstallerAsync(
+        IProgress<AssetDownloadProgress>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        _paths.EnsureDirectories();
+        string? url = null;
+        // 2.6.20 was the newest when this was written; look a little past it, newest first.
+        for (var patch = 26; patch >= 14 && url is null; patch--)
+        {
+            var candidate = $"https://swupdate.openvpn.org/community/releases/OpenVPN-2.6.{patch}-I001-amd64.msi";
+            try
+            {
+                using var head = new HttpRequestMessage(HttpMethod.Head, candidate);
+                using var resp = await _http.SendAsync(head, cancellationToken).ConfigureAwait(false);
+                if (resp.IsSuccessStatusCode)
+                    url = candidate;
+            }
+            catch (HttpRequestException)
+            {
+                // Try the next one.
+            }
+        }
+        if (url is null)
+            throw new InvalidOperationException("Couldn't reach openvpn.org. Download OpenVPN 2.6 from openvpn.net and install it.");
+
+        var msi = Path.Combine(_paths.Staging, Path.GetFileName(new Uri(url).AbsolutePath));
+        await DownloadFileAsync(url, msi, progress, "OpenVPN", cancellationToken).ConfigureAwait(false);
+        return msi;
+    }
+
     public async Task DownloadGeoAsync(
         IProgress<AssetDownloadProgress>? progress = null,
         CancellationToken cancellationToken = default,

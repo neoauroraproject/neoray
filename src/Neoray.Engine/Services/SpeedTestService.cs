@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Sockets;
 using Neoray.Engine.Models;
 using Neoray.Protocols.Models;
+using ProtocolType = Neoray.Protocols.Models.ProtocolType;
 
 namespace Neoray.Engine.Services;
 
@@ -39,6 +40,30 @@ public sealed class SpeedTestService
             await client.ConnectAsync(profile.Address, profile.Port, cts.Token).ConfigureAwait(false);
             sw.Stop();
             return (int)sw.ElapsedMilliseconds;
+        }
+        catch when (IsUdpOnly(profile) && !cancellationToken.IsCancellationRequested)
+        {
+            // Nothing listens on TCP for UDP-only servers (WireGuard, Hysteria, L2TP…): ask the host instead.
+            return await IcmpLatencyAsync(profile.Address, timeout.Value).ConfigureAwait(false);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static bool IsUdpOnly(ProxyProfile p) =>
+        p.Type is ProtocolType.WireGuard or ProtocolType.Hysteria or ProtocolType.Hysteria2 or ProtocolType.TUIC
+            or ProtocolType.L2TP or ProtocolType.IKEv2
+        || p.Type == ProtocolType.OpenVPN && !string.Equals(p.Network, "tcp", StringComparison.OrdinalIgnoreCase);
+
+    private static async Task<int?> IcmpLatencyAsync(string host, TimeSpan timeout)
+    {
+        try
+        {
+            using var ping = new System.Net.NetworkInformation.Ping();
+            var reply = await ping.SendPingAsync(host, timeout).ConfigureAwait(false);
+            return reply.Status == System.Net.NetworkInformation.IPStatus.Success ? (int)Math.Max(1, reply.RoundtripTime) : null;
         }
         catch
         {
@@ -146,6 +171,10 @@ public sealed class SpeedTestService
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(settings);
+
+        // OpenVPN and Windows VPNs need their tunnel up first: they are tested while connected.
+        if (Neoray.Protocols.Parsing.VpnConfigParser.IsCarrier(profile.Type))
+            return ProfileSpeedResult.Fail("Connect to this server to test its speed (OpenVPN and Windows VPNs can't be tested in the background).");
 
         // VLESS post-quantum encryption / XHTTP only work on Xray; sing-box would test a broken link.
         var useXray = CoreSelector.RequiresXray(profile) && !CoreSelector.RequiresSingBox(profile.Type);

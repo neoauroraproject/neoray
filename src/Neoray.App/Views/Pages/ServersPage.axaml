@@ -5,187 +5,275 @@
              x:Class="Neoray.App.Views.Pages.ServersPage"
              x:DataType="vm:MainViewModel">
 
-  <Grid RowDefinitions="Auto,Auto,*">
+  <!-- Servers: every server by source on the left; the one Connect uses, in detail, on the right. -->
+  <Grid ColumnDefinitions="*,20,360">
 
-    <!-- Add servers: one obvious action -->
-    <Border Grid.Row="0" Classes="card" Padding="20">
-      <Grid ColumnDefinitions="Auto,*,Auto">
-        <Border Width="52" Height="52" CornerRadius="17" Background="{StaticResource BeamBrush}">
-          <Path Classes="ic white" Width="24" Height="24" Data="{StaticResource IcClipboard}" HorizontalAlignment="Center"/>
-        </Border>
-        <StackPanel Grid.Column="1" Margin="16,0" VerticalAlignment="Center" Spacing="3">
-          <TextBlock Classes="h2" Text="Add servers in one step"/>
-          <StackPanel Orientation="Horizontal" Spacing="5">
-            <TextBlock Classes="sub" Text="Copy a link or subscription URL, then press" VerticalAlignment="Center"/>
-            <Border Classes="kbd"><TextBlock Text="Ctrl"/></Border>
-            <Border Classes="kbd"><TextBlock Text="V"/></Border>
-            <TextBlock Classes="sub" Text="anywhere in Neoray. You can also drop a file here." VerticalAlignment="Center"/>
+    <!-- ═════════ List ═════════ -->
+    <Border Grid.Column="0" Classes="card" Padding="24,20,16,16">
+      <Grid RowDefinitions="Auto,Auto,*">
+
+        <Grid ColumnDefinitions="*,Auto" Margin="0,0,8,0">
+          <TextBox Text="{Binding SearchText}" Watermark="Search servers" MaxWidth="360" HorizontalAlignment="Stretch">
+            <TextBox.InnerLeftContent>
+              <Path Classes="ic sm muted" Data="{StaticResource IcSearch}" Margin="14,0,0,0"/>
+            </TextBox.InnerLeftContent>
+          </TextBox>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" Margin="12,0,0,0">
+            <Button Classes="btn" Command="{Binding PingGroupCommand}" CommandParameter="{Binding SelectedGroupTab.Id}"
+                    ToolTip.Tip="Ping every server in this list">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Path Classes="ic sm" Data="{StaticResource IcActivity}"/>
+                <TextBlock Text="Test all"/>
+              </StackPanel>
+            </Button>
+            <Button Classes="btn" Command="{Binding RefreshGroupCommand}" CommandParameter="{Binding SelectedGroupTab.Id}"
+                    IsVisible="{Binding !SelectedGroupTab.IsAll, FallbackValue=False}" ToolTip.Tip="Fetch the subscription again">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Path Classes="ic sm" Data="{StaticResource IcRefresh}"/>
+                <TextBlock Text="Update"/>
+              </StackPanel>
+            </Button>
+            <Button Classes="icon tinted" ToolTip.Tip="More for this list">
+              <Path Classes="ic sm" Data="{StaticResource IcMore}" Fill="{DynamicResource InkBrush}"/>
+              <Button.Flyout>
+                <Flyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="menu" Opened="OnFlyoutOpened">
+                  <StackPanel Width="250" Spacing="2">
+                    <Button Classes="menu-item" Click="OnMenuItemClick" Command="{Binding SpeedGroupCommand}" CommandParameter="{Binding SelectedGroupTab.Id}">
+                      <StackPanel Orientation="Horizontal" Spacing="12"><Path Classes="ic sm" Data="{StaticResource IcBolt}"/><TextBlock Text="Speed test every server" FontSize="14"/></StackPanel>
+                    </Button>
+                    <Button Classes="menu-item" Click="OnMenuItemClick" Command="{Binding RefreshGroupViaVpnCommand}" CommandParameter="{Binding SelectedGroupTab.Id}"
+                            IsEnabled="{Binding IsConnected}">
+                      <StackPanel Orientation="Horizontal" Spacing="12"><Path Classes="ic sm" Data="{StaticResource IcShield}"/><TextBlock Text="Update through the VPN" FontSize="14"/></StackPanel>
+                    </Button>
+                    <Button Classes="menu-item" Click="OnMenuItemClick" Command="{Binding ShareGroupCommand}" CommandParameter="{Binding SelectedGroupTab.Id}">
+                      <StackPanel Orientation="Horizontal" Spacing="12"><Path Classes="ic sm" Data="{StaticResource IcShare}"/><TextBlock Text="Share this list" FontSize="14"/></StackPanel>
+                    </Button>
+                    <Button Classes="menu-item" Click="OnMenuItemClick" Command="{Binding CopyGroupLinksCommand}" CommandParameter="{Binding SelectedGroupTab.Id}">
+                      <StackPanel Orientation="Horizontal" Spacing="12"><Path Classes="ic sm" Data="{StaticResource IcCopy}"/><TextBlock Text="Copy every link" FontSize="14"/></StackPanel>
+                    </Button>
+                    <Button Classes="menu-item" Click="OnMenuItemClick" Command="{Binding EditGroupCommand}" CommandParameter="{Binding SelectedGroupTab.Id}"
+                            IsVisible="{Binding !SelectedGroupTab.IsAll, FallbackValue=False}">
+                      <StackPanel Orientation="Horizontal" Spacing="12"><Path Classes="ic sm" Data="{StaticResource IcEdit}"/><TextBlock Text="Rename or remove this list" FontSize="14"/></StackPanel>
+                    </Button>
+                  </StackPanel>
+                </Flyout>
+              </Button.Flyout>
+            </Button>
           </StackPanel>
-        </StackPanel>
-        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-          <Button Classes="btn" Command="{Binding OpenAddSheetCommand}">
-            <StackPanel Orientation="Horizontal" Spacing="7">
-              <Path Classes="ic sm" Data="{StaticResource IcPlus}"/>
-              <TextBlock Text="Add manually" FontWeight="SemiBold"/>
+        </Grid>
+
+        <ListBox Grid.Row="1" Classes="tabs" Margin="0,12,0,8" ItemsSource="{Binding GroupTabs}" SelectedItem="{Binding SelectedGroupTab}"
+                 ContextRequested="OnGroupContext">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:GroupTab">
+              <TextBlock Text="{Binding Header}"/>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+
+        <Panel Grid.Row="2">
+          <ScrollViewer Padding="0,0,8,0">
+            <ItemsControl ItemsSource="{Binding SelectedGroupTab.Profiles}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ProfileRow">
+                  <Button Classes="row" Classes.sel="{Binding IsSelected}" DoubleTapped="OnRowDoubleTapped" ContextRequested="OnRowContext"
+                          Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).SelectProfileCommand}"
+                          CommandParameter="{Binding Id}">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                      <Border Classes="flag lg">
+                        <Panel>
+                          <TextBlock Text="{Binding Initials}"/>
+                          <Image Source="{Binding FlagCode, Converter={x:Static conv:FlagConverter.Instance}}" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                          <Border Classes="flag-edge"/>
+                        </Panel>
+                      </Border>
+                      <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center" Spacing="1">
+                        <TextBlock Text="{Binding DisplayName}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Classes="sub" Text="{Binding Meta}" TextTrimming="CharacterEllipsis"/>
+                      </StackPanel>
+                      <TextBlock Grid.Column="2" Classes="ping" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0"
+                                 Text="{Binding SpeedMbps, StringFormat={}{0:0.0} Mbps}" IsVisible="{Binding ShowSpeedResult}"/>
+                      <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <TextBlock Classes="ping" Text="{Binding LatencyText}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        <StackPanel Orientation="Horizontal" Spacing="2" Height="14" VerticalAlignment="Center">
+                          <Border Classes="bar" Height="5" Background="{Binding Bar1}"/>
+                          <Border Classes="bar" Height="8" Background="{Binding Bar2}"/>
+                          <Border Classes="bar" Height="11" Background="{Binding Bar3}"/>
+                          <Border Classes="bar" Height="14" Background="{Binding Bar4}"/>
+                        </StackPanel>
+                      </StackPanel>
+                    </Grid>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+
+          <!-- Empty: the whole job is "copy a link, press Ctrl+V" -->
+          <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="16" MaxWidth="360" IsVisible="{Binding !HasProfiles}">
+            <Border Width="64" Height="64" CornerRadius="999" Background="{DynamicResource AccentSoftBrush}" HorizontalAlignment="Center">
+              <Path Classes="ic accent" Width="26" Height="26" Data="{StaticResource IcClipboard}" HorizontalAlignment="Center"/>
+            </Border>
+            <StackPanel Spacing="4">
+              <TextBlock Classes="h2" Text="Add your first server" HorizontalAlignment="Center"/>
+              <TextBlock Classes="sub" TextAlignment="Center" TextWrapping="Wrap"
+                         Text="Copy a server link or subscription URL from Telegram or a website, then paste it here."/>
             </StackPanel>
-          </Button>
-          <Button Classes="btn primary" Command="{Binding PasteClipboardCommand}">
-            <StackPanel Orientation="Horizontal" Spacing="7">
-              <Path Classes="ic sm" Data="{StaticResource IcClipboard}"/>
-              <TextBlock Text="Paste from clipboard" FontWeight="SemiBold"/>
+            <Button Classes="btn primary lg" HorizontalAlignment="Center" Command="{Binding PasteClipboardCommand}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Path Classes="ic sm" Data="{StaticResource IcClipboard}"/>
+                <TextBlock Text="Paste from clipboard"/>
+              </StackPanel>
+            </Button>
+            <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+              <TextBlock Classes="sub" Text="or press" VerticalAlignment="Center"/>
+              <Border Classes="kbd"><TextBlock Text="Ctrl"/></Border>
+              <Border Classes="kbd"><TextBlock Text="V"/></Border>
+              <TextBlock Classes="sub" Text="anywhere" VerticalAlignment="Center"/>
             </StackPanel>
-          </Button>
-        </StackPanel>
+          </StackPanel>
+        </Panel>
       </Grid>
     </Border>
 
-    <!-- Groups + group actions -->
-    <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="2,18,0,6">
-      <ListBox Classes="tabs" ItemsSource="{Binding GroupTabs}" SelectedItem="{Binding SelectedGroupTab}" ContextRequested="OnGroupContext">
-        <ListBox.ItemTemplate>
-          <DataTemplate x:DataType="vm:GroupTab">
-            <TextBlock Text="{Binding Header}" FontWeight="SemiBold" FontSize="12.5"/>
-          </DataTemplate>
-        </ListBox.ItemTemplate>
-      </ListBox>
-      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Top">
-        <Button Classes="btn ghost" Padding="10,6" MinHeight="34" ToolTip.Tip="Edit subscription / group"
-                IsVisible="{Binding !SelectedGroupTab.IsAll}"
-                Command="{Binding EditGroupCommand}" CommandParameter="{Binding SelectedGroupTab.Id}">
-          <Path Classes="ic sm" Data="{StaticResource IcEdit}"/>
-        </Button>
-        <Button Classes="btn ghost" Padding="10,6" MinHeight="34" ToolTip.Tip="Share (subscription URL or every link as QR / text)"
-                Command="{Binding ShareGroupCommand}" CommandParameter="{Binding SelectedGroupTab.Id}">
-          <Path Classes="ic sm" Data="{StaticResource IcShare}"/>
-        </Button>
-        <Button Classes="btn ghost" Padding="10,6" MinHeight="34" ToolTip.Tip="Copy every share link in this group"
-                Command="{Binding CopyGroupLinksCommand}" CommandParameter="{Binding SelectedGroupTab.Id}">
-          <Path Classes="ic sm" Data="{StaticResource IcCopy}"/>
-        </Button>
-        <Button Classes="btn ghost" Padding="12,6" MinHeight="34" ToolTip.Tip="Test ping of every server in this group"
-                Command="{Binding PingGroupCommand}" CommandParameter="{Binding SelectedGroupTab.Id}">
-          <StackPanel Orientation="Horizontal" Spacing="6">
-            <Path Classes="ic sm" Data="{StaticResource IcActivity}"/><TextBlock Text="Ping all"/>
-          </StackPanel>
-        </Button>
-        <Button Classes="btn ghost" Padding="12,6" MinHeight="34" ToolTip.Tip="Speed test every server in this group"
-                Command="{Binding SpeedGroupCommand}" CommandParameter="{Binding SelectedGroupTab.Id}">
-          <StackPanel Orientation="Horizontal" Spacing="6">
-            <Path Classes="ic sm" Data="{StaticResource IcBolt}"/><TextBlock Text="Speed all"/>
-          </StackPanel>
-        </Button>
-        <Button Classes="btn ghost" Padding="12,6" MinHeight="34" ToolTip.Tip="Fetch the subscription again (direct)"
-                Command="{Binding RefreshGroupCommand}" CommandParameter="{Binding SelectedGroupTab.Id}">
-          <StackPanel Orientation="Horizontal" Spacing="6">
-            <Path Classes="ic sm" Data="{StaticResource IcRefresh}"/><TextBlock Text="Update"/>
-          </StackPanel>
-        </Button>
-        <Button Classes="btn ghost" Padding="12,6" MinHeight="34" IsEnabled="{Binding IsConnected}"
-                ToolTip.Tip="Fetch the subscription through the VPN (if it's blocked on your network)"
-                Command="{Binding RefreshGroupViaVpnCommand}" CommandParameter="{Binding SelectedGroupTab.Id}">
-          <StackPanel Orientation="Horizontal" Spacing="6">
-            <Path Classes="ic sm" Data="{StaticResource IcShield}"/><TextBlock Text="Update via VPN"/>
-          </StackPanel>
-        </Button>
-      </StackPanel>
-    </Grid>
+    <!-- ═════════ Details of the selected server ═════════ -->
+    <Grid Grid.Column="2" RowDefinitions="*,Auto">
+      <Border Classes="card">
+        <Panel>
+          <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" IsVisible="{Binding HasSelectedRow}">
+            <Grid ColumnDefinitions="Auto,*">
+              <Border Classes="flag xl">
+                <Panel>
+                  <TextBlock Text="{Binding SelectedRow.Initials}"/>
+                  <Image Source="{Binding SelectedRow.FlagCode, Converter={x:Static conv:FlagConverter.Instance}}" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                  <Border Classes="flag-edge"/>
+                </Panel>
+              </Border>
+              <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center" Spacing="6">
+                <TextBlock Classes="h2" Text="{Binding SelectedRow.DisplayName}" TextTrimming="CharacterEllipsis"/>
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Border Classes="pill good" IsVisible="{Binding IsConnected}"><TextBlock Text="Connected"/></Border>
+                  <Border Classes="pill" IsVisible="{Binding !IsConnected}"><TextBlock Text="Ready"/></Border>
+                  <Border Classes="pill"><TextBlock Text="{Binding SelectedRow.Type}"/></Border>
+                  <Border Classes="pill active" IsVisible="{Binding SelectedRow.IsProtected, FallbackValue=False}">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                      <Path Classes="ic sm on-active" Width="12" Height="12" Data="{StaticResource IcLock}"/>
+                      <TextBlock Text="Protected"/>
+                    </StackPanel>
+                  </Border>
+                </StackPanel>
+              </StackPanel>
+            </Grid>
 
-    <!-- Server table -->
-    <Border Grid.Row="2" Classes="card" Padding="10,10,4,10">
-      <Panel>
-        <ScrollViewer Padding="0,0,6,0">
-          <ItemsControl ItemsSource="{Binding SelectedGroupTab.Profiles}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:ProfileRow">
-                <Button Classes="row" Classes.sel="{Binding IsSelected}" Padding="12,9" Margin="0,0,0,4" DoubleTapped="OnRowDoubleTapped"
-                        ContextRequested="OnRowContext"
-                        Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).SelectProfileCommand}"
-                        CommandParameter="{Binding Id}">
-                  <Grid ColumnDefinitions="Auto,*,90,96,Auto">
-                    <Border Classes="flag">
-                      <Panel>
-                        <TextBlock Text="{Binding Initials}"/>
-                        <Image Source="{Binding FlagCode, Converter={x:Static conv:FlagConverter.Instance}}" RenderOptions.BitmapInterpolationMode="HighQuality"/>
-                        <Border Classes="flag-edge"/>
-                      </Panel>
-                    </Border>
-                    <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center" Spacing="1">
-                      <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" FontSize="13.5" TextTrimming="CharacterEllipsis"/>
-                      <TextBlock FontSize="11.5" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis">
-                        <Run Text="{Binding Meta}"/><Run Text="  ·  "/><Run Text="{Binding Address}"/><Run Text=":"/><Run Text="{Binding Port}"/>
-                      </TextBlock>
-                    </StackPanel>
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
-                      <StackPanel Orientation="Horizontal" Spacing="2" Height="14" VerticalAlignment="Center">
-                        <Border Classes="bar" Height="5" Background="{Binding Bar1}"/>
-                        <Border Classes="bar" Height="8" Background="{Binding Bar2}"/>
-                        <Border Classes="bar" Height="11" Background="{Binding Bar3}"/>
-                        <Border Classes="bar" Height="14" Background="{Binding Bar4}"/>
-                      </StackPanel>
-                      <TextBlock Classes="num" Text="{Binding LatencyText}" Foreground="{Binding SignalBrush}"
-                                 FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                    </StackPanel>
-                    <Panel Grid.Column="3" VerticalAlignment="Center">
-                      <TextBlock Classes="num" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}"
-                                 Text="{Binding SpeedMbps, StringFormat={}{0:0.0} Mbps}" IsVisible="{Binding ShowSpeedResult}"/>
-                      <TextBlock FontSize="11.5" Foreground="{StaticResource MutedBrush}" Text="Testing…"
-                                 IsVisible="{Binding IsSpeedTesting}"/>
-                    </Panel>
-                    <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
-                      <Button Classes="icon" Width="32" Height="32" ToolTip.Tip="Ping"
-                              Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).TestProfilePingCommand}"
-                              CommandParameter="{Binding Id}">
-                        <Path Classes="ic sm" Data="{StaticResource IcActivity}"/>
-                      </Button>
-                      <Button Classes="icon" Width="32" Height="32" ToolTip.Tip="Speed test"
-                              Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).TestProfileSpeedCommand}"
-                              CommandParameter="{Binding Id}">
-                        <Path Classes="ic sm" Data="{StaticResource IcBolt}"/>
-                      </Button>
-                      <Button Classes="icon" Width="32" Height="32" ToolTip.Tip="Edit, share, copy…">
-                        <Path Classes="ic sm" Data="{StaticResource IcMore}" Fill="{StaticResource InkBrush}"/>
-                        <Button.Flyout>
-                          <Flyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="menu" Opened="OnFlyoutOpened">
-                            <StackPanel Width="210" Spacing="2">
-                              <Button Classes="menu-item" Click="OnMenuItemClick"
-                                      Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).EditProfileCommand}" CommandParameter="{Binding Id}">
-                                <StackPanel Orientation="Horizontal" Spacing="10"><Path Classes="ic sm" Data="{StaticResource IcEdit}"/><TextBlock Text="Edit server" FontSize="13"/></StackPanel>
-                              </Button>
-                              <Button Classes="menu-item" Click="OnMenuItemClick"
-                                      Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ShareProfileCommand}" CommandParameter="{Binding Id}">
-                                <StackPanel Orientation="Horizontal" Spacing="10"><Path Classes="ic sm" Data="{StaticResource IcQr}"/><TextBlock Text="Share (QR code)" FontSize="13"/></StackPanel>
-                              </Button>
-                              <Button Classes="menu-item" Click="OnMenuItemClick"
-                                      Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).CopyProfileLinkCommand}" CommandParameter="{Binding Id}">
-                                <StackPanel Orientation="Horizontal" Spacing="10"><Path Classes="ic sm" Data="{StaticResource IcCopy}"/><TextBlock Text="Copy share link" FontSize="13"/></StackPanel>
-                              </Button>
-                              <Button Classes="menu-item" Click="OnMenuItemClick"
-                                      Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).DuplicateProfileCommand}" CommandParameter="{Binding Id}">
-                                <StackPanel Orientation="Horizontal" Spacing="10"><Path Classes="ic sm" Data="{StaticResource IcDuplicate}"/><TextBlock Text="Duplicate" FontSize="13"/></StackPanel>
-                              </Button>
-                            </StackPanel>
-                          </Flyout>
-                        </Button.Flyout>
-                      </Button>
-                      <Button Classes="icon" Width="32" Height="32" ToolTip.Tip="Remove"
-                              Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).DeleteProfileCommand}"
-                              CommandParameter="{Binding Id}">
-                        <Path Classes="ic sm" Data="{StaticResource IcTrash}" Stroke="{StaticResource BadBrush}"/>
-                      </Button>
-                    </StackPanel>
-                  </Grid>
+            <!-- Average / speed -->
+            <Grid Grid.Row="1" ColumnDefinitions="*,*" Margin="0,20,0,0">
+              <StackPanel Spacing="2">
+                <TextBlock Classes="eyebrow" Text="Ping"/>
+                <TextBlock Classes="stat-value" Text="{Binding SelectedRow.LatencyText}"/>
+              </StackPanel>
+              <StackPanel Grid.Column="1" Spacing="2">
+                <TextBlock Classes="eyebrow" Text="Speed"/>
+                <TextBlock Classes="stat-value" Text="{Binding SelectedRow.SpeedMbps, StringFormat={}{0:0.0} Mbps, FallbackValue='—', TargetNullValue='—'}"/>
+              </StackPanel>
+            </Grid>
+
+            <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" Margin="0,16,0,0">
+              <Button Classes="btn sm" Command="{Binding TestProfilePingCommand}" CommandParameter="{Binding SelectedRow.Id}">
+                <StackPanel Orientation="Horizontal" Spacing="6"><Path Classes="ic sm" Data="{StaticResource IcActivity}"/><TextBlock Text="Ping"/></StackPanel>
+              </Button>
+              <Button Classes="btn sm" Command="{Binding TestProfileSpeedCommand}" CommandParameter="{Binding SelectedRow.Id}">
+                <StackPanel Orientation="Horizontal" Spacing="6"><Path Classes="ic sm" Data="{StaticResource IcBolt}"/><TextBlock Text="Speed test"/></StackPanel>
+              </Button>
+            </StackPanel>
+
+            <!-- Field rows -->
+            <StackPanel Grid.Row="3" Margin="0,20,0,0" Spacing="0">
+              <Border Classes="divider"/>
+              <Grid ColumnDefinitions="Auto,*" Margin="0,14">
+                <TextBlock Classes="sub" Text="Protocol"/>
+                <TextBlock Grid.Column="1" Text="{Binding SelectedRow.Type}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+              </Grid>
+              <Border Classes="divider"/>
+              <Grid ColumnDefinitions="Auto,*" Margin="0,14">
+                <TextBlock Classes="sub" Text="Details"/>
+                <TextBlock Grid.Column="1" Text="{Binding SelectedRow.Meta}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Right"
+                           TextTrimming="CharacterEllipsis" Margin="16,0,0,0"/>
+              </Grid>
+              <Border Classes="divider"/>
+            </StackPanel>
+
+            <StackPanel Grid.Row="4" Spacing="8">
+              <Button Classes="btn ink lg" HorizontalAlignment="Stretch" Command="{Binding ConnectToggleCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Path Classes="ic sm" Data="{StaticResource IcPower}"/>
+                  <TextBlock Text="{Binding ConnectButtonText}"/>
+                </StackPanel>
+              </Button>
+              <Button Classes="btn soft" HorizontalAlignment="Stretch" Command="{Binding OpenLockSheetCommand}" CommandParameter="{Binding SelectedRow.Id}"
+                      IsVisible="{Binding SelectedRow.CanShare, FallbackValue=False}" ToolTip.Tip="A link only Neoray can open, with a password and an end date">
+                <StackPanel Orientation="Horizontal" Spacing="8"><Path Classes="ic sm" Data="{StaticResource IcLock}"/><TextBlock Text="Lock &amp; share"/></StackPanel>
+              </Button>
+              <Grid ColumnDefinitions="*,8,*,8,Auto" IsVisible="{Binding SelectedRow.CanShare, FallbackValue=False}">
+                <Button Classes="btn" HorizontalAlignment="Stretch" Command="{Binding ShareProfileCommand}" CommandParameter="{Binding SelectedRow.Id}">
+                  <StackPanel Orientation="Horizontal" Spacing="8"><Path Classes="ic sm" Data="{StaticResource IcQr}"/><TextBlock Text="Share"/></StackPanel>
                 </Button>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </ScrollViewer>
+                <Button Grid.Column="2" Classes="btn" HorizontalAlignment="Stretch" Command="{Binding EditProfileCommand}" CommandParameter="{Binding SelectedRow.Id}">
+                  <StackPanel Orientation="Horizontal" Spacing="8"><Path Classes="ic sm" Data="{StaticResource IcEdit}"/><TextBlock Text="Edit"/></StackPanel>
+                </Button>
+                <Button Grid.Column="4" Classes="icon tinted" ToolTip.Tip="More">
+                  <Path Classes="ic sm" Data="{StaticResource IcMore}" Fill="{DynamicResource InkBrush}"/>
+                  <Button.Flyout>
+                    <Flyout Placement="TopEdgeAlignedRight" FlyoutPresenterClasses="menu" Opened="OnFlyoutOpened">
+                      <StackPanel Width="210" Spacing="2">
+                        <Button Classes="menu-item" Click="OnMenuItemClick" Command="{Binding CopyProfileLinkCommand}" CommandParameter="{Binding SelectedRow.Id}">
+                          <StackPanel Orientation="Horizontal" Spacing="12"><Path Classes="ic sm" Data="{StaticResource IcCopy}"/><TextBlock Text="Copy link" FontSize="14"/></StackPanel>
+                        </Button>
+                        <Button Classes="menu-item" Click="OnMenuItemClick" Command="{Binding DuplicateProfileCommand}" CommandParameter="{Binding SelectedRow.Id}">
+                          <StackPanel Orientation="Horizontal" Spacing="12"><Path Classes="ic sm" Data="{StaticResource IcDuplicate}"/><TextBlock Text="Duplicate" FontSize="14"/></StackPanel>
+                        </Button>
+                        <Button Classes="menu-item" Click="OnMenuItemClick" Command="{Binding DeleteProfileCommand}" CommandParameter="{Binding SelectedRow.Id}">
+                          <StackPanel Orientation="Horizontal" Spacing="12"><Path Classes="ic sm bad" Data="{StaticResource IcTrash}"/><TextBlock Text="Remove" FontSize="14" Foreground="{DynamicResource BadBrush}"/></StackPanel>
+                        </Button>
+                      </StackPanel>
+                    </Flyout>
+                  </Button.Flyout>
+                </Button>
+              </Grid>
+            </StackPanel>
+          </Grid>
 
-        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="8" IsVisible="{Binding !HasProfiles}">
-          <Path Classes="ic muted" Width="34" Height="34" Data="{StaticResource IcLayers}" HorizontalAlignment="Center"/>
-          <TextBlock Classes="h3" Text="No servers yet" HorizontalAlignment="Center"/>
-          <TextBlock Classes="sub" Text="Use “Paste from clipboard” above to add your first one." HorizontalAlignment="Center"/>
-        </StackPanel>
-      </Panel>
-    </Border>
+          <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="6" IsVisible="{Binding !HasSelectedRow}">
+            <TextBlock Classes="h3" Text="No server chosen" HorizontalAlignment="Center"/>
+            <TextBlock Classes="sub" Text="Pick one from the list to see it here." HorizontalAlignment="Center"/>
+          </StackPanel>
+        </Panel>
+      </Border>
+
+      <!-- Sponsored: one quiet card (NeoHub ads, product "neoray", placement "home") -->
+      <Border Grid.Row="1" Classes="ad-card" Margin="0,16,0,0" IsVisible="{Binding HasAd}" FlowDirection="{Binding AdFlow}"
+              TextElement.FontFamily="{StaticResource VazirFont}">
+        <Grid RowDefinitions="Auto,Auto">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <Border Classes="pill ad-badge" VerticalAlignment="Center">
+              <TextBlock Text="{Binding AdBadge}"/>
+            </Border>
+            <Button Grid.Column="2" Classes="icon ad-close" Command="{Binding DismissAdCommand}" ToolTip.Tip="Hide">
+              <Path Classes="ic sm muted" Data="{StaticResource IcClose}" Width="12" Height="12"/>
+            </Button>
+          </Grid>
+          <Button Grid.Row="1" Classes="ad-body" Command="{Binding OpenAdCommand}" ToolTip.Tip="Opens in your browser">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="2" VerticalAlignment="Center">
+                <TextBlock Text="{Binding AdTitle}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Classes="sub" Text="{Binding AdBody}" IsVisible="{Binding HasAdBody}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"/>
+              </StackPanel>
+              <Border Grid.Column="1" Classes="ad-cta" VerticalAlignment="Center" Margin="12,0,0,0">
+                <TextBlock Text="{Binding AdButtonText}"/>
+              </Border>
+            </Grid>
+          </Button>
+        </Grid>
+      </Border>
+    </Grid>
   </Grid>
 </UserControl>

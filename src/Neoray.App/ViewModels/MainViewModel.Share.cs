@@ -24,6 +24,8 @@ public sealed partial class ServerEditor : ObservableObject
         _port = p.Port;
         _uuid = p.Uuid ?? "";
         _password = p.Password ?? "";
+        _username = p.Username ?? "";
+        _psk = VpnConfigParser.PskOf(p) ?? "";
         _encryption = p.Encryption ?? "";
         _flow = p.Flow ?? "";
         _network = string.IsNullOrWhiteSpace(p.Network) ? "tcp" : p.Network!;
@@ -48,6 +50,8 @@ public sealed partial class ServerEditor : ObservableObject
     [ObservableProperty] private int _port;
     [ObservableProperty] private string _uuid;
     [ObservableProperty] private string _password;
+    [ObservableProperty] private string _username;
+    [ObservableProperty] private string _psk;
     [ObservableProperty] private string _encryption;
     [ObservableProperty] private string _flow;
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsGrpc), nameof(PathLabel), nameof(ShowHost))] private string _network;
@@ -75,12 +79,19 @@ public sealed partial class ServerEditor : ObservableObject
 
     /// <summary>Protocols whose every field the writer understands; others edit name and endpoint only.</summary>
     public bool IsFullEdit => Protocol is ProtocolType.VLESS or ProtocolType.VMess or ProtocolType.Trojan
-        or ProtocolType.Shadowsocks or ProtocolType.Hysteria2 or ProtocolType.TUIC or ProtocolType.Anytls;
+        or ProtocolType.Shadowsocks or ProtocolType.Hysteria2 or ProtocolType.TUIC or ProtocolType.Anytls
+        || IsClassicVpn;
+
+    /// <summary>OpenVPN and the Windows VPNs: a username and password, plus L2TP's pre-shared key.</summary>
+    public bool IsClassicVpn => VpnConfigParser.IsCarrier(Protocol);
+    public bool ShowUsername => IsClassicVpn;
+    public bool ShowPsk => Protocol == ProtocolType.L2TP;
+    public bool IsOpenVpn => Protocol == ProtocolType.OpenVPN;
 
     public bool ShowUuid => Protocol is ProtocolType.VLESS or ProtocolType.VMess or ProtocolType.TUIC;
     public string UuidLabel => Protocol == ProtocolType.TUIC ? "UUID" : "ID (UUID)";
     public bool ShowPassword => Protocol is ProtocolType.Trojan or ProtocolType.Shadowsocks or ProtocolType.Hysteria2
-        or ProtocolType.TUIC or ProtocolType.Anytls;
+        or ProtocolType.TUIC or ProtocolType.Anytls || IsClassicVpn;
     public bool ShowVmessCipher => Protocol == ProtocolType.VMess;
     public bool ShowSsCipher => Protocol == ProtocolType.Shadowsocks;
     public bool ShowFlow => Protocol == ProtocolType.VLESS;
@@ -92,6 +103,15 @@ public sealed partial class ServerEditor : ObservableObject
     public bool ShowHost => !IsGrpc;
     public string PathLabel => IsGrpc ? "Service name" : "Path";
     public bool IsLimited => !IsFullEdit;
+
+    private static string? WithPsk(string? extraJson, string? psk)
+    {
+        var o = (string.IsNullOrWhiteSpace(extraJson) ? null : System.Text.Json.Nodes.JsonNode.Parse(extraJson) as System.Text.Json.Nodes.JsonObject)
+                ?? new System.Text.Json.Nodes.JsonObject();
+        if (psk is null) o.Remove(VpnConfigParser.PskKey);
+        else o[VpnConfigParser.PskKey] = psk;
+        return o.Count == 0 ? null : o.ToJsonString();
+    }
 
     public ProxyProfile ToProfile()
     {
@@ -106,7 +126,7 @@ public sealed partial class ServerEditor : ObservableObject
             Port = Port,
             Uuid = ShowUuid ? N(Uuid) : p.Uuid,
             Password = ShowPassword ? N(Password) : p.Password,
-            Username = p.Username,
+            Username = ShowUsername ? N(Username) : p.Username,
             Encryption = ShowVmessCipher || ShowSsCipher ? N(Encryption) : p.Encryption,
             Flow = ShowFlow ? N(Flow) : p.Flow,
             Network = ShowTransport ? N(Network) : p.Network,
@@ -120,7 +140,7 @@ public sealed partial class ServerEditor : ObservableObject
             Path = ShowTransport ? (IsGrpc ? null : N(Path)) : p.Path,
             ServiceName = ShowTransport ? (IsGrpc ? N(Path) : null) : p.ServiceName,
             Host = ShowTransport && ShowHost ? N(Host) : (ShowTransport ? null : p.Host),
-            ExtraJson = p.ExtraJson,
+            ExtraJson = ShowPsk ? WithPsk(p.ExtraJson, N(Psk)) : p.ExtraJson,
             RawShareLink = p.RawShareLink,
             GroupId = p.GroupId,
             LatencyMs = p.LatencyMs,
@@ -199,6 +219,7 @@ public partial class MainViewModel
     [RelayCommand]
     private async Task EditProfileAsync(string? id)
     {
+        if (await GuardProtectedProfileAsync(id)) return;
         var entity = string.IsNullOrEmpty(id) ? null : await _engine.Database.GetProfileAsync(id);
         if (entity is null) return;
         var proxy = ProfileMapper.ToProxyProfile(entity);
@@ -254,11 +275,13 @@ public partial class MainViewModel
         IsGroupSheetOpen = false;
         IsShareSheetOpen = false;
         IsUpdateSheetOpen = false;
+        IsLockSheetOpen = false;
     }
 
     [RelayCommand]
     private async Task ShareProfileAsync(string? id)
     {
+        if (await GuardProtectedProfileAsync(id)) return;
         var p = await LoadProxyAsync(id);
         var link = p is null ? null : ShareLinkWriter.ShareLink(p);
         if (string.IsNullOrEmpty(link))
@@ -272,6 +295,7 @@ public partial class MainViewModel
     [RelayCommand]
     private async Task CopyProfileLinkAsync(string? id)
     {
+        if (await GuardProtectedProfileAsync(id)) return;
         var p = await LoadProxyAsync(id);
         var link = p is null ? null : ShareLinkWriter.ShareLink(p);
         if (string.IsNullOrEmpty(link)) return;
@@ -281,6 +305,7 @@ public partial class MainViewModel
     [RelayCommand]
     private async Task DuplicateProfileAsync(string? id)
     {
+        if (await GuardProtectedProfileAsync(id)) return;
         var entity = string.IsNullOrEmpty(id) ? null : await _engine.Database.GetProfileAsync(id);
         if (entity is null) return;
         var p = ProfileMapper.ToProxyProfile(entity);
@@ -394,6 +419,7 @@ public partial class MainViewModel
     [RelayCommand]
     private async Task ShareGroupAsync(string? groupId)
     {
+        if (GuardProtectedGroup(groupId)) return;
         var g = string.IsNullOrEmpty(groupId) ? null : await _engine.Database.GetGroupAsync(groupId);
         if (g?.Type == GroupType.Subscription && !string.IsNullOrWhiteSpace(g.Url))
         {
@@ -413,6 +439,7 @@ public partial class MainViewModel
     [RelayCommand]
     private async Task CopyGroupLinksAsync(string? groupId)
     {
+        if (GuardProtectedGroup(groupId)) return;
         var links = await GroupLinksAsync(groupId);
         if (links.Count == 0) return;
         await CopyAsync(string.Join('\n', links), "Links copied", links.Count == 1 ? "1 server" : $"{links.Count} servers");
@@ -421,7 +448,7 @@ public partial class MainViewModel
     private async Task<List<string>> GroupLinksAsync(string? groupId)
     {
         var all = await _engine.Database.ListProfilesAsync();
-        return all.Where(e => string.IsNullOrEmpty(groupId) || groupId == "__all__" || e.GroupId == groupId)
+        return all.Where(e => (string.IsNullOrEmpty(groupId) || groupId == "__all__" || e.GroupId == groupId) && !IsProtectedGroup(e.GroupId))
             .Select(e => ShareLinkWriter.ShareLink(ProfileMapper.ToProxyProfile(e)))
             .OfType<string>()
             .ToList();

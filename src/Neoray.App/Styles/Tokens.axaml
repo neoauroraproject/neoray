@@ -1,65 +1,234 @@
 <!--
-  Neoray design tokens: one palette, one radius scale, one icon set.
-  Look: pearl canvas, ink navigation rail, an iridescent "beam" gradient used sparingly
-  (logo, connect orb when protected, active markers). Everything else stays quiet.
+  Neoray 2 design tokens. Warm neutral surfaces, one blue accent, black (white in dark) for what is
+  active. Views use these through DynamicResource only, so Light and Dark switch live.
+  Spacing 4/8/12/16/20/24/32 · radii 28 card, 20 tile, 14 field, 999 pill · type 12/13/14/16/18/24/32/40.
 -->
-<Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <Style>
-    <Style.Resources>
-      <!-- Palette -->
-      <Color x:Key="CanvasColor">#F3F4F9</Color>
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Light">
+      <Color x:Key="CanvasColor">#EFECE6</Color>
       <Color x:Key="SurfaceColor">#FFFFFF</Color>
-      <Color x:Key="InkColor">#0E1222</Color>
-      <Color x:Key="InkSoftColor">#4A5168</Color>
-      <Color x:Key="MutedColor">#8D94A8</Color>
-      <Color x:Key="LineColor">#E8EAF2</Color>
+      <Color x:Key="TileColor">#E5E1DA</Color>
+      <Color x:Key="SoftColor">#F5F3EF</Color>
+      <Color x:Key="TrackColor">#E2DED7</Color>
+      <Color x:Key="LineColor">#E2DED7</Color>
+      <Color x:Key="InkColor">#121212</Color>
+      <Color x:Key="InkSoftColor">#3A3833</Color>
+      <Color x:Key="MutedColor">#6B665E</Color>
+      <Color x:Key="FaintColor">#A39E95</Color>
       <Color x:Key="AccentColor">#5B5CF6</Color>
-      <Color x:Key="AccentSoftColor">#EEEEFF</Color>
-      <Color x:Key="GoodColor">#12B886</Color>
-      <Color x:Key="GoodSoftColor">#E6F8F1</Color>
-      <Color x:Key="WarnColor">#F59F00</Color>
-      <Color x:Key="WarnSoftColor">#FFF6E0</Color>
-      <Color x:Key="BadColor">#F0435A</Color>
-      <Color x:Key="BadSoftColor">#FFECEF</Color>
-      <Color x:Key="RailColor">#0F1326</Color>
+      <Color x:Key="AccentHoverColor">#4C4DEB</Color>
+      <Color x:Key="AccentSoftColor">#E9E9FF</Color>
+      <Color x:Key="AccentInkColor">#3D3EC9</Color>
+      <Color x:Key="AccentOnActiveColor">#A5A6FC</Color>
+      <Color x:Key="ActiveColor">#121212</Color>
+      <Color x:Key="OnActiveColor">#FFFFFF</Color>
+      <Color x:Key="OnActiveMutedColor">#B8B4AC</Color>
+      <Color x:Key="ActiveSoftColor">#2A2A2A</Color>
+      <Color x:Key="GoodColor">#5B5CF6</Color>
+      <Color x:Key="GoodSoftColor">#E9E9FF</Color>
+      <Color x:Key="WarnColor">#B45F06</Color>
+      <Color x:Key="WarnSoftColor">#FFF1DE</Color>
+      <Color x:Key="BadColor">#C4314B</Color>
+      <Color x:Key="BadSoftColor">#FDECEF</Color>
+      <Color x:Key="ToggleOffColor">#CFCAC2</Color>
+      <Color x:Key="ScrimColor">#66121212</Color>
+      <Color x:Key="RailColor">#121212</Color>
+      <SolidColorBrush x:Key="CanvasBrush" Color="{DynamicResource CanvasColor}" />
+      <SolidColorBrush x:Key="SurfaceBrush" Color="{DynamicResource SurfaceColor}" />
+      <SolidColorBrush x:Key="TileBrush" Color="{DynamicResource TileColor}" />
+      <SolidColorBrush x:Key="SoftBrush" Color="{DynamicResource SoftColor}" />
+      <SolidColorBrush x:Key="TrackBrush" Color="{DynamicResource TrackColor}" />
+      <SolidColorBrush x:Key="LineBrush" Color="{DynamicResource LineColor}" />
+      <SolidColorBrush x:Key="InkBrush" Color="{DynamicResource InkColor}" />
+      <SolidColorBrush x:Key="InkSoftBrush" Color="{DynamicResource InkSoftColor}" />
+      <SolidColorBrush x:Key="MutedBrush" Color="{DynamicResource MutedColor}" />
+      <SolidColorBrush x:Key="FaintBrush" Color="{DynamicResource FaintColor}" />
+      <SolidColorBrush x:Key="AccentBrush" Color="{DynamicResource AccentColor}" />
+      <SolidColorBrush x:Key="AccentHoverBrush" Color="{DynamicResource AccentHoverColor}" />
+      <SolidColorBrush x:Key="AccentSoftBrush" Color="{DynamicResource AccentSoftColor}" />
+      <SolidColorBrush x:Key="AccentInkBrush" Color="{DynamicResource AccentInkColor}" />
+      <SolidColorBrush x:Key="AccentOnActiveBrush" Color="{DynamicResource AccentOnActiveColor}" />
+      <SolidColorBrush x:Key="ActiveBrush" Color="{DynamicResource ActiveColor}" />
+      <SolidColorBrush x:Key="OnActiveBrush" Color="{DynamicResource OnActiveColor}" />
+      <SolidColorBrush x:Key="OnActiveMutedBrush" Color="{DynamicResource OnActiveMutedColor}" />
+      <SolidColorBrush x:Key="ActiveSoftBrush" Color="{DynamicResource ActiveSoftColor}" />
+      <SolidColorBrush x:Key="GoodBrush" Color="{DynamicResource GoodColor}" />
+      <SolidColorBrush x:Key="GoodSoftBrush" Color="{DynamicResource GoodSoftColor}" />
+      <SolidColorBrush x:Key="WarnBrush" Color="{DynamicResource WarnColor}" />
+      <SolidColorBrush x:Key="WarnSoftBrush" Color="{DynamicResource WarnSoftColor}" />
+      <SolidColorBrush x:Key="BadBrush" Color="{DynamicResource BadColor}" />
+      <SolidColorBrush x:Key="BadSoftBrush" Color="{DynamicResource BadSoftColor}" />
+      <SolidColorBrush x:Key="ToggleOffBrush" Color="{DynamicResource ToggleOffColor}" />
+      <SolidColorBrush x:Key="ScrimBrush" Color="{DynamicResource ScrimColor}" />
+      <SolidColorBrush x:Key="RailBrush" Color="{DynamicResource RailColor}" />
 
-      <SolidColorBrush x:Key="CanvasBrush" Color="{StaticResource CanvasColor}" />
-      <SolidColorBrush x:Key="SurfaceBrush" Color="{StaticResource SurfaceColor}" />
-      <SolidColorBrush x:Key="InkBrush" Color="{StaticResource InkColor}" />
-      <SolidColorBrush x:Key="InkSoftBrush" Color="{StaticResource InkSoftColor}" />
-      <SolidColorBrush x:Key="MutedBrush" Color="{StaticResource MutedColor}" />
-      <SolidColorBrush x:Key="LineBrush" Color="{StaticResource LineColor}" />
-      <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}" />
-      <SolidColorBrush x:Key="AccentSoftBrush" Color="{StaticResource AccentSoftColor}" />
-      <SolidColorBrush x:Key="GoodBrush" Color="{StaticResource GoodColor}" />
-      <SolidColorBrush x:Key="GoodSoftBrush" Color="{StaticResource GoodSoftColor}" />
-      <SolidColorBrush x:Key="WarnBrush" Color="{StaticResource WarnColor}" />
-      <SolidColorBrush x:Key="WarnSoftBrush" Color="{StaticResource WarnSoftColor}" />
-      <SolidColorBrush x:Key="BadBrush" Color="{StaticResource BadColor}" />
-      <SolidColorBrush x:Key="BadSoftBrush" Color="{StaticResource BadSoftColor}" />
-      <SolidColorBrush x:Key="RailBrush" Color="{StaticResource RailColor}" />
+      <!-- Fluent controls follow the same palette -->
+      <StaticResource x:Key="ToggleSwitchFillOn" ResourceKey="AccentBrush" />
+      <StaticResource x:Key="ToggleSwitchFillOnPointerOver" ResourceKey="AccentHoverBrush" />
+      <StaticResource x:Key="ToggleSwitchFillOnPressed" ResourceKey="AccentHoverBrush" />
+      <StaticResource x:Key="ToggleSwitchFillOff" ResourceKey="ToggleOffBrush" />
+      <StaticResource x:Key="ToggleSwitchFillOffPointerOver" ResourceKey="ToggleOffBrush" />
+      <StaticResource x:Key="ToggleSwitchFillOffPressed" ResourceKey="ToggleOffBrush" />
+      <SolidColorBrush x:Key="ToggleSwitchStrokeOff" Color="Transparent" />
+      <SolidColorBrush x:Key="ToggleSwitchStrokeOffPointerOver" Color="Transparent" />
+      <SolidColorBrush x:Key="ToggleSwitchStrokeOffPressed" Color="Transparent" />
+      <SolidColorBrush x:Key="ToggleSwitchStrokeOn" Color="Transparent" />
+      <SolidColorBrush x:Key="ToggleSwitchKnobFillOff" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="ToggleSwitchKnobFillOffPointerOver" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="ToggleSwitchKnobFillOffPressed" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="ToggleSwitchKnobFillOn" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPointerOver" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPressed" Color="#FFFFFF" />
+      <StaticResource x:Key="TextControlBackground" ResourceKey="SoftBrush" />
+      <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="SoftBrush" />
+      <StaticResource x:Key="TextControlBackgroundFocused" ResourceKey="SurfaceBrush" />
+      <StaticResource x:Key="TextControlBorderBrush" ResourceKey="LineBrush" />
+      <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="FaintBrush" />
+      <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="AccentBrush" />
+      <StaticResource x:Key="TextControlForeground" ResourceKey="InkBrush" />
+      <StaticResource x:Key="TextControlForegroundPointerOver" ResourceKey="InkBrush" />
+      <StaticResource x:Key="TextControlForegroundFocused" ResourceKey="InkBrush" />
+      <StaticResource x:Key="TextControlPlaceholderForeground" ResourceKey="MutedBrush" />
+      <StaticResource x:Key="TextControlPlaceholderForegroundPointerOver" ResourceKey="MutedBrush" />
+      <StaticResource x:Key="TextControlPlaceholderForegroundFocused" ResourceKey="MutedBrush" />
+      <StaticResource x:Key="ComboBoxBackground" ResourceKey="SoftBrush" />
+      <StaticResource x:Key="ComboBoxBackgroundPointerOver" ResourceKey="SoftBrush" />
+      <StaticResource x:Key="ComboBoxBorderBrush" ResourceKey="LineBrush" />
+      <StaticResource x:Key="ComboBoxBorderBrushPointerOver" ResourceKey="FaintBrush" />
+      <StaticResource x:Key="ComboBoxDropDownBackground" ResourceKey="SurfaceBrush" />
+      <StaticResource x:Key="ComboBoxDropDownBorderBrush" ResourceKey="LineBrush" />
+      <StaticResource x:Key="FlyoutPresenterBackground" ResourceKey="SurfaceBrush" />
+      <StaticResource x:Key="FlyoutBorderThemeBrush" ResourceKey="LineBrush" />
+      <StaticResource x:Key="MenuFlyoutPresenterBackground" ResourceKey="SurfaceBrush" />
+      <StaticResource x:Key="MenuFlyoutPresenterBorderBrush" ResourceKey="LineBrush" />
+      <StaticResource x:Key="ScrollBarThumbFill" ResourceKey="ToggleOffBrush" />
+      <StaticResource x:Key="ToolTipBackground" ResourceKey="ActiveBrush" />
+      <StaticResource x:Key="ToolTipForeground" ResourceKey="OnActiveBrush" />
+      <StaticResource x:Key="ToolTipBorderBrush" ResourceKey="ActiveBrush" />
+    </ResourceDictionary>
+    <ResourceDictionary x:Key="Dark">
+      <Color x:Key="CanvasColor">#111111</Color>
+      <Color x:Key="SurfaceColor">#1B1B1B</Color>
+      <Color x:Key="TileColor">#262626</Color>
+      <Color x:Key="SoftColor">#222222</Color>
+      <Color x:Key="TrackColor">#2A2A2A</Color>
+      <Color x:Key="LineColor">#2E2E2E</Color>
+      <Color x:Key="InkColor">#F2F0EC</Color>
+      <Color x:Key="InkSoftColor">#D3CFC8</Color>
+      <Color x:Key="MutedColor">#9C978E</Color>
+      <Color x:Key="FaintColor">#6E6A63</Color>
+      <Color x:Key="AccentColor">#7172FF</Color>
+      <Color x:Key="AccentHoverColor">#8384FF</Color>
+      <Color x:Key="AccentSoftColor">#26274D</Color>
+      <Color x:Key="AccentInkColor">#C4C5FF</Color>
+      <Color x:Key="AccentOnActiveColor">#4C4DEB</Color>
+      <Color x:Key="ActiveColor">#F2F0EC</Color>
+      <Color x:Key="OnActiveColor">#121212</Color>
+      <Color x:Key="OnActiveMutedColor">#5E5A54</Color>
+      <Color x:Key="ActiveSoftColor">#DAD6CF</Color>
+      <Color x:Key="GoodColor">#7172FF</Color>
+      <Color x:Key="GoodSoftColor">#26274D</Color>
+      <Color x:Key="WarnColor">#F0A859</Color>
+      <Color x:Key="WarnSoftColor">#3A2A17</Color>
+      <Color x:Key="BadColor">#FF6B7F</Color>
+      <Color x:Key="BadSoftColor">#3A1D22</Color>
+      <Color x:Key="ToggleOffColor">#3F3F3F</Color>
+      <Color x:Key="ScrimColor">#99000000</Color>
+      <Color x:Key="RailColor">#F2F0EC</Color>
+      <SolidColorBrush x:Key="CanvasBrush" Color="{DynamicResource CanvasColor}" />
+      <SolidColorBrush x:Key="SurfaceBrush" Color="{DynamicResource SurfaceColor}" />
+      <SolidColorBrush x:Key="TileBrush" Color="{DynamicResource TileColor}" />
+      <SolidColorBrush x:Key="SoftBrush" Color="{DynamicResource SoftColor}" />
+      <SolidColorBrush x:Key="TrackBrush" Color="{DynamicResource TrackColor}" />
+      <SolidColorBrush x:Key="LineBrush" Color="{DynamicResource LineColor}" />
+      <SolidColorBrush x:Key="InkBrush" Color="{DynamicResource InkColor}" />
+      <SolidColorBrush x:Key="InkSoftBrush" Color="{DynamicResource InkSoftColor}" />
+      <SolidColorBrush x:Key="MutedBrush" Color="{DynamicResource MutedColor}" />
+      <SolidColorBrush x:Key="FaintBrush" Color="{DynamicResource FaintColor}" />
+      <SolidColorBrush x:Key="AccentBrush" Color="{DynamicResource AccentColor}" />
+      <SolidColorBrush x:Key="AccentHoverBrush" Color="{DynamicResource AccentHoverColor}" />
+      <SolidColorBrush x:Key="AccentSoftBrush" Color="{DynamicResource AccentSoftColor}" />
+      <SolidColorBrush x:Key="AccentInkBrush" Color="{DynamicResource AccentInkColor}" />
+      <SolidColorBrush x:Key="AccentOnActiveBrush" Color="{DynamicResource AccentOnActiveColor}" />
+      <SolidColorBrush x:Key="ActiveBrush" Color="{DynamicResource ActiveColor}" />
+      <SolidColorBrush x:Key="OnActiveBrush" Color="{DynamicResource OnActiveColor}" />
+      <SolidColorBrush x:Key="OnActiveMutedBrush" Color="{DynamicResource OnActiveMutedColor}" />
+      <SolidColorBrush x:Key="ActiveSoftBrush" Color="{DynamicResource ActiveSoftColor}" />
+      <SolidColorBrush x:Key="GoodBrush" Color="{DynamicResource GoodColor}" />
+      <SolidColorBrush x:Key="GoodSoftBrush" Color="{DynamicResource GoodSoftColor}" />
+      <SolidColorBrush x:Key="WarnBrush" Color="{DynamicResource WarnColor}" />
+      <SolidColorBrush x:Key="WarnSoftBrush" Color="{DynamicResource WarnSoftColor}" />
+      <SolidColorBrush x:Key="BadBrush" Color="{DynamicResource BadColor}" />
+      <SolidColorBrush x:Key="BadSoftBrush" Color="{DynamicResource BadSoftColor}" />
+      <SolidColorBrush x:Key="ToggleOffBrush" Color="{DynamicResource ToggleOffColor}" />
+      <SolidColorBrush x:Key="ScrimBrush" Color="{DynamicResource ScrimColor}" />
+      <SolidColorBrush x:Key="RailBrush" Color="{DynamicResource RailColor}" />
 
-      <LinearGradientBrush x:Key="BeamBrush" StartPoint="0%,0%" EndPoint="100%,100%">
-        <GradientStop Offset="0" Color="#22D3EE" />
-        <GradientStop Offset="0.52" Color="#6366F1" />
-        <GradientStop Offset="1" Color="#A855F7" />
-      </LinearGradientBrush>
-      <LinearGradientBrush x:Key="BeamVerticalBrush" StartPoint="50%,0%" EndPoint="50%,100%">
-        <GradientStop Offset="0" Color="#22D3EE" />
-        <GradientStop Offset="1" Color="#8B5CF6" />
-      </LinearGradientBrush>
-      <ConicGradientBrush x:Key="BeamConicBrush" Center="50%,50%">
-        <GradientStop Offset="0" Color="#0022D3EE" />
-        <GradientStop Offset="0.55" Color="#806366F1" />
-        <GradientStop Offset="1" Color="#FFA855F7" />
-      </ConicGradientBrush>
+      <!-- Fluent controls follow the same palette -->
+      <StaticResource x:Key="ToggleSwitchFillOn" ResourceKey="AccentBrush" />
+      <StaticResource x:Key="ToggleSwitchFillOnPointerOver" ResourceKey="AccentHoverBrush" />
+      <StaticResource x:Key="ToggleSwitchFillOnPressed" ResourceKey="AccentHoverBrush" />
+      <StaticResource x:Key="ToggleSwitchFillOff" ResourceKey="ToggleOffBrush" />
+      <StaticResource x:Key="ToggleSwitchFillOffPointerOver" ResourceKey="ToggleOffBrush" />
+      <StaticResource x:Key="ToggleSwitchFillOffPressed" ResourceKey="ToggleOffBrush" />
+      <SolidColorBrush x:Key="ToggleSwitchStrokeOff" Color="Transparent" />
+      <SolidColorBrush x:Key="ToggleSwitchStrokeOffPointerOver" Color="Transparent" />
+      <SolidColorBrush x:Key="ToggleSwitchStrokeOffPressed" Color="Transparent" />
+      <SolidColorBrush x:Key="ToggleSwitchStrokeOn" Color="Transparent" />
+      <SolidColorBrush x:Key="ToggleSwitchKnobFillOff" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="ToggleSwitchKnobFillOffPointerOver" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="ToggleSwitchKnobFillOffPressed" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="ToggleSwitchKnobFillOn" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPointerOver" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPressed" Color="#FFFFFF" />
+      <StaticResource x:Key="TextControlBackground" ResourceKey="SoftBrush" />
+      <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="SoftBrush" />
+      <StaticResource x:Key="TextControlBackgroundFocused" ResourceKey="SurfaceBrush" />
+      <StaticResource x:Key="TextControlBorderBrush" ResourceKey="LineBrush" />
+      <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="FaintBrush" />
+      <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="AccentBrush" />
+      <StaticResource x:Key="TextControlForeground" ResourceKey="InkBrush" />
+      <StaticResource x:Key="TextControlForegroundPointerOver" ResourceKey="InkBrush" />
+      <StaticResource x:Key="TextControlForegroundFocused" ResourceKey="InkBrush" />
+      <StaticResource x:Key="TextControlPlaceholderForeground" ResourceKey="MutedBrush" />
+      <StaticResource x:Key="TextControlPlaceholderForegroundPointerOver" ResourceKey="MutedBrush" />
+      <StaticResource x:Key="TextControlPlaceholderForegroundFocused" ResourceKey="MutedBrush" />
+      <StaticResource x:Key="ComboBoxBackground" ResourceKey="SoftBrush" />
+      <StaticResource x:Key="ComboBoxBackgroundPointerOver" ResourceKey="SoftBrush" />
+      <StaticResource x:Key="ComboBoxBorderBrush" ResourceKey="LineBrush" />
+      <StaticResource x:Key="ComboBoxBorderBrushPointerOver" ResourceKey="FaintBrush" />
+      <StaticResource x:Key="ComboBoxDropDownBackground" ResourceKey="SurfaceBrush" />
+      <StaticResource x:Key="ComboBoxDropDownBorderBrush" ResourceKey="LineBrush" />
+      <StaticResource x:Key="FlyoutPresenterBackground" ResourceKey="SurfaceBrush" />
+      <StaticResource x:Key="FlyoutBorderThemeBrush" ResourceKey="LineBrush" />
+      <StaticResource x:Key="MenuFlyoutPresenterBackground" ResourceKey="SurfaceBrush" />
+      <StaticResource x:Key="MenuFlyoutPresenterBorderBrush" ResourceKey="LineBrush" />
+      <StaticResource x:Key="ScrollBarThumbFill" ResourceKey="ToggleOffBrush" />
+      <StaticResource x:Key="ToolTipBackground" ResourceKey="ActiveBrush" />
+      <StaticResource x:Key="ToolTipForeground" ResourceKey="OnActiveBrush" />
+      <StaticResource x:Key="ToolTipBorderBrush" ResourceKey="ActiveBrush" />
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
 
-      <!-- Brand mark (256-unit box, same geometry as build/brand/make_icon.py) -->
+  <CornerRadius x:Key="RadiusCard">28</CornerRadius>
+  <CornerRadius x:Key="RadiusTile">20</CornerRadius>
+  <CornerRadius x:Key="RadiusField">14</CornerRadius>
+  <!-- Fluent menus and dropdown lists read this one from their templates -->
+  <CornerRadius x:Key="OverlayCornerRadius">14</CornerRadius>
+  <CornerRadius x:Key="RadiusPill">999</CornerRadius>
+
+  <!-- The app icon's blue: logo tile and nothing else -->
+  <LinearGradientBrush x:Key="BeamBrush" StartPoint="0%,0%" EndPoint="100%,100%">
+    <GradientStop Offset="0" Color="#6E8BFF" />
+    <GradientStop Offset="0.55" Color="#5B5CF6" />
+    <GradientStop Offset="1" Color="#4B3FD9" />
+  </LinearGradientBrush>
+
+  <!-- Brand mark (256-unit box, same geometry as build/brand/make_icon.py) and 24-unit stroke icons -->
       <StreamGeometry x:Key="LogoGlyphN">M78,186 L78,74 L170,186 L170,112</StreamGeometry>
       <StreamGeometry x:Key="LogoSparkle">M170,35 Q170,62 197,62 Q170,62 170,89 Q170,62 143,62 Q170,62 170,35 Z</StreamGeometry>
-
-      <!-- Icons: 24-unit, stroke-drawn -->
       <StreamGeometry x:Key="IcPower">M12 3v8 M6.4 6.6a8 8 0 1 0 11.2 0</StreamGeometry>
       <StreamGeometry x:Key="IcLayers">M12 3 2.5 8 12 13l9.5-5L12 3z M2.5 12.5 12 17.5l9.5-5 M2.5 17 12 22l9.5-5</StreamGeometry>
       <StreamGeometry x:Key="IcShield">M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z</StreamGeometry>
@@ -101,6 +270,8 @@
       <StreamGeometry x:Key="IcSparkle">M12 3v4 M12 17v4 M3 12h4 M17 12h4 M12 8l1.5 2.5L16 12l-2.5 1.5L12 16l-1.5-2.5L8 12l2.5-1.5z</StreamGeometry>
       <StreamGeometry x:Key="IcWifi">M5 12.5a10 10 0 0 1 14 0 M8.5 16a5 5 0 0 1 7 0 M12 19.5h.01 M2 9a15 15 0 0 1 20 0</StreamGeometry>
       <StreamGeometry x:Key="IcGamepad">M6 11h4 M8 9v4 M15 12h.01 M18 10h.01 M17.3 5H6.7a4 4 0 0 0-4 3.6L2 15.4A2.8 2.8 0 0 0 4.8 18.5c.9 0 1.7-.4 2.2-1.1L8.5 15h7l1.5 2.4c.5.7 1.3 1.1 2.2 1.1a2.8 2.8 0 0 0 2.8-3.1l-.7-6.8A4 4 0 0 0 17.3 5z</StreamGeometry>
-    </Style.Resources>
-  </Style>
-</Styles>
+      <StreamGeometry x:Key="IcEye">M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z</StreamGeometry>
+      <StreamGeometry x:Key="IcEyeOff">M3 3l18 18 M10.6 5.1A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1 M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6 M9.9 9.9a3 3 0 0 0 4.2 4.2</StreamGeometry>
+      <StreamGeometry x:Key="IcSliders">M4 7h10 M18 7h2 M4 17h4 M12 17h8 M16 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4z M10 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z</StreamGeometry>
+      <StreamGeometry x:Key="IcBack">M19 12H5 M11 18l-6-6 6-6</StreamGeometry>
+</ResourceDictionary>

@@ -34,30 +34,30 @@
           <!-- Metrics -->
           <Grid Grid.Row="1" ColumnDefinitions="*,*,*,*" Margin="0,18,0,0" IsVisible="{Binding !ShowNote}">
             <StackPanel Spacing="2">
-              <TextBlock Classes="eyebrow" Text="DOWNLOAD"/>
+              <TextBlock Classes="eyebrow" Text="Download"/>
               <StackPanel Orientation="Horizontal" Spacing="4">
-                <TextBlock Classes="stat-value" FontSize="26" Text="{Binding DownloadText}"/>
+                <TextBlock Classes="stat-value" Text="{Binding DownloadText}"/>
                 <TextBlock Classes="stat-unit" Text="Mbps"/>
               </StackPanel>
             </StackPanel>
             <StackPanel Grid.Column="1" Spacing="2">
-              <TextBlock Classes="eyebrow" Text="UPLOAD"/>
+              <TextBlock Classes="eyebrow" Text="Upload"/>
               <StackPanel Orientation="Horizontal" Spacing="4">
-                <TextBlock Classes="stat-value" FontSize="26" Text="{Binding UploadText}"/>
+                <TextBlock Classes="stat-value" Text="{Binding UploadText}"/>
                 <TextBlock Classes="stat-unit" Text="Mbps"/>
               </StackPanel>
             </StackPanel>
             <StackPanel Grid.Column="2" Spacing="2">
-              <TextBlock Classes="eyebrow" Text="PING"/>
+              <TextBlock Classes="eyebrow" Text="Ping"/>
               <StackPanel Orientation="Horizontal" Spacing="4">
-                <TextBlock Classes="stat-value" FontSize="26" Text="{Binding PingText}"/>
+                <TextBlock Classes="stat-value" Text="{Binding PingText}"/>
                 <TextBlock Classes="stat-unit" Text="ms"/>
               </StackPanel>
             </StackPanel>
             <StackPanel Grid.Column="3" Spacing="2">
-              <TextBlock Classes="eyebrow" Text="JITTER"/>
+              <TextBlock Classes="eyebrow" Text="Jitter"/>
               <StackPanel Orientation="Horizontal" Spacing="4">
-                <TextBlock Classes="stat-value" FontSize="26" Text="{Binding JitterText}"/>
+                <TextBlock Classes="stat-value" Text="{Binding JitterText}"/>
                 <TextBlock Classes="stat-unit" Text="ms"/>
               </StackPanel>
             </StackPanel>
@@ -66,7 +66,7 @@
           <Border Grid.Row="1" Classes="panel" Margin="0,18,0,0" IsVisible="{Binding ShowNote}">
             <StackPanel Orientation="Horizontal" Spacing="10">
               <Path Classes="ic sm muted" Data="{StaticResource IcInfo}"/>
-              <TextBlock Classes="soft" FontSize="12.5" Text="{Binding Note}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+              <TextBlock Classes="soft" FontSize="13" Text="{Binding Note}" TextWrapping="Wrap" VerticalAlignment="Center"/>
             </StackPanel>
           </Border>
 
@@ -87,15 +87,15 @@
     <!-- ═════════ Gauge ═════════ -->
     <Border Classes="card">
       <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="16">
-        <TextBlock Classes="eyebrow" HorizontalAlignment="Center" Text="SPEEDTEST BY OOKLA"/>
+        <TextBlock Classes="eyebrow" HorizontalAlignment="Center" Text="Speedtest by Ookla"/>
 
         <!-- 270° gauge, open at the bottom; scale steps up 100 → 250 → 500 → 1000 Mbps -->
         <Panel Width="260" Height="260" HorizontalAlignment="Center">
-          <Arc StartAngle="135" SweepAngle="270" Stroke="#ECEEF5" StrokeThickness="14" StrokeLineCap="Round"/>
+          <Arc StartAngle="135" SweepAngle="270" Stroke="{DynamicResource TrackBrush}" StrokeThickness="14" StrokeLineCap="Round"/>
           <Arc Classes="ring" StartAngle="135" SweepAngle="{Binding SpeedSweep}" StrokeThickness="14"/>
           <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
             <TextBlock Classes="eyebrow" Text="{Binding ActiveSpeedTitle}" HorizontalAlignment="Center" Margin="0,0,0,2"/>
-            <TextBlock Classes="num" Text="{Binding GaugeValueText}" FontSize="52" FontWeight="Bold"
+            <TextBlock Classes="num" Text="{Binding GaugeValueText}" FontSize="56" FontWeight="SemiBold"
                        HorizontalAlignment="Center" LetterSpacing="-1.5"/>
             <TextBlock Classes="eyebrow" Text="{Binding GaugeUnitText}" HorizontalAlignment="Center"/>
           </StackPanel>
@@ -131,8 +131,8 @@
           </Button>
         </StackPanel>
 
-        <TextBlock HorizontalAlignment="Center" TextAlignment="Center" MaxWidth="320" TextWrapping="Wrap" FontSize="12.5"
-                   Foreground="{StaticResource BadBrush}" Text="{Binding SpeedError}"
+        <TextBlock HorizontalAlignment="Center" TextAlignment="Center" MaxWidth="320" TextWrapping="Wrap" FontSize="13"
+                   Foreground="{DynamicResource BadBrush}" Text="{Binding SpeedError}"
                    IsVisible="{Binding SpeedError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
       </StackPanel>
     </Border>
@@ -150,7 +150,7 @@
           </StackPanel>
         </Border>
 
-        <TextBlock Classes="sub" FontSize="11.5" TextWrapping="Wrap" Margin="4,0"
+        <TextBlock Classes="sub" FontSize="12" TextWrapping="Wrap" Margin="4,0"
                    Text="Disconnected, the test measures your line (Without VPN) and keeps it as your baseline. Connected in TUN, it measures the VPN. Results by Speedtest by Ookla."/>
       </StackPanel>
     </ScrollViewer>

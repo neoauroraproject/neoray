@@ -5,26 +5,58 @@
              x:Class="Neoray.App.Views.Pages.SettingsPage"
              x:DataType="vm:MainViewModel">
 
+  <!-- Descriptions wrap here: they explain, so they should never be cut off -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock.sub">
+      <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <!-- Every control on the right of a setting lines up at one width -->
+    <Style Selector="Grid.setting > ComboBox, Grid.setting > NumericUpDown">
+      <Setter Property="Width" Value="220"/>
+      <Setter Property="HorizontalAlignment" Value="Right"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Grid.setting > TextBox">
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+  </UserControl.Styles>
+
   <Grid ColumnDefinitions="240,20,*">
 
     <!-- Categories -->
-    <Border Grid.Column="0" Classes="card" Padding="10" VerticalAlignment="Top">
-      <ListBox Classes="cats" ItemsSource="{Binding SettingsCategories}" SelectedItem="{Binding SelectedCategoryItem}"
-               SelectionChanged="OnCategoryChanged">
-        <ListBox.ItemTemplate>
-          <DataTemplate x:DataType="vm:SettingsCategoryItem">
-            <StackPanel Spacing="2">
-              <TextBlock Classes="h3" Text="{Binding Key}"/>
-              <TextBlock Classes="sub" Text="{Binding Description}" FontSize="11.5"/>
-            </StackPanel>
-          </DataTemplate>
-        </ListBox.ItemTemplate>
-      </ListBox>
+    <Border Grid.Column="0" Classes="card" Padding="16">
+      <Grid RowDefinitions="Auto,Auto,Auto,Auto,*">
+        <TextBlock Classes="h1" Text="Settings" Margin="8,4,8,16"/>
+        <ListBox Grid.Row="1" Classes="cats" ItemsSource="{Binding SettingsCategories}" SelectedItem="{Binding SelectedCategoryItem}"
+                 SelectionChanged="OnCategoryChanged">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:SettingsCategoryItem">
+              <TextBlock Text="{Binding Key}" FontSize="14" FontWeight="SemiBold"/>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <!-- Pages that used to sit in the side rail -->
+        <Button Grid.Row="2" Classes="menu-item" Padding="16,12" Command="{Binding GoTabCommand}" CommandParameter="Routes">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="Routing" FontSize="14" FontWeight="SemiBold"/>
+            <Path Grid.Column="1" Classes="ic sm muted" Data="{StaticResource IcArrowRight}"/>
+          </Grid>
+        </Button>
+        <Button Grid.Row="3" Classes="menu-item" Padding="16,12" Command="{Binding GoTabCommand}" CommandParameter="Tools">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="Logs and components" FontSize="14" FontWeight="SemiBold"/>
+            <Path Grid.Column="1" Classes="ic sm muted" Data="{StaticResource IcArrowRight}"/>
+          </Grid>
+        </Button>
+        <Border Grid.Row="4" Classes="panel" VerticalAlignment="Bottom" Padding="14,12">
+          <TextBlock Classes="sub" Text="{Binding AppVersionText, StringFormat='Neoray {0}'}" TextWrapping="Wrap"/>
+        </Border>
+      </Grid>
     </Border>
 
     <Grid Grid.Column="2" RowDefinitions="Auto,*,Auto">
-      <StackPanel Spacing="2" Margin="4,0,0,14">
-        <TextBlock Classes="h2" Text="{Binding SettingsCategoryTitle}"/>
+      <StackPanel Spacing="2" Margin="4,4,0,16">
+        <TextBlock Classes="h1" Text="{Binding SettingsCategoryTitle}"/>
         <TextBlock Classes="sub" Text="{Binding SettingsCategoryDescription}"/>
       </StackPanel>
 
@@ -36,15 +68,14 @@
           <StackPanel Spacing="16" IsVisible="{Binding IsCategoryConnection}">
             <Border Classes="card">
               <StackPanel>
-                <TextBlock Classes="eyebrow" Text="MODE"/>
+                <TextBlock Classes="eyebrow" Text="Mode"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
                   <StackPanel Spacing="2" Margin="0,0,16,0">
                     <TextBlock Classes="h3" Text="Connection mode"/>
                     <TextBlock Classes="sub" Text="Proxy: apps that honor the Windows proxy. TUN: every app and game on this PC (needs administrator)."/>
                   </StackPanel>
-                  <Border Grid.Column="1" Classes="seg" Classes.right="{Binding !IsProxyMode}">
+                  <Border Grid.Column="1" Classes="seg">
                     <Panel>
-                      <Border Classes="thumb"/>
                       <Grid ColumnDefinitions="*,*">
                         <Button Grid.Column="0" Classes.on="{Binding IsProxyMode}" Command="{Binding SetProxyModeCommand}" Content="Proxy"/>
                         <Button Grid.Column="1" Classes.on="{Binding !IsProxyMode}" Command="{Binding SetTunModeCommand}" Content="TUN"/>
@@ -64,7 +95,7 @@
             <Border Classes="card">
               <StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                  <TextBlock Classes="eyebrow" Text="SAFEGUARD" VerticalAlignment="Center"/>
+                  <TextBlock Classes="eyebrow" Text="Safeguard" VerticalAlignment="Center"/>
                   <Border Classes="pill"><TextBlock Text="Leak protection"/></Border>
                 </StackPanel>
                 <TextBlock Classes="sub" Margin="0,8,0,0"
@@ -116,7 +147,7 @@
 
             <Border Classes="card">
               <StackPanel>
-                <TextBlock Classes="eyebrow" Text="SYSTEM PROXY"/>
+                <TextBlock Classes="eyebrow" Text="System proxy"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
                   <StackPanel Spacing="2" Margin="0,0,16,0"><TextBlock Classes="h3" Text="Windows proxy"/>
                     <TextBlock Classes="sub" Text="How Neoray sets the Windows proxy in Proxy mode."/></StackPanel>
@@ -149,7 +180,7 @@
                 <Border Classes="divider"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
                   <TextBlock Classes="h3" Text="Adapter name" VerticalAlignment="Center"/>
-                  <TextBox Grid.Column="1" Classes="field" Width="200" Text="{Binding TunInterfaceName}"/>
+                  <TextBox Grid.Column="1" Classes="field" Width="220" Text="{Binding TunInterfaceName}"/>
                 </Grid>
                 <Border Classes="divider"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
@@ -159,7 +190,7 @@
                 <Border Classes="divider"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
                   <TextBlock Classes="h3" Text="Tunnel address (CIDR)" VerticalAlignment="Center"/>
-                  <TextBox Grid.Column="1" Classes="field" Width="200" Text="{Binding TunAddress}"/>
+                  <TextBox Grid.Column="1" Classes="field" Width="220" Text="{Binding TunAddress}"/>
                 </Grid>
                 <Border Classes="divider"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
@@ -176,7 +207,7 @@
                 <Border Classes="divider"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
                   <StackPanel Spacing="2"><TextBlock Classes="h3" Text="Tunnel local network too"/>
-                    <TextBlock Classes="sub" Foreground="{StaticResource BadBrush}" Text="Breaks printers, NAS and remote desktop on your LAN."/></StackPanel>
+                    <TextBlock Classes="sub" Foreground="{DynamicResource BadBrush}" Text="Breaks printers, NAS and remote desktop on your LAN."/></StackPanel>
                   <ToggleSwitch Grid.Column="1" Classes="sw" IsChecked="{Binding TunDisablePrivateBypass}"/>
                 </Grid>
               </StackPanel>
@@ -187,7 +218,7 @@
           <StackPanel Spacing="16" IsVisible="{Binding IsCategoryNetwork}">
             <Border Classes="card">
               <StackPanel>
-                <TextBlock Classes="eyebrow" Text="LOCAL PORTS"/>
+                <TextBlock Classes="eyebrow" Text="Local ports"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
                   <StackPanel Spacing="2"><TextBlock Classes="h3" Text="Mixed port"/>
                     <TextBlock Classes="sub" Text="Used by the system proxy, IP check and speed test."/></StackPanel>
@@ -260,7 +291,7 @@
 
             <Border Classes="card">
               <StackPanel>
-                <TextBlock Classes="eyebrow" Text="GEO DATA"/>
+                <TextBlock Classes="eyebrow" Text="Geo data"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
                   <StackPanel Spacing="2" Margin="0,0,16,0"><TextBlock Classes="h3" Text="Geo data source"/>
                     <TextBlock Classes="sub" Text="Used the next time geoip and geosite are downloaded. Routing presets are on the Routing page."/></StackPanel>
@@ -274,7 +305,7 @@
           <StackPanel Spacing="16" IsVisible="{Binding IsCategoryEngine}">
             <Border Classes="card">
               <StackPanel>
-                <TextBlock Classes="eyebrow" Text="CORE"/>
+                <TextBlock Classes="eyebrow" Text="Core"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
                   <StackPanel Spacing="2" Margin="0,0,16,0"><TextBlock Classes="h3" Text="Preferred core"/>
                     <TextBlock Classes="sub" Text="Hysteria, TUIC, AnyTLS and WireGuard always use sing-box."/></StackPanel>
@@ -302,7 +333,7 @@
 
             <Border Classes="card">
               <StackPanel>
-                <TextBlock Classes="eyebrow" Text="COMPONENTS"/>
+                <TextBlock Classes="eyebrow" Text="Components"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
                   <StackPanel Spacing="2" Margin="0,0,16,0">
                     <TextBlock Classes="h3" Text="{Binding CoreStatusLine}"/>
@@ -316,7 +347,7 @@
 
             <Border Classes="card">
               <StackPanel>
-                <TextBlock Classes="eyebrow" Text="APP UPDATES"/>
+                <TextBlock Classes="eyebrow" Text="App updates"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
                   <TextBlock Classes="h3" Text="Channel" VerticalAlignment="Center"/>
                   <ComboBox Grid.Column="1" ItemsSource="{Binding UpdateChannelOptions}" SelectedItem="{Binding UpdateChannel}"/>
@@ -324,7 +355,7 @@
                 <Border Classes="divider"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
                   <TextBlock Classes="h3" Text="Repository (owner/name)" VerticalAlignment="Center"/>
-                  <TextBox Grid.Column="1" Classes="field" Width="240" Text="{Binding UpdateRepo}"/>
+                  <TextBox Grid.Column="1" Classes="field" Width="220" Text="{Binding UpdateRepo}"/>
                 </Grid>
                 <Border Classes="divider"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
@@ -387,7 +418,7 @@
 
             <Border Classes="card">
               <StackPanel>
-                <TextBlock Classes="eyebrow" Text="STARTUP"/>
+                <TextBlock Classes="eyebrow" Text="Startup"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
                   <TextBlock Classes="h3" Text="Start with Windows" VerticalAlignment="Center"/>
                   <ToggleSwitch Grid.Column="1" Classes="sw" IsChecked="{Binding StartWithSystem}"/>
@@ -405,14 +436,14 @@
                 <Border Classes="divider"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
                   <TextBlock Classes="h3" Text="Language" VerticalAlignment="Center"/>
-                  <TextBox Grid.Column="1" Classes="field" Width="160" Text="{Binding Language}"/>
+                  <TextBox Grid.Column="1" Classes="field" Width="220" Text="{Binding Language}"/>
                 </Grid>
               </StackPanel>
             </Border>
 
             <Border Classes="card">
               <StackPanel>
-                <TextBlock Classes="eyebrow" Text="APPEARANCE"/>
+                <TextBlock Classes="eyebrow" Text="Appearance"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
                   <TextBlock Classes="h3" Text="Theme" VerticalAlignment="Center"/>
                   <ComboBox Grid.Column="1" ItemsSource="{Binding ThemeOptions}" SelectedItem="{Binding Theme}"/>
@@ -428,20 +459,20 @@
 
             <Border Classes="card">
               <StackPanel>
-                <TextBlock Classes="eyebrow" Text="SHORTCUTS"/>
+                <TextBlock Classes="eyebrow" Text="Shortcuts"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
                   <TextBlock Classes="h3" Text="Show window" VerticalAlignment="Center"/>
-                  <TextBox Grid.Column="1" Classes="field" Width="200" Text="{Binding HotkeyShow}"/>
+                  <TextBox Grid.Column="1" Classes="field" Width="220" Text="{Binding HotkeyShow}"/>
                 </Grid>
                 <Border Classes="divider"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
                   <TextBlock Classes="h3" Text="Switch to Proxy" VerticalAlignment="Center"/>
-                  <TextBox Grid.Column="1" Classes="field" Width="200" Text="{Binding HotkeyToggleProxy}"/>
+                  <TextBox Grid.Column="1" Classes="field" Width="220" Text="{Binding HotkeyToggleProxy}"/>
                 </Grid>
                 <Border Classes="divider"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
                   <TextBlock Classes="h3" Text="Switch to TUN" VerticalAlignment="Center"/>
-                  <TextBox Grid.Column="1" Classes="field" Width="200" Text="{Binding HotkeyToggleTun}"/>
+                  <TextBox Grid.Column="1" Classes="field" Width="220" Text="{Binding HotkeyToggleTun}"/>
                 </Grid>
                 <TextBlock Classes="sub" Text="Shortcuts work while the Neoray window is focused. Ctrl+V always adds servers."/>
               </StackPanel>
@@ -449,7 +480,7 @@
 
             <Border Classes="card">
               <StackPanel Spacing="10">
-                <TextBlock Classes="eyebrow" Text="BACKUP"/>
+                <TextBlock Classes="eyebrow" Text="Backup"/>
                 <Button Classes="btn" HorizontalAlignment="Left" Command="{Binding ExportConfigCommand}">
                   <StackPanel Orientation="Horizontal" Spacing="7">
                     <Path Classes="ic sm" Data="{StaticResource IcUpload}"/><TextBlock Text="Export settings to a file" FontWeight="SemiBold"/>

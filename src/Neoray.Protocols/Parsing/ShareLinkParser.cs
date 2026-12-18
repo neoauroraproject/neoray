@@ -26,6 +26,12 @@ public static class ShareLinkParser
         "naive://",
         "naive+https://",
         "naive+quic://",
+        "openvpn://",
+        "ovpn://",
+        "l2tp://",
+        "ikev2://",
+        "sstp://",
+        "pptp://",
         "http://",
         "https://",
     ];
@@ -74,6 +80,11 @@ public static class ShareLinkParser
                 return ParseUserInfoUri(link, ProtocolType.Anytls, "anytls://");
             if (StartsWithScheme(link, "naive://") || StartsWithScheme(link, "naive+https://") || StartsWithScheme(link, "naive+quic://"))
                 return ParseNaive(link);
+            foreach (var scheme in VpnConfigParser.Schemes)
+            {
+                if (StartsWithScheme(link, scheme))
+                    return VpnConfigParser.ParseLink(link);
+            }
             if (StartsWithScheme(link, "http://") || StartsWithScheme(link, "https://"))
                 return ParseHttpProxy(link);
         }

@@ -1,0 +1,19 @@
+// Copy to services.json (next to this file) to turn on one-code sign-up for your VPN service.
+// The build copies services.json next to Neoray.exe. A white-label build ships its own list.
+//
+// Users can then add everything with one code, in any of these forms:
+//   HM-<token>            typed or pasted
+//   hmray://<token>       a link on your site or in your Telegram bot
+//   https://<panel>/s/<token>   your HMPanel subscription link
+// <token> is the client's HMPanel subscription token (or 3x-ui subId).
+[
+  {
+    "id": "hmray",
+    "name": "HMRay",
+    "codePrefix": "HM",
+    // Tried in order: put a backup address second in case the first is blocked.
+    "subscriptionBases": [ "https://YOUR-PANEL-DOMAIN" ],
+    "subscriptionPath": "/s/{token}",
+    "supportUrl": "https://t.me/YOUR_SUPPORT"
+  }
+]

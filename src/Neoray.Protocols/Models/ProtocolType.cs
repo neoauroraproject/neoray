@@ -18,4 +18,11 @@ public enum ProtocolType
     Anytls,
     Naive,
     Custom,
+
+    // Classic VPNs (stored as numbers: only ever append).
+    OpenVPN,
+    L2TP,
+    IKEv2,
+    SSTP,
+    PPTP,
 }

@@ -5,7 +5,7 @@
   <Viewbox Stretch="Uniform">
     <Panel Width="256" Height="256">
       <!-- Flat tile: no shadow (a Viewbox clips anything outside the 256 box). -->
-      <Border CornerRadius="64" Background="{StaticResource BeamBrush}"/>
+      <Border CornerRadius="64" Background="{DynamicResource BeamBrush}"/>
       <Canvas Width="256" Height="256">
         <Path Data="{StaticResource LogoGlyphN}" Stroke="White" StrokeThickness="30"
               StrokeLineCap="Round" StrokeJoin="Round"/>

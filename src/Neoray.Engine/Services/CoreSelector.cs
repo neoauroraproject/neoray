@@ -17,7 +17,9 @@ public sealed class CoreSelector
             or ProtocolType.TUIC
             or ProtocolType.Anytls
             or ProtocolType.Naive
-            or ProtocolType.WireGuard;
+            or ProtocolType.WireGuard
+            // OpenVPN and Windows VPNs run on their own; sing-box rides on top of them.
+            || Neoray.Protocols.Parsing.VpnConfigParser.IsCarrier(type);
 
     /// <summary>
     /// Profiles that go to Xray: REALITY (sing-box's handshake is rejected by newer servers), VLESS

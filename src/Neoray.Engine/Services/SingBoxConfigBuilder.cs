@@ -23,7 +23,8 @@ public sealed class SingBoxConfigBuilder
         AppSettings settings,
         IEnumerable<RouteRule>? routeRules = null,
         bool includeTun = false,
-        ChainHop? chain = null)
+        ChainHop? chain = null,
+        CarrierHop? carrier = null)
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(settings);
@@ -36,13 +37,13 @@ public sealed class SingBoxConfigBuilder
                 ["timestamp"] = true,
             },
             ["dns"] = BuildDns(settings, includeTun),
-            ["inbounds"] = BuildInbounds(settings, includeTun),
-            ["outbounds"] = BuildOutbounds(profile, settings, chain),
-            ["route"] = BuildRoute(settings, routeRules, includeTun, RuleSetDir, chain),
+            ["inbounds"] = BuildInbounds(settings, includeTun, carrier),
+            ["outbounds"] = BuildOutbounds(profile, settings, chain, carrier),
+            ["route"] = BuildRoute(settings, routeRules, includeTun, RuleSetDir, chain, carrier),
         };
 
         // WireGuard is an endpoint in sing-box 1.13, not an outbound.
-        if (chain is null && profile.Type == ProtocolType.WireGuard
+        if (chain is null && carrier is null && profile.Type == ProtocolType.WireGuard
             && root["outbounds"] is JsonArray outs && outs.Count > 0 && outs[0] is JsonObject wg)
         {
             outs.RemoveAt(0);
@@ -180,7 +181,7 @@ public sealed class SingBoxConfigBuilder
         return new JsonObject { ["type"] = "udp", ["tag"] = tag, ["server"] = a };
     }
 
-    private static JsonArray BuildInbounds(AppSettings settings, bool includeTun)
+    private static JsonArray BuildInbounds(AppSettings settings, bool includeTun, CarrierHop? carrier = null)
     {
         var listen = settings.AllowLan ? "0.0.0.0" : "127.0.0.1";
         var mixed = new JsonObject
@@ -251,6 +252,15 @@ public sealed class SingBoxConfigBuilder
                 };
             }
 
+            // OpenVPN / Windows VPN packets to their own server must never enter the tunnel.
+            if (carrier is { ServerIps.Count: > 0 })
+            {
+                var exclude = tun["route_exclude_address"] as JsonArray ?? new JsonArray();
+                foreach (var ip in carrier.ServerIps)
+                    exclude.Add(ip.Contains(':') ? ip + "/128" : ip + "/32");
+                tun["route_exclude_address"] = exclude;
+            }
+
             inbounds.Add(tun);
         }
 
@@ -272,8 +282,30 @@ public sealed class SingBoxConfigBuilder
         };
     }
 
-    private static JsonArray BuildOutbounds(ProxyProfile profile, AppSettings settings, ChainHop? chain = null)
+    private static JsonArray BuildOutbounds(ProxyProfile profile, AppSettings settings, ChainHop? chain = null,
+        CarrierHop? carrier = null)
     {
+        if (carrier is not null)
+        {
+            // The server is an OpenVPN / Windows VPN tunnel that is already up: "proxy" is that adapter.
+            var via = new JsonObject
+            {
+                ["type"] = "direct",
+                ["tag"] = ProxyTag,
+                ["bind_interface"] = carrier.InterfaceName,
+            };
+            // Names are looked up through the tunnel too (the remote DNS rides "proxy"), IPv4 only:
+            // these tunnels rarely carry IPv6.
+            if (string.IsNullOrWhiteSpace(settings.CustomDnsJson))
+                via["domain_resolver"] = new JsonObject { ["server"] = "remote", ["strategy"] = "ipv4_only" };
+            return
+            [
+                via,
+                new JsonObject { ["type"] = "direct", ["tag"] = DirectTag },
+                new JsonObject { ["type"] = "block", ["tag"] = BlockTag },
+            ];
+        }
+
         // Chained: the real server is spoken to by a local Xray; sing-box only hands it the traffic.
         var proxy = chain is null
             ? BuildProxyOutbound(profile)
@@ -692,7 +724,7 @@ public sealed class SingBoxConfigBuilder
     }
 
     private static JsonObject BuildRoute(AppSettings settings, IEnumerable<RouteRule>? routeRules, bool includeTun = false,
-        string? ruleSetDir = null, ChainHop? chain = null)
+        string? ruleSetDir = null, ChainHop? chain = null, CarrierHop? carrier = null)
     {
         var mode = settings.RoutingMode;
         var rules = new JsonArray();
@@ -713,6 +745,22 @@ public sealed class SingBoxConfigBuilder
                 rules.Add(new JsonObject
                 {
                     ["ip_cidr"] = new JsonArray(chain.ServerIps
+                        .Select(ip => (JsonNode)JsonValue.Create(ip.Contains(':') ? ip + "/128" : ip + "/32")!).ToArray()),
+                    ["outbound"] = DirectTag,
+                });
+            }
+        }
+
+        if (carrier is not null)
+        {
+            // The tunnel's own traffic to its server leaves through the real network.
+            if (!string.IsNullOrEmpty(carrier.ProcessName))
+                rules.Add(new JsonObject { ["process_name"] = new JsonArray(carrier.ProcessName), ["outbound"] = DirectTag });
+            if (carrier.ServerIps.Count > 0)
+            {
+                rules.Add(new JsonObject
+                {
+                    ["ip_cidr"] = new JsonArray(carrier.ServerIps
                         .Select(ip => (JsonNode)JsonValue.Create(ip.Contains(':') ? ip + "/128" : ip + "/32")!).ToArray()),
                     ["outbound"] = DirectTag,
                 });
@@ -861,3 +909,6 @@ public sealed class SingBoxConfigBuilder
 /// the protocol sing-box lacks (VLESS post-quantum encryption, XHTTP).
 /// </summary>
 public sealed record ChainHop(int SocksPort, string ProcessName, IReadOnlyList<string> ServerIps);
+
+/// <summary>An OpenVPN / Windows VPN tunnel that is up: sing-box sends "proxy" traffic out through its adapter.</summary>
+public sealed record CarrierHop(string InterfaceName, string? ProcessName, IReadOnlyList<string> ServerIps);

@@ -48,14 +48,51 @@ public partial class MainViewModel
     public bool CanRetryUpdate => HasUpdateError && !IsUpdateDownloading && !IsUpdateReady;
 
     partial void OnUpdateReadyVersionChanged(string value) => OnPropertyChanged(nameof(UpdateReadyText));
-    partial void OnUpdateAvailableVersionChanged(string value) => OnPropertyChanged(nameof(UpdateSheetTitle));
+    partial void OnUpdateAvailableVersionChanged(string value)
+    {
+        OnPropertyChanged(nameof(UpdateSheetTitle));
+        NotifyUpdateIcon();
+    }
     partial void OnUpdateErrorChanged(string value)
     {
         OnPropertyChanged(nameof(HasUpdateError));
         OnPropertyChanged(nameof(CanRetryUpdate));
+        NotifyUpdateIcon();
     }
-    partial void OnIsUpdateDownloadingChanged(bool value) => OnPropertyChanged(nameof(CanRetryUpdate));
-    partial void OnIsUpdateReadyChanged(bool value) => OnPropertyChanged(nameof(CanRetryUpdate));
+    partial void OnIsUpdateDownloadingChanged(bool value)
+    {
+        OnPropertyChanged(nameof(CanRetryUpdate));
+        NotifyUpdateIcon();
+    }
+    partial void OnIsUpdateReadyChanged(bool value)
+    {
+        OnPropertyChanged(nameof(CanRetryUpdate));
+        NotifyUpdateIcon();
+    }
+    partial void OnUpdateProgressChanged(double value)
+    {
+        OnPropertyChanged(nameof(UpdateSweep));
+        OnPropertyChanged(nameof(UpdateIconTip));
+    }
+
+    // ── Header icon: shows up as soon as a new version exists, follows the download ──
+    public bool HasUpdateIcon => IsUpdateReady || IsUpdateDownloading || !string.IsNullOrEmpty(UpdateAvailableVersion);
+
+    /// <summary>Ring around the icon while downloading (0..360°).</summary>
+    public double UpdateSweep => Math.Clamp(UpdateProgress, 0, 100) * 3.6;
+
+    public string UpdateIconTip =>
+        IsUpdateReady ? $"Neoray {UpdateReadyVersion} is ready: click to install"
+        : HasUpdateError ? $"Neoray {UpdateAvailableVersion}: the download stopped. Click to retry"
+        : IsUpdateDownloading ? $"Downloading Neoray {UpdateAvailableVersion}… {UpdateProgress:0}%"
+        : $"Neoray {UpdateAvailableVersion} is available";
+
+    private void NotifyUpdateIcon()
+    {
+        OnPropertyChanged(nameof(HasUpdateIcon));
+        OnPropertyChanged(nameof(UpdateIconTip));
+        OnPropertyChanged(nameof(UpdateSweep));
+    }
 
     private void StartUpdateWatch()
     {

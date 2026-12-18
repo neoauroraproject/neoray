@@ -108,6 +108,12 @@ public sealed partial class DatabaseService : IAsyncDisposable, IDisposable
                     FOREIGN KEY(group_id) REFERENCES groups(id) ON DELETE CASCADE
                 );
 
+                CREATE TABLE IF NOT EXISTS service_groups (
+                    group_id TEXT PRIMARY KEY NOT NULL,
+                    provider TEXT NOT NULL,
+                    FOREIGN KEY(group_id) REFERENCES groups(id) ON DELETE CASCADE
+                );
+
                 CREATE TABLE IF NOT EXISTS settings (
                     key TEXT PRIMARY KEY NOT NULL,
                     value_json TEXT NOT NULL
@@ -131,7 +137,79 @@ public sealed partial class DatabaseService : IAsyncDisposable, IDisposable
                 }, cancellationToken).ConfigureAwait(false);
             }
 
+            await SealPlainProfilesCoreAsync(cancellationToken).ConfigureAwait(false);
             _initialized = true;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    /// <summary>One-time move of rows saved by older versions to encrypted storage.</summary>
+    private async Task SealPlainProfilesCoreAsync(CancellationToken cancellationToken)
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var plain = new List<(string Id, string Address, string Json, string? Raw)>();
+        await using (var read = Conn().CreateCommand())
+        {
+            read.CommandText = $"SELECT id, address, profile_json, raw_share_link FROM profiles WHERE profile_json NOT LIKE '{SealedPrefix}%'";
+            await using var reader = await read.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                plain.Add((reader.GetString(0), reader.GetString(1), reader.GetString(2), reader.IsDBNull(3) ? null : reader.GetString(3)));
+        }
+        if (plain.Count == 0) return;
+
+        await using var tx = (SqliteTransaction)await Conn().BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        foreach (var row in plain)
+        {
+            await using var cmd = Conn().CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = "UPDATE profiles SET address = $a, profile_json = $j, raw_share_link = $r WHERE id = $id";
+            cmd.Parameters.AddWithValue("$a", Seal(row.Address));
+            cmd.Parameters.AddWithValue("$j", Seal(row.Json));
+            cmd.Parameters.AddWithValue("$r", row.Raw is null ? DBNull.Value : Seal(row.Raw));
+            cmd.Parameters.AddWithValue("$id", row.Id);
+            await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        }
+        await tx.CommitAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Subscriptions that came from a service code: their servers stay hidden and unshareable.</summary>
+    public async Task<IReadOnlyDictionary<string, string>> GetServiceGroupsAsync(CancellationToken cancellationToken = default)
+    {
+        await EnsureInitializedAsync(cancellationToken).ConfigureAwait(false);
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var map = new Dictionary<string, string>();
+            await using var cmd = Conn().CreateCommand();
+            cmd.CommandText = "SELECT group_id, provider FROM service_groups";
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                map[reader.GetString(0)] = reader.GetString(1);
+            return map;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    public async Task MarkServiceGroupAsync(string groupId, string provider, CancellationToken cancellationToken = default)
+    {
+        await EnsureInitializedAsync(cancellationToken).ConfigureAwait(false);
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await using var cmd = Conn().CreateCommand();
+            cmd.CommandText = """
+                INSERT INTO service_groups (group_id, provider) VALUES ($g, $p)
+                ON CONFLICT(group_id) DO UPDATE SET provider = excluded.provider;
+                """;
+            cmd.Parameters.AddWithValue("$g", groupId);
+            cmd.Parameters.AddWithValue("$p", provider);
+            await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -618,10 +696,10 @@ public sealed partial class DatabaseService : IAsyncDisposable, IDisposable
         cmd.Parameters.AddWithValue("$gid", profile.GroupId);
         cmd.Parameters.AddWithValue("$name", profile.Name);
         cmd.Parameters.AddWithValue("$proto", (int)profile.Protocol);
-        cmd.Parameters.AddWithValue("$addr", profile.Address);
+        cmd.Parameters.AddWithValue("$addr", Seal(profile.Address));
         cmd.Parameters.AddWithValue("$port", profile.Port);
-        cmd.Parameters.AddWithValue("$json", profile.ProfileJson);
-        cmd.Parameters.AddWithValue("$raw", (object?)profile.RawShareLink ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$json", Seal(profile.ProfileJson));
+        cmd.Parameters.AddWithValue("$raw", profile.RawShareLink is null ? DBNull.Value : Seal(profile.RawShareLink));
         cmd.Parameters.AddWithValue("$lat", (object?)profile.LatencyMs ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$up", profile.TrafficUp);
         cmd.Parameters.AddWithValue("$down", profile.TrafficDown);
@@ -629,6 +707,25 @@ public sealed partial class DatabaseService : IAsyncDisposable, IDisposable
         cmd.Parameters.AddWithValue("$upd", profile.UpdatedUtc.ToString("O"));
         await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
     }
+
+    // Server addresses, configs and links are kept encrypted for this Windows user (DPAPI), so the
+    // database file alone reveals no server. Rows written by older versions are still read as-is.
+    private const string SealedPrefix = "enc1:";
+
+    private static string Seal(string value) =>
+        OperatingSystem.IsWindows() && value.Length > 0 && !value.StartsWith(SealedPrefix, StringComparison.Ordinal)
+            ? SealedPrefix + Locking.LocalSecret.ProtectString(value, "profile")
+            : value;
+
+    private static string Unseal(string value)
+    {
+        if (!value.StartsWith(SealedPrefix, StringComparison.Ordinal)) return value;
+        return OperatingSystem.IsWindows()
+            ? Locking.LocalSecret.UnprotectString(value[SealedPrefix.Length..], "profile") ?? ""
+            : "";
+    }
+
+    internal static bool IsSealed(string value) => value.StartsWith(SealedPrefix, StringComparison.Ordinal);
 
     private static GroupEntity ReadGroup(SqliteDataReader reader) => new()
     {
@@ -648,10 +745,10 @@ public sealed partial class DatabaseService : IAsyncDisposable, IDisposable
         GroupId = reader.GetString(1),
         Name = reader.GetString(2),
         Protocol = (ProtocolType)reader.GetInt32(3),
-        Address = reader.GetString(4),
+        Address = Unseal(reader.GetString(4)),
         Port = reader.GetInt32(5),
-        ProfileJson = reader.GetString(6),
-        RawShareLink = reader.IsDBNull(7) ? null : reader.GetString(7),
+        ProfileJson = Unseal(reader.GetString(6)),
+        RawShareLink = reader.IsDBNull(7) ? null : Unseal(reader.GetString(7)),
         LatencyMs = reader.IsDBNull(8) ? null : reader.GetInt32(8),
         TrafficUp = reader.GetInt64(9),
         TrafficDown = reader.GetInt64(10),

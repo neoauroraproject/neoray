@@ -28,6 +28,8 @@ public static class ShareLinkWriter
             ProtocolType.Anytls => WriteUri(p, "anytls", Esc(p.Password), TlsParams),
             ProtocolType.Hysteria2 => WriteUri(p, "hy2", Esc(p.Password), TlsParams),
             ProtocolType.TUIC => WriteUri(p, "tuic", $"{Esc(p.Uuid)}:{Esc(p.Password)}", TlsParams),
+            ProtocolType.OpenVPN => VpnConfigParser.WriteOpenVpnLink(p),
+            ProtocolType.L2TP or ProtocolType.IKEv2 or ProtocolType.SSTP or ProtocolType.PPTP => VpnConfigParser.WriteWindowsVpnLink(p),
             _ => PatchEndpoint(p),
         };
     }

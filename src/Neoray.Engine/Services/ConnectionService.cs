@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Sockets;
+using Neoray.Engine.Carriers;
 using Neoray.Engine.Models;
 using Neoray.Engine.Safeguard;
 using Neoray.Protocols.Models;
@@ -25,6 +26,8 @@ public sealed class ConnectionService : IAsyncDisposable
     private readonly SafeguardService _safeguard;
     private readonly TrafficMonitor _traffic;
     private readonly SemaphoreSlim _gate = new(1, 1);
+    // OpenVPN or a Windows VPN under sing-box, while such a server is connected.
+    private ICarrier? _carrier;
 
     private ConnectionState _state = ConnectionState.Disconnected;
     private string? _lastError;
@@ -113,6 +116,7 @@ public sealed class ConnectionService : IAsyncDisposable
 
             var entity = await _db.GetProfileAsync(profileId, cancellationToken).ConfigureAwait(false)
                          ?? throw new InvalidOperationException($"Profile '{profileId}' not found.");
+            await Locking.LockPolicy.EnsureUsableAsync(_db, _paths, entity.GroupId, cancellationToken).ConfigureAwait(false);
 
             // Windows may have reserved the local ports since they were chosen (Hyper-V / WSL /
             // Docker ranges move after a reboot); a core that cannot bind exits at once.
@@ -126,6 +130,7 @@ public sealed class ConnectionService : IAsyncDisposable
             var profile = ProfileMapper.ToProxyProfile(entity);
             var rules = await _db.ListRouteRulesAsync(cancellationToken).ConfigureAwait(false);
             var core = _selector.Select(profile, settings);
+            var isCarrier = Neoray.Protocols.Parsing.VpnConfigParser.IsCarrier(profile.Type);
             var useTun = settings.ConnectionMode == ConnectionMode.Tun;
 
             // TUN always runs on sing-box; an Xray-only server is reached through a local Xray hop.
@@ -161,6 +166,32 @@ public sealed class ConnectionService : IAsyncDisposable
                 hop = new ChainHop(FreeLoopbackPort(), Path.GetFileName(xrayExe!), ips);
             }
 
+            // OpenVPN / Windows VPN: bring that tunnel up first (without taking the PC's routes),
+            // then sing-box sends the traffic through it.
+            CarrierHop? carrierHop = null;
+            string? carrierExe = null;
+            IReadOnlyList<string> carrierIps = [];
+            if (_carrier is not null || isCarrier)
+            {
+                // Its sing-box and its old tunnel go first: the new tunnel must dial the real network.
+                await _core.StopAsync(cancellationToken).ConfigureAwait(false);
+                await _chain.StopAsync(cancellationToken).ConfigureAwait(false);
+                await StopCarrierAsync().ConfigureAwait(false);
+                if (_tun.IsEnabled)
+                    await _tun.CleanupStaleAsync(settings.TunInterfaceName, cancellationToken).ConfigureAwait(false);
+            }
+            if (isCarrier)
+            {
+                carrierIps = await ResolveServerAsync(profile.Address, cancellationToken).ConfigureAwait(false);
+                var carrier = CarrierFactory.Create(profile, _paths);
+                carrier.Output += (_, line) => _core.RaiseOutput(line);
+                carrier.Dropped += OnCarrierDropped;
+                _carrier = carrier;
+                var link = await carrier.ConnectAsync(profile, carrierIps, cancellationToken).ConfigureAwait(false);
+                carrierExe = link.ExecutablePath;
+                carrierHop = new CarrierHop(link.InterfaceName, carrierExe is null ? null : Path.GetFileName(carrierExe), carrierIps);
+            }
+
             string json;
             if (mainCore == CoreKind.SingBox)
             {
@@ -188,7 +219,7 @@ public sealed class ConnectionService : IAsyncDisposable
                 else
                     _tun.Disable();
 
-                json = _singBox.Build(profile, settings, rules, includeTun: useTun, chain: hop);
+                json = _singBox.Build(profile, settings, rules, includeTun: useTun, chain: hop, carrier: carrierHop);
             }
             else
             {
@@ -231,7 +262,7 @@ public sealed class ConnectionService : IAsyncDisposable
 
                 // Before anything is reported as connected: from here on, traffic either goes
                 // through the tunnel or nowhere.
-                _safeguard.EngageKillSwitch(settings, xrayExe is null ? [exe] : [exe, xrayExe]);
+                _safeguard.EngageKillSwitch(settings, new[] { exe, xrayExe, carrierExe }.OfType<string>().ToList(), carrierIps);
             }
             else if (_proxy.IsSupported &&
                      !settings.SystemProxyMode.Equals("Off", StringComparison.OrdinalIgnoreCase))
@@ -317,9 +348,40 @@ public sealed class ConnectionService : IAsyncDisposable
         EgressLatencyMs = null;
         await _core.StopAsync().ConfigureAwait(false);
         await _chain.StopAsync().ConfigureAwait(false);
+        await StopCarrierAsync().ConfigureAwait(false);
 
         if (wasTun)
             await _tun.CleanupStaleAsync(tunName).ConfigureAwait(false);
+    }
+
+    private async Task StopCarrierAsync()
+    {
+        var carrier = _carrier;
+        _carrier = null;
+        if (carrier is null)
+            return;
+        carrier.Dropped -= OnCarrierDropped;
+        try { await carrier.DisposeAsync().ConfigureAwait(false); }
+        catch { /* best effort */ }
+    }
+
+    /// <summary>OpenVPN or the Windows VPN went down: same as the core crashing.</summary>
+    private void OnCarrierDropped(object? sender, string message)
+    {
+        if (State is ConnectionState.Disconnected or ConnectionState.Connecting)
+            return;
+        _ = Task.Run(async () =>
+        {
+            await _core.StopAsync().ConfigureAwait(false);
+            _proxy.TryRevert();
+            _tun.Disable();
+            _safeguard.OnCoreCrashed();
+            _traffic.Stop();
+            ConnectedSince = null;
+            _lastError = message;
+            _activeCore = null;
+            State = ConnectionState.Error;
+        });
     }
 
     private static async Task<IReadOnlyList<string>> ResolveServerAsync(string host, CancellationToken ct)

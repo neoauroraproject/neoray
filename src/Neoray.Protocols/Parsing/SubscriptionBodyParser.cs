@@ -49,6 +49,11 @@ public static class SubscriptionBodyParser
             return [];
 
         var text = content.Trim().Trim('\uFEFF');
+
+        // A whole WireGuard .conf or OpenVPN .ovpn file is one server, not a list of links.
+        if (VpnConfigParser.ParseConfigFile(text) is { } file)
+            return [file];
+
         var prefersJson = IsJsonContentType(contentType) || LooksLikeJson(text);
 
         if (prefersJson)

@@ -105,6 +105,7 @@ public sealed class SafeguardService : IAsyncDisposable
     /// PROXY connection, drops a kill switch left from an earlier TUN session.
     /// </summary>
     private IReadOnlyList<string>? _tunCoreExes;
+    private IReadOnlyList<string> _allowedServers = [];
 
     public void PrepareForConnect(bool tun)
     {
@@ -118,13 +119,16 @@ public sealed class SafeguardService : IAsyncDisposable
         EngageKillSwitch(settings, [coreExePath]);
 
     /// <summary>TUN only, every core that dials the server (sing-box, plus Xray when chained).</summary>
-    public bool EngageKillSwitch(AppSettings settings, IReadOnlyList<string> coreExePaths)
+    public bool EngageKillSwitch(AppSettings settings, IReadOnlyList<string> coreExePaths,
+        IReadOnlyList<string>? allowedServers = null)
     {
         _tunCoreExes = coreExePaths;
+        _allowedServers = allowedServers ?? [];
         if (!settings.SafeguardEnabled || !settings.SafeguardKillSwitch || !OperatingSystem.IsWindows())
             return false;
 
-        var ok = _killSwitch!.Engage(coreExePaths, settings.TunInterfaceName, settings.AllowLan || !settings.TunDisablePrivateBypass);
+        var ok = _killSwitch!.Engage(coreExePaths, settings.TunInterfaceName, settings.AllowLan || !settings.TunDisablePrivateBypass,
+            _allowedServers);
         if (!ok)
             Alert?.Invoke(this, $"Kill switch could not be enabled: {_killSwitch.LastError}");
         return ok;
@@ -146,7 +150,7 @@ public sealed class SafeguardService : IAsyncDisposable
         var exes = _tunCoreExes is { } known && known.Contains(coreExePath, StringComparer.OrdinalIgnoreCase)
             ? known
             : [coreExePath];
-        return tunConnected && EngageKillSwitch(settings, exes);
+        return tunConnected && EngageKillSwitch(settings, exes, _allowedServers);
     }
 
     /// <summary>

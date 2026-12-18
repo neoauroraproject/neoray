@@ -137,6 +137,7 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(KillSwitchStateText));
         OnPropertyChanged(nameof(KillSwitchHint));
         OnPropertyChanged(nameof(KillSwitchIsOn));
+        OnPropertyChanged(nameof(KillSwitchTileText));
     }
 
     private void NotifyStage()
@@ -158,6 +159,7 @@ public partial class MainViewModel
         NotifyKillSwitch();
         NotifySpeedAvailability();
         OnPropertyChanged(nameof(ShowRoute));
+        NotifyRedesign();
     }
 
     private void InitShell()

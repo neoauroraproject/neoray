@@ -6,6 +6,13 @@
              x:Class="Neoray.App.Views.Pages.RoutesPage"
              x:DataType="vm:MainViewModel">
 
+  <!-- Descriptions wrap here: they explain, so they should never be cut off -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock.sub">
+      <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+  </UserControl.Styles>
+
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
     <StackPanel Spacing="18" MaxWidth="900" HorizontalAlignment="Left" Margin="0,0,10,10">
       <StackPanel Spacing="2">
@@ -97,10 +104,10 @@
               <DataTemplate x:DataType="m:RouteRule">
                 <Border Classes="chip" Margin="0,0,8,8" Padding="12,7">
                   <StackPanel Orientation="Horizontal" Spacing="8">
-                    <TextBlock Text="{Binding Pattern}" FontWeight="SemiBold" FontSize="12.5"/>
+                    <TextBlock Text="{Binding Pattern}" FontWeight="SemiBold" FontSize="13"/>
                     <Path Classes="ic sm muted" Data="{StaticResource IcArrowRight}" Width="12" Height="12"/>
-                    <TextBlock Text="{Binding Action}" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}"/>
-                    <TextBlock Text="{Binding MatchType}" FontSize="11" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding Action}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"/>
+                    <TextBlock Text="{Binding MatchType}" FontSize="12" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
                   </StackPanel>
                 </Border>
               </DataTemplate>

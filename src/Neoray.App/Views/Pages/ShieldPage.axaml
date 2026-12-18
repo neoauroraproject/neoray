@@ -15,15 +15,17 @@
             <Ellipse Classes="ring-track" StrokeThickness="10"/>
             <Arc Classes="ring" StrokeThickness="10" SweepAngle="{Binding ScoreSweep}"/>
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="0">
-              <TextBlock Classes="num" Text="{Binding ScoreText}" FontSize="48" FontWeight="Bold"
-                         HorizontalAlignment="Center" LetterSpacing="-1"/>
-              <TextBlock Classes="eyebrow" Text="OF 100" HorizontalAlignment="Center"/>
+              <TextBlock Classes="num" Text="{Binding ScoreText}" FontSize="56" FontWeight="SemiBold"
+                         HorizontalAlignment="Center" LetterSpacing="-1" IsVisible="{Binding HasScore}"/>
+              <TextBlock Text="—" FontSize="56" FontWeight="SemiBold" HorizontalAlignment="Center" IsVisible="{Binding !HasScore}"/>
+              <TextBlock Classes="eyebrow" Text="out of 100" HorizontalAlignment="Center" IsVisible="{Binding HasScore}"/>
             </StackPanel>
           </Panel>
           <StackPanel Spacing="4">
             <TextBlock Classes="h2" Text="{Binding ProtectionCaption}" HorizontalAlignment="Center" TextAlignment="Center"
-                       TextWrapping="Wrap"/>
-            <TextBlock Classes="sub" Text="{Binding SafeguardStatusLine}" HorizontalAlignment="Center" TextAlignment="Center"
+                       TextWrapping="Wrap" IsVisible="{Binding HasScore}"/>
+            <TextBlock Classes="h2" Text="Not scored yet" HorizontalAlignment="Center" IsVisible="{Binding !HasScore}"/>
+            <TextBlock Classes="sub" Text="{Binding SafeguardStatusLine}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
                        IsVisible="{Binding SafeguardStatusLine, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
           </StackPanel>
           <Button Classes="btn primary" HorizontalAlignment="Stretch" Command="{Binding RecheckSafeguardCommand}"
@@ -33,7 +35,7 @@
               <TextBlock Text="Run leak test again" FontWeight="SemiBold"/>
             </StackPanel>
           </Button>
-          <TextBlock Classes="sub" HorizontalAlignment="Center" TextAlignment="Center" IsVisible="{Binding !IsConnected}"
+          <TextBlock Classes="sub" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" IsVisible="{Binding !IsConnected}"
                      Text="Connect first: tests run through the tunnel automatically."/>
         </StackPanel>
       </Border>
@@ -55,7 +57,17 @@
       <Border Classes="card" Padding="22">
         <Grid ColumnDefinitions="*,Auto,*">
           <StackPanel Spacing="10">
-            <TextBlock Classes="eyebrow" Text="YOUR REAL CONNECTION"/>
+            <Grid ColumnDefinitions="Auto,*">
+              <TextBlock Classes="eyebrow" Text="Your real connection" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+              <!-- Icon only, so it fits narrow windows; the tooltip says what it does -->
+              <Button Grid.Column="1" Classes="icon" Width="28" Height="28" HorizontalAlignment="Left" Margin="4,-6,0,-6"
+                      Command="{Binding ToggleRevealIpCommand}" ToolTip.Tip="{Binding RevealIpLabel}">
+                <Panel>
+                  <Path Classes="ic sm" Data="{StaticResource IcEye}" IsVisible="{Binding !RevealIp}"/>
+                  <Path Classes="ic sm" Data="{StaticResource IcEyeOff}" IsVisible="{Binding RevealIp}"/>
+                </Panel>
+              </Button>
+            </Grid>
             <StackPanel Orientation="Horizontal" Spacing="12">
               <Border Classes="flag xl">
                 <Panel>
@@ -66,19 +78,19 @@
               </Border>
               <StackPanel VerticalAlignment="Center" Spacing="1">
                 <TextBlock Classes="h2" Text="{Binding HomeCountry}"/>
-                <TextBlock Classes="num soft" Text="{Binding HomeIp}" FontSize="13"/>
-                <TextBlock Classes="sub" Text="{Binding HomeIsp}"/>
+                <TextBlock Classes="num soft" Text="{Binding HomeIpText}" FontSize="13"/>
+                <TextBlock Classes="sub" Text="{Binding HomeIsp}" TextTrimming="CharacterEllipsis"/>
               </StackPanel>
             </StackPanel>
           </StackPanel>
 
-          <Border Grid.Column="1" Width="44" Height="44" CornerRadius="22" Margin="16,0" VerticalAlignment="Center"
-                  Background="{StaticResource BeamBrush}">
-            <Path Classes="ic white" Data="{StaticResource IcArrowRight}" HorizontalAlignment="Center"/>
+          <Border Grid.Column="1" Width="44" Height="44" CornerRadius="999" Margin="16,0" VerticalAlignment="Center"
+                  Background="{DynamicResource ActiveBrush}">
+            <Path Classes="ic on-active" Data="{StaticResource IcArrowRight}" HorizontalAlignment="Center"/>
           </Border>
 
           <StackPanel Grid.Column="2" Spacing="10">
-            <TextBlock Classes="eyebrow" Text="WHAT WEBSITES SEE"/>
+            <TextBlock Classes="eyebrow" Text="What websites see"/>
             <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding IsConnected}">
               <Border Classes="flag xl">
                 <Panel>
@@ -88,16 +100,16 @@
                 </Panel>
               </Border>
               <StackPanel VerticalAlignment="Center" Spacing="1">
-                <TextBlock Classes="h2" Text="{Binding ExitCountry}" Foreground="{StaticResource GoodBrush}"/>
-                <TextBlock Classes="num soft" Text="{Binding ExitIp}" FontSize="13"/>
+                <TextBlock Classes="h2" Text="{Binding ExitCountry}" Foreground="{DynamicResource GoodBrush}"/>
+                <TextBlock Classes="num soft" Text="{Binding ExitIpText}" FontSize="13"/>
                 <TextBlock Classes="sub">
                   <Run Text="{Binding ExitIsp}"/><Run Text="  ·  "/><Run Text="{Binding ExitTimeZone}"/>
                 </TextBlock>
               </StackPanel>
             </StackPanel>
             <StackPanel Spacing="4" IsVisible="{Binding !IsConnected}">
-              <Border Classes="pill warn" HorizontalAlignment="Left"><TextBlock Text="Same as your real connection"/></Border>
-              <TextBlock Classes="sub" Text="Connect to hide your IP, location and time zone."/>
+              <Border Classes="pill warn" HorizontalAlignment="Left"><TextBlock Text="Same as your real connection" TextWrapping="Wrap"/></Border>
+              <TextBlock Classes="sub" TextWrapping="Wrap" Text="Connect to hide your IP, location and time zone."/>
             </StackPanel>
           </StackPanel>
         </Grid>
@@ -112,9 +124,8 @@
                          Text="IP, DNS, IPv6 and WebRTC are tested through the tunnel after every connect."/>
               <TextBlock Classes="sub" TextWrapping="Wrap" IsVisible="{Binding ShowAiTab}" Text="{Binding AiSummary}"/>
             </StackPanel>
-            <Border Grid.Column="1" Classes="seg" Classes.right="{Binding ShowAiTab}" VerticalAlignment="Top">
+            <Border Grid.Column="1" Classes="seg" VerticalAlignment="Top">
               <Panel>
-                <Border Classes="thumb"/>
                 <Grid ColumnDefinitions="*,*">
                   <Button Grid.Column="0" Classes.on="{Binding !ShowAiTab}" Command="{Binding SetShieldTabCommand}" CommandParameter="leaks">
                     <StackPanel Orientation="Horizontal" Spacing="7">
@@ -148,7 +159,7 @@
                         </StackPanel>
                         <Border Grid.Column="2" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
                                 BorderBrush="{Binding StatusBrush}" BorderThickness="1">
-                          <TextBlock Text="{Binding StatusText}" FontSize="11" FontWeight="Bold" Foreground="{Binding StatusBrush}"/>
+                          <TextBlock Text="{Binding StatusText}" FontSize="12" FontWeight="SemiBold" Foreground="{Binding StatusBrush}"/>
                         </Border>
                       </Grid>
                     </Border>

@@ -6,23 +6,33 @@
 
   <Grid RowDefinitions="Auto,16,*">
     <Border Grid.Row="0" Classes="card" Padding="20">
-      <Grid ColumnDefinitions="Auto,*,Auto">
-        <Border Width="44" Height="44" CornerRadius="14" Background="{StaticResource AccentSoftBrush}">
+      <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
+        <Border Width="44" Height="44" CornerRadius="999" Background="{DynamicResource AccentSoftBrush}">
           <Path Classes="ic accent" Data="{StaticResource IcDownload}" HorizontalAlignment="Center"/>
         </Border>
         <StackPanel Grid.Column="1" Margin="14,0" VerticalAlignment="Center" Spacing="2">
           <TextBlock Classes="h3" Text="Engine components"/>
           <TextBlock Classes="sub" Text="{Binding CoreStatusLine}"/>
-          <TextBlock Classes="sub" Text="{Binding AssetStatus}" Foreground="{StaticResource AccentBrush}"
+          <TextBlock Classes="sub" Text="{Binding AssetStatus}" Foreground="{DynamicResource AccentBrush}"
                      IsVisible="{Binding AssetStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
         </StackPanel>
         <Button Grid.Column="2" Classes="btn soft" Command="{Binding DownloadAssetsCommand}" IsEnabled="{Binding !IsAssetsBusy}"
                 VerticalAlignment="Center">
           <StackPanel Orientation="Horizontal" Spacing="7">
             <Path Classes="ic sm" Data="{StaticResource IcDownload}"/>
-            <TextBlock Text="Download / update" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}"/>
+            <TextBlock Text="Download / update" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"/>
           </StackPanel>
         </Button>
+
+        <!-- Classic VPNs: OpenVPN needs its own client; the Windows ones are built in -->
+        <Border Grid.Row="1" Grid.ColumnSpan="3" Classes="panel" Padding="14,10" Margin="0,16,0,0">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <Path Classes="ic sm" Data="{StaticResource IcLock}" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="1" Classes="sub" Margin="10,0" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding OpenVpnStatusText}"/>
+            <Button Grid.Column="2" Classes="btn" Command="{Binding GetOpenVpnCommand}" IsVisible="{Binding !HasOpenVpn}"
+                    IsEnabled="{Binding !IsOpenVpnBusy}" Content="Get OpenVPN" ToolTip.Tip="Downloads the official installer from openvpn.org"/>
+          </Grid>
+        </Border>
       </Grid>
     </Border>
 

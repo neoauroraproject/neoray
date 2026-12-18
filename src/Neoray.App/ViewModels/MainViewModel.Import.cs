@@ -2,6 +2,8 @@ using System.Collections.Specialized;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Neoray.Engine.Locking;
+using Neoray.Protocols.Parsing;
 using Neoray.Engine.Models;
 
 namespace Neoray.App.ViewModels;
@@ -29,19 +31,29 @@ public partial class MainViewModel
     {
         get
         {
+            if (LockedConfig.IsLockedLink(ImportText))
+                return ImportNeedsPassword
+                    ? "Locked config: enter its password below"
+                    : "Locked config: only Neoray can open it";
+            if (_engine.Services.TryParse(ImportText, out var service))
+                return $"{service.Provider.Name} code: your service will be added and kept up to date";
             var kind = Classify(ImportText, out var count);
+            if (kind == ImportKind.ConfigFile && VpnConfigParser.ParseConfigFile(ImportText) is { } file)
+                return file.Type == Neoray.Protocols.Models.ProtocolType.OpenVPN
+                    ? $"OpenVPN config: {file.Address}. Add a username and password afterwards if it needs one"
+                    : $"WireGuard config: {file.Address}";
             return kind switch
             {
                 ImportKind.Subscription => "Subscription link: servers will be fetched and kept up to date",
                 ImportKind.Links => count == 1 ? "1 server link found" : $"{count} server links found",
-                ImportKind.Unknown => "Paste vless://, vmess://, trojan://, ss://, hy2://, tuic:// links or a subscription URL",
+                ImportKind.Unknown => "Paste server links, a subscription URL, or a whole .ovpn / WireGuard .conf file",
                 _ => "",
             };
         }
     }
 
     public bool ImportIsSubscription => Classify(ImportText, out _) == ImportKind.Subscription;
-    public bool ImportLooksValid => Classify(ImportText, out _) is ImportKind.Links or ImportKind.Subscription or ImportKind.Unknown
+    public bool ImportLooksValid => Classify(ImportText, out _) is ImportKind.Links or ImportKind.Subscription or ImportKind.Unknown or ImportKind.ConfigFile
                                     && !string.IsNullOrWhiteSpace(ImportText);
 
     /// <summary>0..270° sweep for the speed gauge (200 Mbps = full).</summary>
@@ -65,6 +77,8 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(ImportDetection));
         OnPropertyChanged(nameof(ImportIsSubscription));
         OnPropertyChanged(nameof(ImportLooksValid));
+        OnPropertyChanged(nameof(ImportIsLocked));
+        OnPropertyChanged(nameof(ImportNeedsPassword));
     }
 
     partial void OnSpeedMbpsChanged(double value)
@@ -155,6 +169,9 @@ public partial class MainViewModel
         IsImporting = true;
         try
         {
+            if (await TryImportProtectedAsync(text) is { } handled)
+                return handled;
+
             if (Classify(text, out _) == ImportKind.Subscription)
             {
                 var url = text.Trim();
@@ -174,7 +191,7 @@ public partial class MainViewModel
             var list = await _engine.ImportAsync(text);
             if (list.Count == 0)
             {
-                Toast("No servers found", "The text didn't contain a supported link (vless, vmess, trojan, ss, hy2, tuic, wireguard).");
+                Toast("No servers found", "Nothing Neoray can use: paste server links, a subscription URL, or an OpenVPN / WireGuard config file.");
                 return false;
             }
 
@@ -253,16 +270,23 @@ public partial class MainViewModel
         }, TaskScheduler.Default);
     }
 
-    private enum ImportKind { Empty, Links, Subscription, Unknown }
+    private enum ImportKind { Empty, Links, Subscription, Unknown, ConfigFile }
 
     private static readonly string[] Schemes =
-        ["vless://", "vmess://", "trojan://", "ss://", "ssr://", "hy2://", "hysteria2://", "hysteria://", "tuic://", "wireguard://", "wg://", "anytls://", "socks://", "http://", "https://"];
+        ["vless://", "vmess://", "trojan://", "ss://", "ssr://", "hy2://", "hysteria2://", "hysteria://", "tuic://", "wireguard://", "wg://", "anytls://", "socks://",
+         "openvpn://", "ovpn://", "l2tp://", "ikev2://", "sstp://", "pptp://", "http://", "https://"];
 
     private static ImportKind Classify(string? text, out int links)
     {
         links = 0;
         if (string.IsNullOrWhiteSpace(text))
             return ImportKind.Empty;
+
+        if (VpnConfigParser.LooksLikeWireGuardConf(text) || VpnConfigParser.LooksLikeOpenVpnConfig(text))
+        {
+            links = 1;
+            return ImportKind.ConfigFile;
+        }
 
         var lines = text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (lines.Length == 1

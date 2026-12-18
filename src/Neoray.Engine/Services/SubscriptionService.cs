@@ -42,7 +42,8 @@ public sealed class SubscriptionService : IAsyncDisposable
         string groupId,
         CancellationToken cancellationToken = default)
     {
-        var profiles = ShareLinkParser.ParseMany(text);
+        // A pasted WireGuard .conf or OpenVPN .ovpn is one server, not a list of links.
+        List<ProxyProfile> profiles = VpnConfigParser.ParseConfigFile(text) is { } file ? [file] : ShareLinkParser.ParseMany(text);
         if (profiles.Count == 0)
             return [];
 

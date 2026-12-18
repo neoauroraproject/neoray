@@ -35,6 +35,85 @@ public sealed class AppEngine : IAsyncDisposable
         Smart = new SmartConnectService(SpeedTest, Connection);
         AiAccess = new AiAccessService();
         Updates = new AppUpdateService(Paths);
+        Services = Branding.ServiceCatalog.Load();
+    }
+
+    /// <summary>VPN services this build adds with one code (HMRay, or a white-label list).</summary>
+    public Branding.ServiceCatalog Services { get; }
+
+    /// <summary>
+    /// Adds a service's subscription from its code alone. Tries each of the service's panel
+    /// addresses in turn; the subscription is marked so its servers stay hidden and unshareable.
+    /// </summary>
+    public async Task<GroupEntity> ImportServiceCodeAsync(Branding.ServiceCode code, CancellationToken cancellationToken = default)
+    {
+        await EnsureInitAsync(cancellationToken).ConfigureAwait(false);
+        var urls = code.Provider.SubscriptionUrls(code.Token).ToList();
+        if (urls.Count == 0)
+            throw new InvalidOperationException($"{code.Provider.Name} codes aren't set up in this version yet.");
+
+        var groups = await Database.ListGroupsAsync(cancellationToken).ConfigureAwait(false);
+        var existing = groups.FirstOrDefault(g => g.Url is not null && urls.Contains(g.Url, StringComparer.OrdinalIgnoreCase));
+        var groupId = existing?.Id;
+        Exception? last = null;
+        foreach (var url in urls)
+        {
+            try
+            {
+                var group = await Subscriptions.AddOrUpdateSubscriptionAsync(
+                    existing?.Name ?? code.Provider.Name, url, 360, groupId, cancellationToken).ConfigureAwait(false);
+                await Database.MarkServiceGroupAsync(group.Id, code.Provider.Id, cancellationToken).ConfigureAwait(false);
+                return group;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                last = ex;
+                groupId ??= (await Database.ListGroupsAsync(cancellationToken).ConfigureAwait(false))
+                    .FirstOrDefault(g => string.Equals(g.Url, url, StringComparison.OrdinalIgnoreCase))?.Id;
+            }
+        }
+        if (existing is null && groupId is not null)
+            await Database.DeleteGroupAsync(groupId, cancellationToken).ConfigureAwait(false);
+        throw new InvalidOperationException($"Couldn't reach {code.Provider.Name}. Check the code, or try again in a minute.", last);
+    }
+
+    /// <summary>
+    /// Adds a locked config: it lands in its own group, marked with its expiry, so connecting checks
+    /// the date and the PC clock every time and the server's details are never shown.
+    /// </summary>
+    public async Task<GroupEntity> ImportLockedAsync(Locking.LockedPayload payload, CancellationToken cancellationToken = default)
+    {
+        await EnsureInitAsync(cancellationToken).ConfigureAwait(false);
+        var group = new GroupEntity
+        {
+            Name = string.IsNullOrWhiteSpace(payload.Name) ? "Locked config" : payload.Name!,
+            Type = GroupType.Local,
+            Remark = "lock:" + payload.LockId,
+        };
+        await Database.UpsertGroupAsync(group, cancellationToken).ConfigureAwait(false);
+        await Database.MarkServiceGroupAsync(group.Id, Locking.LockPolicy.ProviderFor(payload.ExpiresUtc), cancellationToken).ConfigureAwait(false);
+        var added = await Subscriptions.ImportShareLinksAsync(payload.ShareLink, group.Id, cancellationToken).ConfigureAwait(false);
+        if (added.Count == 0)
+        {
+            await Database.DeleteGroupAsync(group.Id, cancellationToken).ConfigureAwait(false);
+            throw new InvalidOperationException("The locked config opened, but the server inside isn't supported.");
+        }
+        if (!string.IsNullOrWhiteSpace(payload.Name))
+        {
+            foreach (var p in added)
+            {
+                p.Name = payload.Name!;
+                await Database.UpsertProfileAsync(p, cancellationToken).ConfigureAwait(false);
+            }
+        }
+        return group;
+    }
+
+    /// <summary>Group id → service id for every subscription added by code.</summary>
+    public async Task<IReadOnlyDictionary<string, string>> GetServiceGroupsAsync(CancellationToken cancellationToken = default)
+    {
+        await EnsureInitAsync(cancellationToken).ConfigureAwait(false);
+        return await Database.GetServiceGroupsAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public PathsService Paths { get; }

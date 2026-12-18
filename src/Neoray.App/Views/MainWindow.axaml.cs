@@ -29,6 +29,13 @@ public partial class MainWindow : Window
         DataContext = _vm;
 
         Opened += OnApplyStartupWindowState;
+        // Narrow windows: drop the wordmark and the Paste label so the top bar never overlaps.
+        SizeChanged += (_, e) =>
+        {
+            bool compact = e.NewSize.Width < 1080;
+            Wordmark.IsVisible = !compact;
+            PasteLabel.IsVisible = !compact;
+        };
         _vm.PropertyChanged += OnVmPropertyChanged;
         AddHandler(KeyDownEvent, OnGlobalKeyDown, RoutingStrategies.Tunnel);
 
@@ -59,8 +66,36 @@ public partial class MainWindow : Window
         return clipboard is null ? null : await clipboard.GetTextAsync();
     }
 
+    /// <summary>
+    /// Small laptops (1366x768 at 125% is only 1093x614 usable) can't fit the default size:
+    /// shrink the window, and its minimum if needed, to the screen's working area and recenter.
+    /// </summary>
+    private void FitToScreen()
+    {
+        var screen = Screens.ScreenFromVisual(this) ?? Screens.Primary;
+        if (screen is null)
+            return;
+        var scale = screen.Scaling > 0 ? screen.Scaling : 1;
+        var area = screen.WorkingArea;
+        double availW = area.Width / scale - 16, availH = area.Height / scale - 16;
+        if (availW <= 0 || availH <= 0)
+            return;
+
+        MinWidth = Math.Min(MinWidth, availW);
+        MinHeight = Math.Min(MinHeight, availH);
+        if (Width <= availW && Height <= availH)
+            return;
+
+        Width = Math.Min(Width, availW);
+        Height = Math.Min(Height, availH);
+        Position = new PixelPoint(
+            area.X + (int)((area.Width - Width * scale) / 2),
+            area.Y + (int)((area.Height - Height * scale) / 2));
+    }
+
     private async void OnApplyStartupWindowState(object? sender, EventArgs e)
     {
+        FitToScreen();
         try
         {
             var settings = await App.Engine.GetSettingsAsync();
@@ -88,6 +123,7 @@ public partial class MainWindow : Window
         if (e.Key == Key.Escape && (_vm.IsAddSheetOpen || _vm.IsEditSheetOpen || _vm.IsGroupSheetOpen || _vm.IsShareSheetOpen || _vm.IsUpdateSheetOpen))
         {
             _vm.IsAddSheetOpen = false;
+        _vm.IsLockSheetOpen = false;
             _vm.CloseSheetsCommand.Execute(null);
             e.Handled = true;
             return;
@@ -130,6 +166,7 @@ public partial class MainWindow : Window
     private void OnScrimPressed(object? sender, PointerPressedEventArgs e)
     {
         _vm.IsAddSheetOpen = false;
+        _vm.IsLockSheetOpen = false;
         _vm.CloseSheetsCommand.Execute(null);
     }
 
@@ -164,7 +201,10 @@ public partial class MainWindow : Window
                         continue;
                     await using var s = await f.OpenReadAsync();
                     using var r = new StreamReader(s);
-                    parts.Add(await r.ReadToEndAsync());
+                    var content = await r.ReadToEndAsync();
+                    // Each .ovpn / WireGuard .conf is one server, named after its file.
+                    var asConfig = Neoray.Protocols.Parsing.VpnConfigParser.ParseConfigFile(content, Path.GetFileNameWithoutExtension(f.Name));
+                    parts.Add(asConfig?.RawShareLink ?? content);
                 }
                 text = string.Join('\n', parts);
             }
