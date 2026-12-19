@@ -75,7 +75,15 @@ public partial class App : Application
         var thread = new Thread(() =>
         {
             while (show.WaitOne())
-                Dispatcher.UIThread.Post(() => (Current as App)?.ShowWindow());
+            {
+                Dispatcher.UIThread.Post(() =>
+                {
+                    (Current as App)?.ShowWindow();
+                    // A second launch may have left a .neoray file or a link to add.
+                    if (MainWindow?.ViewModel is { } vm)
+                        _ = vm.ProcessInboxAsync();
+                });
+            }
         })
         { IsBackground = true, Name = "neoray-show" };
         thread.Start();

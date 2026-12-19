@@ -98,13 +98,17 @@ public sealed class AppEngine : IAsyncDisposable
             await Database.DeleteGroupAsync(group.Id, cancellationToken).ConfigureAwait(false);
             throw new InvalidOperationException("The locked config opened, but the server inside isn't supported.");
         }
-        if (!string.IsNullOrWhiteSpace(payload.Name))
+        // Names come from the lock, never from the links inside (a link's own remark can carry an address).
+        // A group lock (0.2.3+) names each server; otherwise every server gets the lock's name.
+        var names = payload.Names is { Count: > 0 } list && list.Count == added.Count ? list : null;
+        for (var i = 0; i < added.Count; i++)
         {
-            foreach (var p in added)
-            {
-                p.Name = payload.Name!;
-                await Database.UpsertProfileAsync(p, cancellationToken).ConfigureAwait(false);
-            }
+            var name = names is not null && !string.IsNullOrWhiteSpace(names[i]) ? names[i].Trim()
+                : string.IsNullOrWhiteSpace(payload.Name) ? $"Locked server {i + 1}"
+                : added.Count == 1 ? payload.Name!.Trim()
+                : $"{payload.Name!.Trim()} {i + 1}";
+            added[i].Name = name;
+            await Database.UpsertProfileAsync(added[i], cancellationToken).ConfigureAwait(false);
         }
         return group;
     }

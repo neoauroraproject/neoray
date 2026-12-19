@@ -697,6 +697,9 @@ public partial class MainViewModel : ObservableObject
             StartAdWatch();
             if (settings.AutoStart)
                 _ = Task.Run(() => AutoStart.Set(true)); // refresh the logon task (exe path, old Run key)
+            // Opened by double-clicking a .neoray file or a neoray:// link (and anything a second launch left).
+            await ImportLaunchItemsAsync(LaunchInbox.Normalize(App.StartupArgs));
+            await ProcessInboxAsync();
             bool resumeTun = App.StartupArgs.Contains(App.ResumeTunArg) && Elevator.IsElevated();
             if (resumeTun)
             {

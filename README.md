@@ -92,6 +92,10 @@
 <td>🔗 <b>اشتراک‌گذاری و ویرایش، مثل v2rayN</b><br>QR کد و لینک هر سرور، کپی همه‌ی لینک‌های یک گروه، ویرایش کامل کانفیگ (آدرس، UUID، ترنسپورت، TLS، Reality) و ویرایش لینک و زمان به‌روزرسانی اشتراک.</td>
 <td>🔄 <b>به‌روزرسانی خودکار</b><br>موقع اجرا گیت‌هاب را چک می‌کند، نسخه‌ی جدید را (اگر گیت‌هاب فیلتر بود از داخل تانل) دانلود و با checksum بررسی می‌کند و با یک کلیک نصب می‌شود.</td>
 </tr>
+<tr>
+<td>🔒 <b>کانفیگ قفل‌شده (فایل .neoray)</b><br>هر کانفیگ V2Ray، WireGuard یا OpenVPN، یا یک گروه کامل، به یک فایل <code>.neoray</code> تبدیل می‌شود که فقط نئوری بازش می‌کند؛ آدرس، UUID، پورت و تنظیمات دیده و ویرایش نمی‌شوند. رمز و تاریخ انقضا اختیاری است و با دابل‌کلیک باز می‌شود.</td>
+<td>🔌 <b>OpenVPN و VPNهای ویندوز</b><br>فایل <code>.ovpn</code>، کانفیگ WireGuard و L2TP، IKEv2، SSTP و PPTP، همه با همان TUN، کیل‌سوییچ و Safeguard.</td>
+</tr>
 </table>
 
 ## نصب
@@ -186,6 +190,7 @@ Neoray is a Windows client for V2Ray / Xray / sing-box configs, built for people
 - **Automatic updates**: checks GitHub on start, downloads the new installer (through the tunnel if GitHub is filtered), verifies its SHA-256 and installs with one click.
 - **Protocols**: VLESS, VMess, Trojan, Shadowsocks, Hysteria / Hysteria2, TUIC, AnyTLS, WireGuard, Naive, SOCKS and HTTP. Single links or subscriptions with auto-update.
 - **Cores**: sing-box and Xray, picked per protocol and downloaded from their official releases on first run.
+- **Locked configs (`.neoray` files)**: lock any server (V2Ray/Xray, WireGuard, OpenVPN, Windows VPNs) or a whole group into a file only Neoray opens, with an optional password and expiry. The address, UUID, port and settings stay hidden and can't be edited or re-shared. Double-click to open. Format: [docs/LOCKED-FILE.md](docs/LOCKED-FILE.md).
 
 ### Install
 

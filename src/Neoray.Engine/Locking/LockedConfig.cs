@@ -9,11 +9,20 @@ namespace Neoray.Engine.Locking;
 /// <summary>What a locked config carries once it is opened. Only Neoray ever sees it.</summary>
 public sealed record LockedPayload
 {
-    /// <summary>The original server link (vless://, vmess://, …). Never shown or exported.</summary>
+    /// <summary>
+    /// The original server link (vless://, vmess://, wireguard://, openvpn://, …). Never shown or
+    /// exported. A lock of several servers holds one link per line.
+    /// </summary>
     public required string ShareLink { get; init; }
 
-    /// <summary>Name to show instead of the address.</summary>
+    /// <summary>Name to show instead of the address (the group's name when there are several servers).</summary>
     public string? Name { get; init; }
+
+    /// <summary>
+    /// Since 0.2.3: one display name per line of <see cref="ShareLink"/>, in order, for locks of a
+    /// whole group. Older versions ignore it and use <see cref="Name"/> for every server.
+    /// </summary>
+    public IReadOnlyList<string>? Names { get; init; }
 
     /// <summary>Random id, so a lock can be recognised (and later revoked) without its contents.</summary>
     public string LockId { get; init; } = Convert.ToHexString(RandomNumberGenerator.GetBytes(8)).ToLowerInvariant();
@@ -83,6 +92,17 @@ public static class LockedConfig
 
     public static bool IsLockedLink(string? text) =>
         text is not null && text.TrimStart().StartsWith(Prefix, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Starts like a sealed lock ("NRL" + version) and is long enough to be one.</summary>
+    public static bool IsLockedBytes(ReadOnlySpan<byte> data) =>
+        data.Length >= HeaderSize + TagSize + 2 && data[..3].SequenceEqual("NRL"u8);
+
+    /// <summary>The sealed bytes inside a locked link (what a <c>.neoray</c> file holds); null when it isn't one.</summary>
+    public static byte[]? ToBytes(string link) =>
+        Decode(link, out var error) is { } blob && error == LockError.None ? blob : null;
+
+    /// <summary>The locked link for sealed bytes read from a <c>.neoray</c> file.</summary>
+    public static string FromBytes(ReadOnlySpan<byte> blob) => Prefix + Base64Url(blob.ToArray());
 
     /// <summary>Lock a server link. A password is strongly recommended; an empty one means none.</summary>
     public static string Seal(LockedPayload payload, string? password, int iterations = DefaultIterations)

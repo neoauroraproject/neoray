@@ -29,6 +29,15 @@ internal static class Program
         }
         if (!first && Environment.GetEnvironmentVariable("NEORAY_HOME") is null)
         {
+            // Opened with a .neoray file or a neoray:// link while Neoray runs: hand it over.
+            try
+            {
+                Services.LaunchInbox.Post(Services.LaunchInbox.DefaultRoot, Services.LaunchInbox.Normalize(args));
+            }
+            catch
+            {
+                // Nothing to hand over, or the data folder isn't writable: just show the window.
+            }
             try
             {
                 using var show = EventWaitHandle.OpenExisting(ShowEventName);

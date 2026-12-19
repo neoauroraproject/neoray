@@ -42,7 +42,22 @@ public partial class MainViewModel
     [ObservableProperty] private string _lockShareName = "";
     [ObservableProperty] private string _lockSharePassword = "";
     [ObservableProperty] private string _lockShareExpiry = "30 days";
+    [ObservableProperty] private bool _lockWholeGroup;
+    [ObservableProperty] private int _lockGroupCount;
+    [ObservableProperty] private string _lockGroupLabel = "";
     private string? _lockProfileId;
+    private string? _lockGroupId;
+    private string _lockServerName = "";
+    private string _lockGroupName = "";
+
+    /// <summary>Set by the window: asks where to save a file (suggested name, bytes); returns its name, or null if cancelled.</summary>
+    public Func<string, byte[], Task<string?>>? SaveLockedFile { get; set; }
+
+    public bool CanLockWholeGroup => LockGroupCount > 1;
+
+    partial void OnLockGroupCountChanged(int value) => OnPropertyChanged(nameof(CanLockWholeGroup));
+
+    partial void OnLockWholeGroupChanged(bool value) => LockShareName = value ? _lockGroupName : _lockServerName;
 
     public IReadOnlyList<string> LockExpiryOptions { get; } = new[] { "1 day", "7 days", "30 days", "90 days", "1 year", "Never" };
 
@@ -196,7 +211,14 @@ public partial class MainViewModel
         var entity = await _engine.Database.GetProfileAsync(id);
         if (entity is null) return;
         _lockProfileId = id;
-        LockShareName = ProfileRow.StripFlags(entity.Name);
+        _lockGroupId = entity.GroupId;
+        _lockServerName = ProfileRow.StripFlags(entity.Name);
+        var group = string.IsNullOrEmpty(entity.GroupId) ? null : await _engine.Database.GetGroupAsync(entity.GroupId);
+        _lockGroupName = group?.Name ?? "My servers";
+        LockGroupCount = string.IsNullOrEmpty(entity.GroupId) ? 0 : (await GroupLockItemsAsync(entity.GroupId)).Count;
+        LockGroupLabel = $"Lock all {LockGroupCount} servers of {_lockGroupName} in one file";
+        LockWholeGroup = false;
+        LockShareName = _lockServerName;
         LockSharePassword = "";
         LockShareExpiry = "30 days";
         IsLockSheetOpen = true;
@@ -205,17 +227,20 @@ public partial class MainViewModel
     [RelayCommand]
     private void CloseLockSheet() => IsLockSheetOpen = false;
 
-    [RelayCommand]
-    private async Task CreateLockAsync()
+    /// <summary>Name + share link of every lockable server in a group, in list order.</summary>
+    private async Task<List<(string Name, string Link)>> GroupLockItemsAsync(string groupId)
     {
-        var proxy = await LoadProxyAsync(_lockProfileId);
-        var link = proxy is null ? null : ShareLinkWriter.ShareLink(proxy);
-        if (string.IsNullOrEmpty(link))
-        {
-            Toast("Can't lock this server", "It has no share link to lock.");
-            return;
-        }
+        var all = await _engine.Database.ListProfilesAsync();
+        return all.Where(e => e.GroupId == groupId && !IsProtectedGroup(e.GroupId))
+            .Select(e => (Name: ProfileRow.StripFlags(e.Name), Link: ShareLinkWriter.ShareLink(ProfileMapper.ToProxyProfile(e))))
+            .Where(x => !string.IsNullOrWhiteSpace(x.Link))
+            .Select(x => (x.Name, x.Link!))
+            .ToList();
+    }
 
+    /// <summary>The lock the sheet describes: one server, or the whole group. Null (with a toast) when there's nothing to lock.</summary>
+    private async Task<LockedPayload?> BuildLockPayloadAsync()
+    {
         DateTimeOffset? expires = LockShareExpiry switch
         {
             "1 day" => DateTimeOffset.UtcNow.AddDays(1),
@@ -225,21 +250,96 @@ public partial class MainViewModel
             "1 year" => DateTimeOffset.UtcNow.AddYears(1),
             _ => null,
         };
-        var payload = new LockedPayload
+
+        if (LockWholeGroup && !string.IsNullOrEmpty(_lockGroupId))
+        {
+            var items = await GroupLockItemsAsync(_lockGroupId);
+            if (items.Count == 0)
+            {
+                Toast("Nothing to lock", "This group has no servers with a share link.");
+                return null;
+            }
+            return new LockedPayload
+            {
+                ShareLink = string.Join('\n', items.Select(i => i.Link)),
+                Name = string.IsNullOrWhiteSpace(LockShareName) ? _lockGroupName : LockShareName.Trim(),
+                Names = items.Select(i => string.IsNullOrWhiteSpace(i.Name) ? "Server" : i.Name).ToList(),
+                ExpiresUtc = expires,
+            };
+        }
+
+        var proxy = await LoadProxyAsync(_lockProfileId);
+        var link = proxy is null ? null : ShareLinkWriter.ShareLink(proxy);
+        if (string.IsNullOrEmpty(link))
+        {
+            Toast("Can't lock this server", "It has no share link to lock.");
+            return null;
+        }
+        return new LockedPayload
         {
             ShareLink = link,
-            Name = string.IsNullOrWhiteSpace(LockShareName) ? proxy!.Name : LockShareName.Trim(),
+            Name = string.IsNullOrWhiteSpace(LockShareName) ? ProfileRow.StripFlags(proxy!.Name) : LockShareName.Trim(),
             ExpiresUtc = expires,
         };
+    }
+
+    private string LockHint(LockedPayload payload, string? password, string what) =>
+        (string.IsNullOrEmpty(password)
+            ? $"Only Neoray can open this {what}. Add a password next time for real protection."
+            : $"Only Neoray can open this {what}, with the password. Send the password separately.")
+        + (payload.ExpiresUtc is { } x ? $" Stops working on {x.ToLocalTime():d MMM yyyy}." : "");
+
+    /// <summary>Lock &amp; share as a <c>.neoray</c> file: the main way to hand out a locked config.</summary>
+    [RelayCommand]
+    private async Task SaveLockFileAsync()
+    {
+        var payload = await BuildLockPayloadAsync();
+        if (payload is null) return;
+        if (SaveLockedFile is null)
+        {
+            Toast("Can't save files here", "Use \"Copy as link\" instead.");
+            return;
+        }
         var password = LockSharePassword;
-        var locked = await Task.Run(() => LockedConfig.Seal(payload, password));
+        byte[] bytes;
+        try
+        {
+            var locked = await Task.Run(() => LockedConfig.Seal(payload, password));
+            bytes = LockedFile.ToFileBytes(locked);
+        }
+        catch (Exception ex)
+        {
+            Toast("Couldn't lock it", ex.Message);
+            return;
+        }
+
+        string? saved;
+        try
+        {
+            saved = await SaveLockedFile(LockedFile.FileNameFor(payload.Name), bytes);
+        }
+        catch (Exception ex)
+        {
+            Toast("Couldn't save the file", ex.Message);
+            return;
+        }
+        if (saved is null) return; // picker cancelled: keep the sheet as it is
 
         IsLockSheetOpen = false;
-        var hint = (string.IsNullOrEmpty(password)
-                       ? "Only Neoray can open it. Add a password next time for real protection."
-                       : "Only Neoray can open it, with the password. Send the password separately.")
-                   + (expires is { } x ? $" Stops working on {x.ToLocalTime():d MMM yyyy}." : "");
-        OpenShare(payload.Name!, locked, hint);
+        var count = payload.Names?.Count ?? 1;
+        Toast("Locked file saved", $"{saved}{(count > 1 ? $" · {count} servers" : "")}. {LockHint(payload, password, "file")}");
+    }
+
+    /// <summary>The same lock as a <c>neoray://lock/</c> link, for chats that don't take files.</summary>
+    [RelayCommand]
+    private async Task CreateLockAsync()
+    {
+        var payload = await BuildLockPayloadAsync();
+        if (payload is null) return;
+        var password = LockSharePassword;
+        var locked = await Task.Run(() => LockedConfig.Seal(payload, password));
+        IsLockSheetOpen = false;
+        OpenShare(payload.Name!, locked, LockHint(payload, password, "link"));
     }
 }
 

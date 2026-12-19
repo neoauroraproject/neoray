@@ -28,6 +28,14 @@ ikev2://user:pass@host#name     sstp://user:pass@host[:port]#name     pptp://use
 Not tested yet against real servers (no test servers here). Limits: OpenVPN private keys with a
 passphrase, IKEv2 with certificate sign-in, and the speed test of one server while disconnected.
 
+## 1b. Locked configs as files: done (0.2.3)
+
+Locks are saved as `.neoray` files (the same sealed bytes as a `neoray://lock/1/` link), one server
+or a whole group per file, with an optional password and expiry. Double-click opens them (the
+installer registers `.neoray`, `neoray://` and `hmray://`), a running Neoray takes them over through
+`%LocalAppData%\Neoray\inbox`. The exact format, for the Android app to implement, is in
+[LOCKED-FILE.md](LOCKED-FILE.md).
+
 ## 2. Android
 
 Recommended: **Avalonia for Android + sing-box's `libbox`**.
@@ -57,9 +65,8 @@ Done in this version:
 
 Next:
 
-1. **Link scheme**: register `hmray://` (and `neoray://`) with Windows in the installer, and pass a
-   link to the window that is already open, so a button in the Telegram bot adds the service in
-   one click.
+1. **Link scheme**: done in 0.2.3 (`hmray://` and `neoray://` are registered and handed to the
+   window that is already open). Left: the Telegram bot's button.
 2. **Server-backed protection** (the strong version of locks): when HMPanel sees Neoray's
    User-Agent on `/s/{token}`, it returns the subscription encrypted for that device
    (`neoray://lock/...` per server, key tied to a device key Neoray registers once). Then the configs

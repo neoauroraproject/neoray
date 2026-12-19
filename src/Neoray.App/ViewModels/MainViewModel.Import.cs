@@ -173,15 +173,17 @@ public partial class MainViewModel
     }
 
     /// <summary>File types the Choose file button offers (anything else can still be dropped).</summary>
-    public static readonly string[] ImportFilePatterns = ["*.ovpn", "*.conf", "*.txt", "*.json", "*.yaml", "*.yml"];
+    public static readonly string[] ImportFilePatterns = ["*.neoray", "*.ovpn", "*.conf", "*.txt", "*.json", "*.yaml", "*.yml"];
 
     /// <summary>
-    /// Imports dropped, picked or copied files. Each OpenVPN / WireGuard config becomes one server
-    /// named after its file; other files are read as lists of links.
+    /// Imports dropped, picked, copied or double-clicked files. A locked <c>.neoray</c> file opens as
+    /// a protected server (asking for its password if it has one); each OpenVPN / WireGuard config
+    /// becomes one server named after its file; other files are read as lists of links.
     /// </summary>
     public async Task<bool> ImportFilesAsync(IEnumerable<string> paths)
     {
         var parts = new List<string>();
+        var locks = new List<string>();
         var problems = new List<string>();
         foreach (var path in paths.Take(20))
         {
@@ -199,7 +201,18 @@ public partial class MainViewModel
                     problems.Add($"{name} is too big for a config");
                     continue;
                 }
-                var content = await File.ReadAllTextAsync(path);
+                var bytes = await File.ReadAllBytesAsync(path);
+                if (LockedFile.ToLink(bytes) is { } locked)
+                {
+                    locks.Add(locked);
+                    continue;
+                }
+                if (path.EndsWith(LockedFile.Extension, StringComparison.OrdinalIgnoreCase))
+                {
+                    problems.Add($"{name} is damaged or not a Neoray locked config");
+                    continue;
+                }
+                var content = await File.ReadAllTextAsync(path); // detects UTF-8/16 BOMs like before
                 parts.Add(VpnConfigParser.ParseConfigFile(content, Path.GetFileNameWithoutExtension(path))?.RawShareLink ?? content);
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -208,15 +221,26 @@ public partial class MainViewModel
             }
         }
 
-        if (parts.Count == 0)
+        if (parts.Count == 0 && locks.Count == 0)
         {
             Toast("Couldn't add that file",
-                problems.Count > 0 ? string.Join("; ", problems) + "." : "Choose an .ovpn, .conf or text file with links.");
+                problems.Count > 0 ? string.Join("; ", problems) + "." : "Choose a .neoray, .ovpn, .conf or text file with links.");
             return false;
         }
         if (problems.Count > 0)
             Toast("Some files were skipped", string.Join("; ", problems) + ".");
-        return await ImportFromTextAsync(string.Join('\n', parts));
+
+        var added = false;
+        if (parts.Count > 0)
+            added = await ImportFromTextAsync(string.Join('\n', parts));
+        // Locked files one at a time: one that needs a password stops here and waits in the Add sheet.
+        foreach (var locked in locks)
+        {
+            if (!await ImportLockedAsync(locked))
+                break;
+            added = true;
+        }
+        return added;
     }
 
     /// <summary>Imports links, lists or a subscription URL. Returns true when something was added.</summary>

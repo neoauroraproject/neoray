@@ -110,6 +110,13 @@ Function un.onInit
   ${EndIf}
 FunctionEnd
 
+!macro RegisterScheme SCHEME LABEL
+  WriteRegStr HKLM "Software\Classes\${SCHEME}" "" "URL:${LABEL}"
+  WriteRegStr HKLM "Software\Classes\${SCHEME}" "URL Protocol" ""
+  WriteRegStr HKLM "Software\Classes\${SCHEME}\DefaultIcon" "" "$INSTDIR\neoray.ico,0"
+  WriteRegStr HKLM "Software\Classes\${SCHEME}\shell\open\command" "" '"$INSTDIR\${EXE}" "%1"'
+!macroend
+
 Section "Install"
   Call EnsureOwnFolder   ; also covers silent installs with /D=
   !insertmacro StopApp
@@ -129,7 +136,16 @@ Section "Install"
   Delete "$DESKTOP\${APP}.lnk"
   CreateShortCut "$SMPROGRAMS\${APP}.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\neoray.ico" 0
   CreateShortCut "$DESKTOP\${APP}.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\neoray.ico" 0
-  ; SHCNE_ASSOCCHANGED: Start menu, desktop and taskbar redraw their icons now.
+  ; Locked configs (.neoray) and neoray:// / hmray:// links open in Neoray. A running Neoray takes
+  ; them over (see LaunchInbox), so double-clicking a file never starts a second copy.
+  WriteRegStr HKLM "Software\Classes\.neoray" "" "Neoray.LockedConfig"
+  WriteRegStr HKLM "Software\Classes\.neoray" "Content Type" "application/x-neoray-lock"
+  WriteRegStr HKLM "Software\Classes\Neoray.LockedConfig" "" "Neoray locked config"
+  WriteRegStr HKLM "Software\Classes\Neoray.LockedConfig\DefaultIcon" "" "$INSTDIR\neoray.ico,0"
+  WriteRegStr HKLM "Software\Classes\Neoray.LockedConfig\shell\open\command" "" '"$INSTDIR\${EXE}" "%1"'
+  !insertmacro RegisterScheme "neoray" "Neoray link"
+  !insertmacro RegisterScheme "hmray" "HMRay link"
+  ; SHCNE_ASSOCCHANGED: Start menu, desktop, taskbar and Explorer redraw icons and file types now.
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 
   WriteRegStr   HKLM "${UNINST_KEY}" "DisplayName" "${APP}"
@@ -160,5 +176,10 @@ Section "Uninstall"
   Delete "$DESKTOP\${APP}.lnk"
   RMDir /r "$INSTDIR"
   DeleteRegKey HKLM "${UNINST_KEY}"
+  DeleteRegKey HKLM "Software\Classes\.neoray"
+  DeleteRegKey HKLM "Software\Classes\Neoray.LockedConfig"
+  DeleteRegKey HKLM "Software\Classes\neoray"
+  DeleteRegKey HKLM "Software\Classes\hmray"
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
   ; Settings, servers and downloaded cores in %AppData% are kept on purpose (reinstall keeps them).
 SectionEnd

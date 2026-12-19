@@ -25,6 +25,7 @@ public partial class MainWindow : Window
         _vm = new MainViewModel(App.Engine);
         _vm.ReadClipboard = ReadClipboardAsync;
         _vm.ReadClipboardFiles = ReadClipboardFilesAsync;
+        _vm.SaveLockedFile = SaveLockedFileAsync;
         _vm.WriteClipboard = WriteClipboardAsync;
         _vm.IsWindowOnScreen = () => IsVisible && WindowState != WindowState.Minimized;
         DataContext = _vm;
@@ -87,7 +88,32 @@ public partial class MainWindow : Window
         };
     }
 
-    /// <summary>Choose file: .ovpn, WireGuard .conf, or a text/JSON file of links.</summary>
+    /// <summary>Save a locked config as a .neoray file where the user picks.</summary>
+    private async Task<string?> SaveLockedFileAsync(string suggestedName, byte[] bytes)
+    {
+        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = "Save locked config",
+            SuggestedFileName = suggestedName,
+            DefaultExtension = "neoray",
+            ShowOverwritePrompt = true,
+            FileTypeChoices =
+            [
+                new FilePickerFileType("Neoray locked config") { Patterns = ["*.neoray"] },
+            ],
+        });
+        if (file is null)
+            return null;
+        await using (var stream = await file.OpenWriteAsync())
+        {
+            if (stream.CanSeek)
+                stream.SetLength(0);
+            await stream.WriteAsync(bytes);
+        }
+        return file.Name;
+    }
+
+    /// <summary>Choose file: .neoray, .ovpn, WireGuard .conf, or a text/JSON file of links.</summary>
     private async void OnChooseFilesClick(object? sender, RoutedEventArgs e)
     {
         try
@@ -98,7 +124,7 @@ public partial class MainWindow : Window
                 AllowMultiple = true,
                 FileTypeFilter =
                 [
-                    new FilePickerFileType("VPN configs and link lists") { Patterns = MainViewModel.ImportFilePatterns },
+                    new FilePickerFileType("Locked configs, VPN configs and link lists") { Patterns = MainViewModel.ImportFilePatterns },
                     FilePickerFileTypes.All,
                 ],
             });

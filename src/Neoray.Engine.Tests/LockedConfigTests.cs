@@ -147,6 +147,89 @@ public class LockedConfigTests
         }
     }
 
+    // ── .neoray files (0.2.3) ─────────────────────────────────────────
+
+    [Fact]
+    public void A_file_holds_the_same_lock_as_the_link()
+    {
+        var locked = LockedConfig.Seal(Payload(), "pw", FastRounds);
+
+        var bytes = LockedFile.ToFileBytes(locked);
+
+        Assert.True(LockedConfig.IsLockedBytes(bytes));
+        Assert.Equal("NRL"u8.ToArray(), bytes[..3]);
+        Assert.Equal(locked, LockedFile.ToLink(bytes));
+        Assert.True(LockedConfig.Open(LockedFile.ToLink(bytes)!, "pw", DateTimeOffset.UtcNow).Ok);
+    }
+
+    [Fact]
+    public void A_file_shows_nothing_of_the_server()
+    {
+        var bytes = LockedFile.ToFileBytes(LockedConfig.Seal(Payload(), null));
+        var asText = System.Text.Encoding.Latin1.GetString(bytes);
+
+        Assert.DoesNotContain("example.org", asText);
+        Assert.DoesNotContain("11111111", asText);
+        Assert.DoesNotContain("vless", asText);
+        Assert.DoesNotContain("443", asText);
+    }
+
+    [Fact]
+    public void A_text_file_with_a_locked_link_also_opens()
+    {
+        var locked = LockedConfig.Seal(Payload(), null);
+        var file = System.Text.Encoding.UTF8.GetBytes("\uFEFF" + locked + "\r\n");
+
+        Assert.Equal(locked, LockedFile.ToLink(file));
+    }
+
+    [Theory]
+    [InlineData("client\ndev tun\nremote example.org 1194")]
+    [InlineData("[Interface]\nPrivateKey = x")]
+    [InlineData("vless://a@b:1#c")]
+    [InlineData("NRL")]
+    public void Other_files_are_not_locks(string content)
+    {
+        Assert.Null(LockedFile.ToLink(System.Text.Encoding.UTF8.GetBytes(content)));
+    }
+
+    [Fact]
+    public void Editing_a_file_breaks_the_lock()
+    {
+        var bytes = LockedFile.ToFileBytes(LockedConfig.Seal(Payload(), "pw", FastRounds));
+        bytes[^5] ^= 0x01;
+
+        Assert.Equal(LockError.WrongPasswordOrTampered, LockedConfig.Open(LockedFile.ToLink(bytes)!, "pw", DateTimeOffset.UtcNow).Error);
+    }
+
+    [Fact]
+    public void A_whole_group_locks_into_one_file_with_its_names()
+    {
+        const string wg = "wireguard://cHJpdmF0ZQ@203.0.113.7:51820?publickey=cHVibGlj&address=10.0.0.2%2F32#wg";
+        var payload = new LockedPayload
+        {
+            ShareLink = Link + "\n" + wg,
+            Name = "My servers",
+            Names = ["Frankfurt", "Helsinki"],
+        };
+
+        var opened = LockedConfig.Open(LockedFile.ToLink(LockedFile.ToFileBytes(LockedConfig.Seal(payload, "pw", FastRounds)))!, "pw", DateTimeOffset.UtcNow);
+
+        Assert.True(opened.Ok);
+        Assert.Equal(new[] { Link, wg }, opened.Payload!.ShareLink.Split('\n'));
+        Assert.Equal(new[] { "Frankfurt", "Helsinki" }, opened.Payload.Names);
+    }
+
+    [Theory]
+    [InlineData("Frankfurt", "Frankfurt.neoray")]
+    [InlineData("a/b:c*?", "abc.neoray")]
+    [InlineData("  ", "Locked config.neoray")]
+    [InlineData("سرور آلمان", "سرور آلمان.neoray")]
+    public void File_names_are_safe(string name, string expected)
+    {
+        Assert.Equal(expected, LockedFile.FileNameFor(name));
+    }
+
     private static byte[] FromBase64Url(string s)
     {
         s = s.Replace('-', '+').Replace('_', '/');
