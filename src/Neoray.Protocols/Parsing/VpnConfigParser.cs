@@ -12,7 +12,7 @@ namespace Neoray.Protocols.Parsing;
 /// subscribe like every other server:
 /// <code>
 /// openvpn://[user:pass@]host:port?cfg=&lt;deflate+base64url .ovpn&gt;#name
-/// l2tp://user:pass@host?psk=secret#name     ikev2://user:pass@host#name
+/// l2tp://user:pass@host?psk=secret[&auth=chap][&enc=required]#name     ikev2://user:pass@host#name
 /// sstp://user:pass@host:443#name            pptp://user:pass@host#name
 /// </code>
 /// </summary>
@@ -20,6 +20,15 @@ public static class VpnConfigParser
 {
     public const string OpenVpnConfigKey = "ovpn";
     public const string PskKey = "psk";
+
+    /// <summary>PPP sign-in method for L2TP, SSTP and PPTP: mschapv2 (default), chap or pap.</summary>
+    public const string AuthKey = "auth";
+
+    /// <summary>PPP data encryption: optional, required or maximum (default: optional for L2TP, required otherwise).</summary>
+    public const string EncryptionKey = "enc";
+
+    public static readonly string[] PppAuthMethods = ["mschapv2", "chap", "pap"];
+    public static readonly string[] EncryptionLevels = ["optional", "required", "maximum"];
 
     public static readonly string[] Schemes = ["openvpn://", "ovpn://", "l2tp://", "ikev2://", "sstp://", "pptp://"];
 
@@ -179,6 +188,27 @@ public static class VpnConfigParser
 
     public static string? PskOf(ProxyProfile profile) => ExtraString(profile, PskKey);
 
+    /// <summary>Whether the type signs in over PPP (and so takes a PPP method and encryption level).</summary>
+    public static bool UsesPpp(ProtocolType type) => type is ProtocolType.L2TP or ProtocolType.SSTP or ProtocolType.PPTP;
+
+    /// <summary>PPP sign-in method: one of <see cref="PppAuthMethods"/>.</summary>
+    public static string PppAuthOf(ProxyProfile profile) =>
+        Normalize(ExtraString(profile, AuthKey), PppAuthMethods) ?? PppAuthMethods[0];
+
+    /// <summary>PPP encryption level: one of <see cref="EncryptionLevels"/>.</summary>
+    public static string EncryptionOf(ProxyProfile profile) =>
+        Normalize(ExtraString(profile, EncryptionKey), EncryptionLevels) ?? DefaultEncryption(profile.Type);
+
+    /// <summary>L2TP's own encryption is IPsec, so PPP's is optional there; the others need it.</summary>
+    public static string DefaultEncryption(ProtocolType type) => type == ProtocolType.L2TP ? "optional" : "required";
+
+    private static string? Normalize(string? value, string[] allowed)
+    {
+        var v = value?.Trim().ToLowerInvariant().Replace("-", "").Replace("_", "");
+        if (v is "mschap2" or "mschapv2") v = "mschapv2";
+        return allowed.FirstOrDefault(a => a == v);
+    }
+
     // ── Links ───────────────────────────────────────────────────────────────
 
     /// <summary>Parses openvpn://, l2tp://, ikev2://, sstp:// and pptp:// links; null for anything else.</summary>
@@ -224,6 +254,13 @@ public static class VpnConfigParser
         var extra = new JsonObject();
         if (UriQueryHelper.GetAny(query, "psk", "secret", "key") is { Length: > 0 } psk)
             extra[PskKey] = psk;
+        if (UsesPpp(type))
+        {
+            if (Normalize(UriQueryHelper.GetAny(query, "auth"), PppAuthMethods) is { } auth && auth != PppAuthMethods[0])
+                extra[AuthKey] = auth;
+            if (Normalize(UriQueryHelper.GetAny(query, "enc", "encryption"), EncryptionLevels) is { } enc && enc != DefaultEncryption(type))
+                extra[EncryptionKey] = enc;
+        }
         return new ProxyProfile
         {
             Name = string.IsNullOrWhiteSpace(fragment) ? host : fragment,
@@ -253,8 +290,18 @@ public static class VpnConfigParser
             _ => "pptp",
         };
         var port = p.Port > 0 && p.Port != DefaultPort(p.Type) ? $":{p.Port}" : "";
-        var psk = PskOf(p) is { Length: > 0 } s ? "?psk=" + Esc(s) : "";
-        return $"{scheme}://{UserInfo(p)}{HostForUri(p.Address)}{port}{psk}#{Esc(p.Name)}";
+        var q = new List<string>();
+        if (PskOf(p) is { Length: > 0 } s)
+            q.Add("psk=" + Esc(s));
+        if (UsesPpp(p.Type))
+        {
+            if (PppAuthOf(p) is var auth && auth != PppAuthMethods[0])
+                q.Add("auth=" + auth);
+            if (EncryptionOf(p) is var enc && enc != DefaultEncryption(p.Type))
+                q.Add("enc=" + enc);
+        }
+        var query = q.Count > 0 ? "?" + string.Join('&', q) : "";
+        return $"{scheme}://{UserInfo(p)}{HostForUri(p.Address)}{port}{query}#{Esc(p.Name)}";
     }
 
     /// <summary>The port each Windows VPN uses (shown in the editor; only SSTP's can change).</summary>

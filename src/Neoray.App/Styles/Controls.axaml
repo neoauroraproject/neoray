@@ -779,6 +779,70 @@
     <Setter Property="Opacity" Value="0.5" />
   </Style>
 
+  <!-- Power button at the end of a server row: connect / switch / disconnect without leaving the list -->
+  <Style Selector="Button.connect">
+    <Setter Property="Width" Value="34" />
+    <Setter Property="Height" Value="34" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="CornerRadius" Value="999" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.connect /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Transitions">
+      <Transitions><BrushTransition Property="Background" Duration="0:0:0.14" /></Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Button.connect Path.ic">
+    <Setter Property="Width" Value="14" />
+    <Setter Property="Height" Value="14" />
+    <Setter Property="StrokeThickness" Value="2" />
+    <Setter Property="Stroke" Value="{Binding $parent[Button].Foreground}" />
+  </Style>
+  <Style Selector="Button.connect:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+  </Style>
+  <Style Selector="Button.connect:pointerover, Button.row.sel Button.connect:pointerover">
+    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+  </Style>
+  <Style Selector="Button.row.sel Button.connect">
+    <Setter Property="Background" Value="#26FFFFFF" />
+    <Setter Property="Foreground" Value="{DynamicResource OnActiveBrush}" />
+  </Style>
+  <Style Selector="Button.row.sel Button.connect:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#F2FFFFFF" />
+  </Style>
+  <!-- Connected through this server: filled accent; hover shows it will disconnect -->
+  <Style Selector="Button.connect.live, Button.row.sel Button.connect.live, Button.connect.live:pointerover, Button.row.sel Button.connect.live:pointerover">
+    <Setter Property="Foreground" Value="#FFFFFF" />
+  </Style>
+  <Style Selector="Button.connect.live /template/ ContentPresenter#PART_ContentPresenter, Button.row.sel Button.connect.live /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+  </Style>
+  <Style Selector="Button.connect.live:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.row.sel Button.connect.live:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource BadBrush}" />
+  </Style>
+  <!-- Dialing: the icon breathes until the tunnel is up -->
+  <Style Selector="Button.connect.dialing /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+  </Style>
+  <Style Selector="Button.connect.dialing, Button.row.sel Button.connect.dialing">
+    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+  </Style>
+  <Style Selector="Button.connect.dialing Path.ic">
+    <Style.Animations>
+      <Animation Duration="0:0:1.1" IterationCount="Infinite" PlaybackDirection="Alternate">
+        <KeyFrame Cue="0%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="Opacity" Value="0.3" /></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+
   <!-- Group header in the server list -->
   <Style Selector="Button.section">
     <Setter Property="HorizontalAlignment" Value="Stretch" />

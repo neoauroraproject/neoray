@@ -503,6 +503,7 @@ public partial class MainViewModel : ObservableObject
                 OnPropertyChanged("IsBusy");
                 OnPropertyChanged("CanRunSpeedTest");
                 SyncConnectButtonClasses();
+                SyncRowStates();
             });
         };
         _engine.Connection.CoreOutput += delegate(object? _, string line)
@@ -1036,6 +1037,7 @@ public partial class MainViewModel : ObservableObject
             {
                 Rules.Add(item4);
             }
+            SyncRowStates();
         });
     }
 
@@ -1115,6 +1117,7 @@ public partial class MainViewModel : ObservableObject
         }
         OnPropertyChanged(nameof(SelectedRow));
         OnPropertyChanged(nameof(HasSelectedRow));
+        SyncRowStates();
     }
 
     [RelayCommand]
@@ -1240,7 +1243,13 @@ public partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private async Task SelectProfileAsync(string? id)
+    private Task SelectProfileAsync(string? id) => UseProfileAsync(id, goHome: true);
+
+    /// <summary>
+    /// Makes <paramref name="id"/> the server Connect uses (switching the live connection to it),
+    /// and opens Home when <paramref name="goHome"/>.
+    /// </summary>
+    private async Task UseProfileAsync(string? id, bool goHome)
     {
         if (string.IsNullOrEmpty(id))
         {
@@ -1253,7 +1262,8 @@ public partial class MainViewModel : ObservableObject
         SelectedProfileId = id;
         await _engine.SelectProfileAsync(id);
         await RefreshSelectedLabelAsync();
-        SelectedTab = AppTab.Home;
+        if (goHome)
+            SelectedTab = AppTab.Home;
         if (!changed || !IsConnected)
         {
             return;
@@ -1885,6 +1895,22 @@ public partial class ProfileRow : ObservableObject
 
     [ObservableProperty]
     private bool _isSelected;
+
+    /// <summary>Open in the Servers page's details panel.</summary>
+    [ObservableProperty]
+    private bool _isViewed;
+
+    /// <summary>The server the connection runs on right now.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ConnectTip))]
+    private bool _isLive;
+
+    /// <summary>The server being connected to (Connecting…).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ConnectTip))]
+    private bool _isDialing;
+
+    public string ConnectTip => IsLive ? "Disconnect" : IsDialing ? "Connecting… (click to cancel)" : "Connect to this server";
 
     private static readonly IBrush Dim = new SolidColorBrush(Color.Parse("#7FA39E95"));
 

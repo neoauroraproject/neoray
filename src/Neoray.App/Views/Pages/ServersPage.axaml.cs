@@ -1,8 +1,10 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Neoray.App.ViewModels;
 
 namespace Neoray.App.Views.Pages;
@@ -31,6 +33,9 @@ public partial class ServersPage : UserControl
     // Double-click a server to edit it, like v2rayN.
     private void OnRowDoubleTapped(object? sender, TappedEventArgs e)
     {
+        // A double click on the row's power button is two connect clicks, not an edit.
+        if ((e.Source as Visual)?.FindAncestorOfType<Button>(includeSelf: true) is { } b && b.Classes.Contains("connect"))
+            return;
         if (sender is Control { DataContext: ProfileRow row } && DataContext is MainViewModel vm)
             vm.EditProfileCommand.Execute(row.Id);
     }

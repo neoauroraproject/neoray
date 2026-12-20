@@ -29,14 +29,8 @@ public static class RowMenu
 
         var items = new List<Item?>
         {
-            new("IcPower", vm.IsConnected && vm.SelectedProfileId == row.Id ? "Connected to this server" : "Connect to this server",
-                async () =>
-                {
-                    await vm.SelectProfileCommand.ExecuteAsync(row.Id);
-                    if (!vm.IsConnected && !vm.IsBusy)
-                        vm.ConnectToggleCommand.Execute(null);
-                },
-                Enabled: !(vm.IsConnected && vm.SelectedProfileId == row.Id)),
+            new("IcPower", row.IsLive ? "Disconnect" : vm.IsConnected ? "Switch to this server" : "Connect to this server",
+                () => vm.ConnectProfileCommand.ExecuteAsync(row.Id)),
             null,
             new("IcEdit", "Edit server", () => vm.EditProfileCommand.ExecuteAsync(row.Id)),
             new("IcQr", "Share (QR code)", () => vm.ShareProfileCommand.ExecuteAsync(row.Id)),

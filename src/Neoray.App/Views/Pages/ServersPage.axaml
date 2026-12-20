@@ -7,10 +7,11 @@
 
   <UserControl.Resources>
     <DataTemplate x:Key="ServerRow" x:DataType="vm:ProfileRow">
-      <Button Classes="row" Margin="0,0,0,6" Classes.sel="{Binding IsSelected}" DoubleTapped="OnRowDoubleTapped" ContextRequested="OnRowContext"
-              Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).SelectProfileCommand}"
+      <!-- Click: open in the details panel. The power button connects. -->
+      <Button Classes="row" Margin="0,0,0,6" Padding="10,10,10,10" Classes.sel="{Binding IsViewed}" DoubleTapped="OnRowDoubleTapped" ContextRequested="OnRowContext"
+              Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ViewProfileCommand}"
               CommandParameter="{Binding Id}">
-        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto">
           <Border Classes="flag lg">
             <Panel>
               <TextBlock Text="{Binding Initials}"/>
@@ -33,12 +34,17 @@
               <Border Classes="bar" Height="14" Background="{Binding Bar4}"/>
             </StackPanel>
           </StackPanel>
+          <Button Grid.Column="4" Classes="connect" Classes.live="{Binding IsLive}" Classes.dialing="{Binding IsDialing}" Margin="14,0,0,0"
+                  Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ConnectProfileCommand}"
+                  CommandParameter="{Binding Id}" ToolTip.Tip="{Binding ConnectTip}">
+            <Path Classes="ic" Data="{StaticResource IcPower}"/>
+          </Button>
         </Grid>
       </Button>
     </DataTemplate>
   </UserControl.Resources>
 
-  <!-- Servers: every server by source on the left; the one Connect uses, in detail, on the right. -->
+  <!-- Servers: every server by source on the left; the one you clicked, in detail, on the right. -->
   <Grid ColumnDefinitions="*,20,360">
 
     <!-- ═════════ List ═════════ -->
@@ -213,22 +219,22 @@
     <Grid Grid.Column="2" RowDefinitions="*,Auto">
       <Border Classes="card">
         <Panel>
-          <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" IsVisible="{Binding HasSelectedRow}">
+          <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" IsVisible="{Binding HasViewedRow}">
             <Grid ColumnDefinitions="Auto,*">
               <Border Classes="flag xl">
                 <Panel>
-                  <TextBlock Text="{Binding SelectedRow.Initials}"/>
-                  <Image Source="{Binding SelectedRow.FlagCode, Converter={x:Static conv:FlagConverter.Instance}}" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                  <TextBlock Text="{Binding ViewedRow.Initials}"/>
+                  <Image Source="{Binding ViewedRow.FlagCode, Converter={x:Static conv:FlagConverter.Instance}}" RenderOptions.BitmapInterpolationMode="HighQuality"/>
                   <Border Classes="flag-edge"/>
                 </Panel>
               </Border>
               <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center" Spacing="6">
-                <TextBlock Classes="h2" Text="{Binding SelectedRow.DisplayName}" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Classes="h2" Text="{Binding ViewedRow.DisplayName}" TextTrimming="CharacterEllipsis"/>
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                  <Border Classes="pill good" IsVisible="{Binding IsConnected}"><TextBlock Text="Connected"/></Border>
-                  <Border Classes="pill" IsVisible="{Binding !IsConnected}"><TextBlock Text="Ready"/></Border>
-                  <Border Classes="pill"><TextBlock Text="{Binding SelectedRow.Type}"/></Border>
-                  <Border Classes="pill active" IsVisible="{Binding SelectedRow.IsProtected, FallbackValue=False}">
+                  <Border Classes="pill good" IsVisible="{Binding ViewedIsLive}"><TextBlock Text="Connected"/></Border>
+                  <Border Classes="pill" IsVisible="{Binding !ViewedIsLive}"><TextBlock Text="{Binding ViewedStatusText}"/></Border>
+                  <Border Classes="pill"><TextBlock Text="{Binding ViewedRow.Type}"/></Border>
+                  <Border Classes="pill active" IsVisible="{Binding ViewedRow.IsProtected, FallbackValue=False}">
                     <StackPanel Orientation="Horizontal" Spacing="5">
                       <Path Classes="ic sm on-active" Width="12" Height="12" Data="{StaticResource IcLock}"/>
                       <TextBlock Text="Protected"/>
@@ -242,19 +248,19 @@
             <Grid Grid.Row="1" ColumnDefinitions="*,*" Margin="0,20,0,0">
               <StackPanel Spacing="2">
                 <TextBlock Classes="eyebrow" Text="Ping"/>
-                <TextBlock Classes="stat-value" Text="{Binding SelectedRow.LatencyText}"/>
+                <TextBlock Classes="stat-value" Text="{Binding ViewedRow.LatencyText}"/>
               </StackPanel>
               <StackPanel Grid.Column="1" Spacing="2">
                 <TextBlock Classes="eyebrow" Text="Speed"/>
-                <TextBlock Classes="stat-value" Text="{Binding SelectedRow.SpeedMbps, StringFormat={}{0:0.0} Mbps, FallbackValue='—', TargetNullValue='—'}"/>
+                <TextBlock Classes="stat-value" Text="{Binding ViewedRow.SpeedMbps, StringFormat={}{0:0.0} Mbps, FallbackValue='—', TargetNullValue='—'}"/>
               </StackPanel>
             </Grid>
 
             <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" Margin="0,16,0,0">
-              <Button Classes="btn sm" Command="{Binding TestProfilePingCommand}" CommandParameter="{Binding SelectedRow.Id}">
+              <Button Classes="btn sm" Command="{Binding TestProfilePingCommand}" CommandParameter="{Binding ViewedRow.Id}">
                 <StackPanel Orientation="Horizontal" Spacing="6"><Path Classes="ic sm" Data="{StaticResource IcActivity}"/><TextBlock Text="Ping"/></StackPanel>
               </Button>
-              <Button Classes="btn sm" Command="{Binding TestProfileSpeedCommand}" CommandParameter="{Binding SelectedRow.Id}">
+              <Button Classes="btn sm" Command="{Binding TestProfileSpeedCommand}" CommandParameter="{Binding ViewedRow.Id}">
                 <StackPanel Orientation="Horizontal" Spacing="6"><Path Classes="ic sm" Data="{StaticResource IcBolt}"/><TextBlock Text="Speed test"/></StackPanel>
               </Button>
             </StackPanel>
@@ -264,33 +270,33 @@
               <Border Classes="divider"/>
               <Grid ColumnDefinitions="Auto,*" Margin="0,14">
                 <TextBlock Classes="sub" Text="Protocol"/>
-                <TextBlock Grid.Column="1" Text="{Binding SelectedRow.Type}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                <TextBlock Grid.Column="1" Text="{Binding ViewedRow.Type}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Right"/>
               </Grid>
               <Border Classes="divider"/>
               <Grid ColumnDefinitions="Auto,*" Margin="0,14">
                 <TextBlock Classes="sub" Text="Details"/>
-                <TextBlock Grid.Column="1" Text="{Binding SelectedRow.Meta}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Right"
+                <TextBlock Grid.Column="1" Text="{Binding ViewedRow.Meta}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Right"
                            TextTrimming="CharacterEllipsis" Margin="16,0,0,0"/>
               </Grid>
               <Border Classes="divider"/>
             </StackPanel>
 
             <StackPanel Grid.Row="4" Spacing="8">
-              <Button Classes="btn ink lg" HorizontalAlignment="Stretch" Command="{Binding ConnectToggleCommand}">
+              <Button Classes="btn ink lg" HorizontalAlignment="Stretch" Command="{Binding ConnectProfileCommand}" CommandParameter="{Binding ViewedRow.Id}">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                   <Path Classes="ic sm" Data="{StaticResource IcPower}"/>
-                  <TextBlock Text="{Binding ConnectButtonText}"/>
+                  <TextBlock Text="{Binding ViewedConnectText}"/>
                 </StackPanel>
               </Button>
-              <Button Classes="btn soft" HorizontalAlignment="Stretch" Command="{Binding OpenLockSheetCommand}" CommandParameter="{Binding SelectedRow.Id}"
-                      IsVisible="{Binding SelectedRow.CanShare, FallbackValue=False}" ToolTip.Tip="A link only Neoray can open, with a password and an end date">
+              <Button Classes="btn soft" HorizontalAlignment="Stretch" Command="{Binding OpenLockSheetCommand}" CommandParameter="{Binding ViewedRow.Id}"
+                      IsVisible="{Binding ViewedRow.CanShare, FallbackValue=False}" ToolTip.Tip="A link only Neoray can open, with a password and an end date">
                 <StackPanel Orientation="Horizontal" Spacing="8"><Path Classes="ic sm" Data="{StaticResource IcLock}"/><TextBlock Text="Lock &amp; share"/></StackPanel>
               </Button>
-              <Grid ColumnDefinitions="*,8,*,8,Auto" IsVisible="{Binding SelectedRow.CanShare, FallbackValue=False}">
-                <Button Classes="btn" HorizontalAlignment="Stretch" Command="{Binding ShareProfileCommand}" CommandParameter="{Binding SelectedRow.Id}">
+              <Grid ColumnDefinitions="*,8,*,8,Auto" IsVisible="{Binding ViewedRow.CanShare, FallbackValue=False}">
+                <Button Classes="btn" HorizontalAlignment="Stretch" Command="{Binding ShareProfileCommand}" CommandParameter="{Binding ViewedRow.Id}">
                   <StackPanel Orientation="Horizontal" Spacing="8"><Path Classes="ic sm" Data="{StaticResource IcQr}"/><TextBlock Text="Share"/></StackPanel>
                 </Button>
-                <Button Grid.Column="2" Classes="btn" HorizontalAlignment="Stretch" Command="{Binding EditProfileCommand}" CommandParameter="{Binding SelectedRow.Id}">
+                <Button Grid.Column="2" Classes="btn" HorizontalAlignment="Stretch" Command="{Binding EditProfileCommand}" CommandParameter="{Binding ViewedRow.Id}">
                   <StackPanel Orientation="Horizontal" Spacing="8"><Path Classes="ic sm" Data="{StaticResource IcEdit}"/><TextBlock Text="Edit"/></StackPanel>
                 </Button>
                 <Button Grid.Column="4" Classes="icon tinted" ToolTip.Tip="More">
@@ -298,13 +304,13 @@
                   <Button.Flyout>
                     <Flyout Placement="TopEdgeAlignedRight" FlyoutPresenterClasses="menu" Opened="OnFlyoutOpened">
                       <StackPanel Width="210" Spacing="2">
-                        <Button Classes="menu-item" Click="OnMenuItemClick" Command="{Binding CopyProfileLinkCommand}" CommandParameter="{Binding SelectedRow.Id}">
+                        <Button Classes="menu-item" Click="OnMenuItemClick" Command="{Binding CopyProfileLinkCommand}" CommandParameter="{Binding ViewedRow.Id}">
                           <StackPanel Orientation="Horizontal" Spacing="12"><Path Classes="ic sm" Data="{StaticResource IcCopy}"/><TextBlock Text="Copy link" FontSize="14"/></StackPanel>
                         </Button>
-                        <Button Classes="menu-item" Click="OnMenuItemClick" Command="{Binding DuplicateProfileCommand}" CommandParameter="{Binding SelectedRow.Id}">
+                        <Button Classes="menu-item" Click="OnMenuItemClick" Command="{Binding DuplicateProfileCommand}" CommandParameter="{Binding ViewedRow.Id}">
                           <StackPanel Orientation="Horizontal" Spacing="12"><Path Classes="ic sm" Data="{StaticResource IcDuplicate}"/><TextBlock Text="Duplicate" FontSize="14"/></StackPanel>
                         </Button>
-                        <Button Classes="menu-item" Click="OnMenuItemClick" Command="{Binding DeleteProfileCommand}" CommandParameter="{Binding SelectedRow.Id}">
+                        <Button Classes="menu-item" Click="OnMenuItemClick" Command="{Binding DeleteProfileCommand}" CommandParameter="{Binding ViewedRow.Id}">
                           <StackPanel Orientation="Horizontal" Spacing="12"><Path Classes="ic sm bad" Data="{StaticResource IcTrash}"/><TextBlock Text="Remove" FontSize="14" Foreground="{DynamicResource BadBrush}"/></StackPanel>
                         </Button>
                       </StackPanel>
@@ -315,7 +321,7 @@
             </StackPanel>
           </Grid>
 
-          <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="6" IsVisible="{Binding !HasSelectedRow}">
+          <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="6" IsVisible="{Binding !HasViewedRow}">
             <TextBlock Classes="h3" Text="No server chosen" HorizontalAlignment="Center"/>
             <TextBlock Classes="sub" Text="Pick one from the list to see it here." HorizontalAlignment="Center"/>
           </StackPanel>

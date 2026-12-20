@@ -227,6 +227,58 @@ public class ClassicVpnTests
     }
 
     [Fact]
+    public void L2tp_ipsec_options_round_trip_and_reach_windows()
+    {
+        const string link = "l2tp://bob:pw@vpn.example.org?psk=k3y&auth=chap&enc=required#Office";
+        var p = ShareLinkParser.Parse(link)!;
+
+        Assert.Equal("k3y", VpnConfigParser.PskOf(p));
+        Assert.Equal("chap", VpnConfigParser.PppAuthOf(p));
+        Assert.Equal("required", VpnConfigParser.EncryptionOf(p));
+        Assert.Equal(link, ShareLinkWriter.Write(p));
+
+        var script = WindowsVpnCarrier.BuildEntryScript(p);
+        Assert.Contains("AuthenticationMethod = 'Chap'", script);
+        // MPPE needs MS-CHAP v2 keys: Windows refuses CHAP with encryption required, so it is relaxed.
+        Assert.Contains("EncryptionLevel = 'Optional'", script);
+        Assert.Contains("$p.L2tpPsk = 'k3y'", script);
+    }
+
+    [Fact]
+    public void L2tp_defaults_stay_out_of_the_link()
+    {
+        var p = ShareLinkParser.Parse("l2tp://bob:pw@vpn.example.org?auth=MS-CHAPv2&enc=optional#x")!;
+        Assert.Equal("l2tp://bob:pw@vpn.example.org#x", ShareLinkWriter.Write(p));
+
+        var script = WindowsVpnCarrier.BuildEntryScript(p);
+        Assert.Contains("AuthenticationMethod = 'MSChapv2'", script);
+        Assert.Contains("EncryptionLevel = 'Optional'", script);
+        Assert.DoesNotContain("L2tpPsk", script); // no key: IPsec signs in with a certificate
+
+        var sstp = ShareLinkParser.Parse("sstp://bob:pw@s.example.org?enc=maximum#s")!;
+        Assert.Contains("EncryptionLevel = 'Maximum'", WindowsVpnCarrier.BuildEntryScript(sstp));
+        Assert.Equal("sstp://bob:pw@s.example.org?enc=maximum#s", ShareLinkWriter.Write(sstp));
+    }
+
+    [Fact]
+    public void L2tp_errors_point_at_ipsec()
+    {
+        Assert.Contains("IPsec", WindowsVpnCarrier.ExplainRasError(789, "", ProtocolType.L2TP));
+        Assert.Contains("sign-in method", WindowsVpnCarrier.ExplainRasError(919, "", ProtocolType.SSTP));
+        Assert.Contains("certificate", WindowsVpnCarrier.ExplainRasError(13806, "", ProtocolType.IKEv2));
+    }
+
+    [Theory]
+    [InlineData("client\nremote a 1194\nauth-user-pass\n", true)]
+    [InlineData("client\nremote a 1194\nauth-user-pass login.txt\n", true)]
+    [InlineData("client\nremote a 1194\nauth-user-pass\n<auth-user-pass>\nbob\npw\n</auth-user-pass>\n", false)]
+    [InlineData("client\nremote a 1194\n# auth-user-pass\n", false)]
+    public void OpenVpn_knows_when_the_file_wants_a_login(string config, bool needs)
+    {
+        Assert.Equal(needs, OpenVpnCarrier.NeedsLogin(config));
+    }
+
+    [Fact]
     public void Sing_box_sends_proxy_traffic_through_the_tunnel_adapter()
     {
         var p = ShareLinkParser.Parse("l2tp://bob:secret@l2tp.example.org?psk=k#Home")!;

@@ -154,6 +154,21 @@
             </Button>
           </Grid>
 
+          <!-- A login instead of a link: L2TP/IPsec and the other Windows VPNs -->
+          <Button Classes="row" Margin="0" Command="{Binding NewServerCommand}" CommandParameter="L2TP"
+                  ToolTip.Tip="Server address, username, password and IPsec key">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <Border Width="36" Height="36" CornerRadius="999" Background="{DynamicResource SurfaceBrush}">
+                <Path Classes="ic sm" Data="{StaticResource IcEdit}"/>
+              </Border>
+              <StackPanel Grid.Column="1" Margin="12,0" Spacing="1" VerticalAlignment="Center">
+                <TextBlock Text="Enter details by hand" FontSize="14" FontWeight="SemiBold"/>
+                <TextBlock Classes="sub" Text="L2TP/IPsec, IKEv2, SSTP or PPTP: an address, a login and a key" TextTrimming="CharacterEllipsis"/>
+              </StackPanel>
+              <Path Grid.Column="2" Classes="ic sm muted" Data="{StaticResource IcChevronDown}" RenderTransform="rotate(-90deg)"/>
+            </Grid>
+          </Button>
+
           <StackPanel Spacing="8">
             <TextBlock Classes="eyebrow" Text="Or type or paste here"/>
             <TextBox Classes="field area mono" Height="120" Text="{Binding ImportText}"
@@ -286,8 +301,8 @@
         <StackPanel Spacing="16" DataContext="{Binding Editor}" x:DataType="vm:ServerEditor">
           <Grid ColumnDefinitions="*,Auto">
             <StackPanel Spacing="3">
-              <TextBlock Classes="h2" Text="Edit server"/>
-              <TextBlock Classes="sub" Text="{Binding ProtocolName, StringFormat='{}{0} · changes are saved into the share link too'}"/>
+              <TextBlock Classes="h2" Text="{Binding SheetTitle}"/>
+              <TextBlock Classes="sub" Text="{Binding SheetSubtitle}" TextWrapping="Wrap"/>
             </StackPanel>
             <Button Grid.Column="1" Classes="icon" VerticalAlignment="Top" ToolTip.Tip="Close"
                     Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CloseSheetsCommand}">
@@ -297,16 +312,20 @@
 
           <ScrollViewer MaxHeight="470" Padding="0,0,8,0">
             <StackPanel Spacing="12">
+              <StackPanel Spacing="6" IsVisible="{Binding IsNew}">
+                <TextBlock Classes="eyebrow" Text="Type"/>
+                <ComboBox ItemsSource="{x:Static vm:ServerEditor.NewProtocols}" SelectedItem="{Binding Protocol}" HorizontalAlignment="Stretch"/>
+              </StackPanel>
               <StackPanel Spacing="6">
                 <TextBlock Classes="eyebrow" Text="Name"/>
-                <TextBox Classes="field" Text="{Binding Name}"/>
+                <TextBox Classes="field" Text="{Binding Name}" Watermark="Optional: how it shows in the list"/>
               </StackPanel>
               <Grid ColumnDefinitions="*,12,170">
-                <StackPanel Spacing="6">
-                  <TextBlock Classes="eyebrow" Text="Address"/>
-                  <TextBox Classes="field mono" Text="{Binding Address}"/>
+                <StackPanel Spacing="6" Grid.ColumnSpan="{Binding AddressSpan}">
+                  <TextBlock Classes="eyebrow" Text="Server address"/>
+                  <TextBox Classes="field mono" Text="{Binding Address}" Watermark="vpn.example.com or 203.0.113.10"/>
                 </StackPanel>
-                <StackPanel Grid.Column="2" Spacing="6">
+                <StackPanel Grid.Column="2" Spacing="6" IsVisible="{Binding ShowPort}">
                   <TextBlock Classes="eyebrow" Text="Port"/>
                   <NumericUpDown Value="{Binding Port}" Minimum="1" Maximum="65535" Increment="1" FormatString="0"/>
                 </StackPanel>
@@ -324,10 +343,55 @@
                 <TextBox Classes="field mono" Text="{Binding Password}" IsVisible="{Binding !IsClassicVpn}"/>
                 <TextBox Classes="field mono" Text="{Binding Password}" PasswordChar="•" IsVisible="{Binding IsClassicVpn}"/>
               </StackPanel>
-              <StackPanel Spacing="6" IsVisible="{Binding ShowPsk}">
-                <TextBlock Classes="eyebrow" Text="Pre-shared key (IPsec)"/>
-                <TextBox Classes="field mono" Text="{Binding Psk}" PasswordChar="•" Watermark="Leave empty for certificate sign-in"/>
-              </StackPanel>
+              <!-- L2TP/IPsec: how IPsec signs in, and NAT-T -->
+              <Border Classes="panel" Padding="16,14" IsVisible="{Binding ShowIpsec}">
+                <StackPanel Spacing="12">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                      <TextBlock Classes="h3" Text="IPsec"/>
+                      <TextBlock Classes="sub" Text="How this PC proves itself to the server" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <Border Grid.Column="1" Classes="seg" VerticalAlignment="Center">
+                      <StackPanel Orientation="Horizontal" Spacing="2">
+                        <Button Classes.on="{Binding IpsecUsesPsk}" Command="{Binding SetIpsecModeCommand}" CommandParameter="psk" Content="Pre-shared key"/>
+                        <Button Classes.on="{Binding IpsecUsesCertificate}" Command="{Binding SetIpsecModeCommand}" CommandParameter="cert" Content="Certificate"/>
+                      </StackPanel>
+                    </Border>
+                  </Grid>
+                  <StackPanel Spacing="6" IsVisible="{Binding ShowPsk}">
+                    <TextBlock Classes="eyebrow" Text="Pre-shared key (secret / PSK)"/>
+                    <TextBox Classes="field mono" Text="{Binding Psk}" PasswordChar="•" Watermark="The IPsec key your provider gave you"/>
+                  </StackPanel>
+                  <TextBlock Classes="sub" TextWrapping="Wrap" IsVisible="{Binding IpsecUsesCertificate}"
+                             Text="Windows checks the server's certificate. The authority that issued it must be in this computer's Trusted Root store (certlm.msc)."/>
+                  <Border Classes="divider"/>
+                  <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Spacing="2" VerticalAlignment="Center" Margin="0,0,12,0">
+                      <TextBlock Classes="h3" Text="NAT traversal (NAT-T)"/>
+                      <TextBlock Classes="sub" Text="{Binding NatTraversalText}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <Button Grid.Column="1" Classes="btn sm soft" VerticalAlignment="Center" IsVisible="{Binding !NatTraversalEnabled}"
+                            Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).AllowL2tpNatTraversalCommand}"
+                            ToolTip.Tip="Sets Windows' AssumeUDPEncapsulationContextOnSendRule to 2 and restarts the IPsec services">
+                      <TextBlock Text="Allow NAT-T"/>
+                    </Button>
+                    <Path Grid.Column="1" Classes="ic sm good" Data="{StaticResource IcCheck}" IsVisible="{Binding NatTraversalEnabled}"/>
+                  </Grid>
+                </StackPanel>
+              </Border>
+
+              <!-- Sign-in inside the tunnel (PPP): L2TP, SSTP, PPTP -->
+              <Grid ColumnDefinitions="*,12,*" IsVisible="{Binding ShowPppOptions}">
+                <StackPanel Spacing="6">
+                  <TextBlock Classes="eyebrow" Text="Sign-in method"/>
+                  <ComboBox ItemsSource="{x:Static vm:ServerEditor.PppAuthChoices}" SelectedItem="{Binding PppAuth}" HorizontalAlignment="Stretch"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="6">
+                  <TextBlock Classes="eyebrow" Text="Data encryption"/>
+                  <ComboBox ItemsSource="{x:Static vm:ServerEditor.EncryptionChoices}" SelectedItem="{Binding EncryptionLevel}" HorizontalAlignment="Stretch"/>
+                </StackPanel>
+              </Grid>
+              <TextBlock Classes="sub" TextWrapping="Wrap" Text="{Binding PppNote}" IsVisible="{Binding ShowPppOptions}"/>
               <TextBlock Classes="sub" TextWrapping="Wrap" IsVisible="{Binding IsOpenVpn}"
                          Text="Certificates and settings come from the .ovpn file. Neoray keeps routing and DNS to itself, so the file's redirect-gateway and DNS lines are ignored."/>
               <StackPanel Spacing="6" IsVisible="{Binding ShowVmessCipher}">
@@ -406,7 +470,7 @@
             <Button Classes="btn primary" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).SaveProfileEditCommand}">
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <Path Classes="ic sm" Data="{StaticResource IcCheck}"/>
-                <TextBlock Text="Save" FontWeight="SemiBold"/>
+                <TextBlock Text="{Binding SaveText}" FontWeight="SemiBold"/>
               </StackPanel>
             </Button>
           </StackPanel>

@@ -67,6 +67,10 @@ public sealed class OpenVpnCarrier : ICarrier
             "OpenVPN isn't installed. Open Settings → Logs and components and click “Get OpenVPN”, or install OpenVPN 2.6 from openvpn.net.");
         var config = VpnConfigParser.OpenVpnConfigOf(profile)
                      ?? throw new InvalidOperationException("This OpenVPN server has no config. Import its .ovpn file again.");
+        // Neoray drops the file's auth-user-pass (it would prompt on a console nobody sees); without
+        // a saved login the server would answer AUTH_FAILED, which reads like a wrong password.
+        if (string.IsNullOrEmpty(profile.Username) && NeedsLogin(config))
+            throw new InvalidOperationException("This OpenVPN server needs a username and password. Edit the server and add them.");
 
         _workDir = Path.Combine(_paths.Data, "openvpn");
         Directory.CreateDirectory(_workDir);
@@ -217,6 +221,29 @@ public sealed class OpenVpnCarrier : ICarrier
         if (replaceRemote)
             sb.Append($"remote {profile.Address} {(profile.Port > 0 ? profile.Port : 1194)} {(string.Equals(profile.Network, "tcp", StringComparison.OrdinalIgnoreCase) ? "tcp-client" : "udp")}\n");
         return sb.ToString();
+    }
+
+    /// <summary>The .ovpn asks for a username and password (auth-user-pass with no inline login).</summary>
+    internal static bool NeedsLogin(string config)
+    {
+        var asks = false;
+        var inBlock = false;
+        foreach (var raw in config.Replace("\r\n", "\n").Split('\n'))
+        {
+            var t = raw.Trim();
+            if (t.StartsWith("<auth-user-pass>", StringComparison.OrdinalIgnoreCase))
+                return false; // the login is inside the file
+            if (t.StartsWith("</", StringComparison.Ordinal)) { inBlock = false; continue; }
+            if (t.StartsWith('<')) { inBlock = !t.Equals("<connection>", StringComparison.OrdinalIgnoreCase); continue; }
+            if (inBlock || t.Length == 0 || t[0] is '#' or ';')
+                continue;
+            var word = t.Split(' ', '\t')[0];
+            if (!word.Equals("auth-user-pass", StringComparison.OrdinalIgnoreCase))
+                continue;
+            // "auth-user-pass file" reads a file next to the .ovpn, which Neoray doesn't keep: still a login to ask for.
+            asks = true;
+        }
+        return asks;
     }
 
     /// <summary>Asks the management interface for the tunnel's own address ("state" → …,CONNECTED,SUCCESS,10.8.0.6,…).</summary>

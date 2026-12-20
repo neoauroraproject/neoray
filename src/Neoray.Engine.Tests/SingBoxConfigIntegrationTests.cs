@@ -129,6 +129,62 @@ public class SingBoxConfigIntegrationTests
         }
     }
 
+    // WireGuard is an endpoint since sing-box 1.13 (the outbound is gone): proxy and TUN must both pass check.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Build_WireGuard_IsAnEndpointThatSingBoxAccepts(bool tun)
+    {
+        var profile = Neoray.Protocols.Parsing.VpnConfigParser.ParseWireGuardConf("""
+            [Interface]
+            PrivateKey = yAnz5TF+lXXJte14tji3zlMNq+hd2rYUIgJBgB3fBmk=
+            Address = 10.0.0.2/32, fd00::2/128
+            MTU = 1280
+            DNS = 1.1.1.1
+            [Peer]
+            PublicKey = xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=
+            PresharedKey = mS0eJnB7v5ZmV2Uh1ZtQ3m6tLwq8D3S3pYb0m9mJm2U=
+            AllowedIPs = 0.0.0.0/0, ::/0
+            Endpoint = wg.example.com:51820
+            PersistentKeepalive = 25
+            """, "wg")!;
+        var settings = new AppSettings
+        {
+            MixedPort = 20921, HttpPort = 20922, SocksPort = 20923,
+            ConnectionMode = tun ? ConnectionMode.Tun : ConnectionMode.Proxy,
+        };
+        var json = new SingBoxConfigBuilder().Build(profile, settings, routeRules: null, includeTun: tun);
+        var root = System.Text.Json.Nodes.JsonNode.Parse(json)!;
+        var wg = root["endpoints"]![0]!;
+        Assert.Equal("wireguard", wg["type"]!.GetValue<string>());
+        Assert.Equal("proxy", wg["tag"]!.GetValue<string>());
+        Assert.Equal(1280, wg["mtu"]!.GetValue<int>());
+        Assert.Equal(25, wg["peers"]![0]!["persistent_keepalive_interval"]!.GetValue<int>());
+        Assert.DoesNotContain(root["outbounds"]!.AsArray(), o => o!["type"]!.GetValue<string>() == "wireguard");
+
+        var singBoxExe = ResolveSingBox();
+        if (singBoxExe is null)
+            return;
+        var cfgPath = Path.Combine(Path.GetTempPath(), $"neo-wg-{Guid.NewGuid():N}.json");
+        File.WriteAllText(cfgPath, json);
+        try
+        {
+            var psi = new ProcessStartInfo(singBoxExe, $"check -c \"{cfgPath}\"")
+            {
+                UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true,
+            };
+            using var p = Process.Start(psi)!;
+            var err = p.StandardError.ReadToEnd();
+            p.WaitForExit(10000);
+            Assert.True(p.ExitCode == 0, $"sing-box check failed: {err}\n{json}");
+            Assert.DoesNotContain("deprecated", err, StringComparison.OrdinalIgnoreCase);
+        }
+        finally
+        {
+            File.Delete(cfgPath);
+        }
+    }
+
     private static string? ResolveSingBox()
     {
         var path = Path.Combine(

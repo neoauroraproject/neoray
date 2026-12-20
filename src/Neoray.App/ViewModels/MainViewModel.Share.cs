@@ -14,11 +14,12 @@ namespace Neoray.App.ViewModels;
 /// <summary>Editable copy of one server, shown in the edit sheet (v2rayN-style form).</summary>
 public sealed partial class ServerEditor : ObservableObject
 {
-    public ServerEditor(ProxyProfile p, string groupId)
+    public ServerEditor(ProxyProfile p, string groupId, bool isNew = false)
     {
         Source = p;
         GroupId = groupId;
-        Protocol = p.Type;
+        IsNew = isNew;
+        _protocol = p.Type;
         _name = p.Name;
         _address = p.Address;
         _port = p.Port;
@@ -26,6 +27,10 @@ public sealed partial class ServerEditor : ObservableObject
         _password = p.Password ?? "";
         _username = p.Username ?? "";
         _psk = VpnConfigParser.PskOf(p) ?? "";
+        // An L2TP server without a key signs IPsec in with a certificate; a new one starts on a key.
+        _ipsecUsesCertificate = p.Type == ProtocolType.L2TP && !isNew && string.IsNullOrEmpty(_psk);
+        _pppAuth = PppAuthLabel(VpnConfigParser.PppAuthOf(p));
+        _encryptionLevel = EncryptionLabel(VpnConfigParser.EncryptionOf(p));
         _encryption = p.Encryption ?? "";
         _flow = p.Flow ?? "";
         _network = string.IsNullOrWhiteSpace(p.Network) ? "tcp" : p.Network!;
@@ -42,8 +47,84 @@ public sealed partial class ServerEditor : ObservableObject
 
     public ProxyProfile Source { get; }
     public string GroupId { get; }
-    public ProtocolType Protocol { get; }
-    public string ProtocolName => Protocol.ToString();
+
+    /// <summary>A server typed in by hand (Add servers → Enter details): its type can still change.</summary>
+    public bool IsNew { get; }
+
+    public string SheetTitle => IsNew ? "New server" : "Edit server";
+    public string SheetSubtitle => IsNew
+        ? "Enter the details your provider gave you. Windows connects these itself: nothing to install."
+        : $"{ProtocolName} · changes are saved into the share link too";
+    public string SaveText => IsNew ? "Add server" : "Save";
+
+    [ObservableProperty] private ProtocolType _protocol;
+    public string ProtocolName => Protocol switch
+    {
+        ProtocolType.L2TP => "L2TP/IPsec",
+        _ => Protocol.ToString(),
+    };
+
+    /// <summary>Types a new server can be: the ones Windows dials itself.</summary>
+    public static IReadOnlyList<ProtocolType> NewProtocols { get; } = [ProtocolType.L2TP, ProtocolType.IKEv2, ProtocolType.SSTP, ProtocolType.PPTP];
+
+    partial void OnProtocolChanged(ProtocolType oldValue, ProtocolType newValue)
+    {
+        // The port follows the type unless it was typed in.
+        if (Port == VpnConfigParser.DefaultPort(oldValue) || Port <= 0)
+            Port = VpnConfigParser.DefaultPort(newValue);
+        EncryptionLevel = EncryptionLabel(VpnConfigParser.DefaultEncryption(newValue));
+        OnPropertyChanged(string.Empty); // every Show* flag depends on the type
+    }
+
+    // ── L2TP/IPsec and the other Windows VPNs ──────────────────────────────
+
+    public static IReadOnlyList<string> PppAuthChoices { get; } = ["MS-CHAP v2", "CHAP", "PAP"];
+    public static IReadOnlyList<string> EncryptionChoices { get; } = ["Optional", "Required", "Maximum"];
+
+    private static string PppAuthLabel(string value) => value switch { "pap" => "PAP", "chap" => "CHAP", _ => "MS-CHAP v2" };
+    private static string PppAuthValue(string? label) => label switch { "PAP" => "pap", "CHAP" => "chap", _ => "mschapv2" };
+    private static string EncryptionLabel(string value) => value switch { "maximum" => "Maximum", "required" => "Required", _ => "Optional" };
+    private static string EncryptionValue(string? label) => (label ?? "Optional").ToLowerInvariant();
+
+    /// <summary>Sign-in method inside the tunnel (PPP): MS-CHAP v2, CHAP or PAP.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(PppNote))] private string _pppAuth;
+
+    /// <summary>PPP data encryption: Optional, Required or Maximum.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(PppNote))] private string _encryptionLevel;
+
+    /// <summary>L2TP: IPsec signs in with the server's certificate instead of a pre-shared key.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IpsecUsesPsk), nameof(ShowPsk))]
+    private bool _ipsecUsesCertificate;
+
+    public bool IpsecUsesPsk
+    {
+        get => !IpsecUsesCertificate;
+        set => IpsecUsesCertificate = !value;
+    }
+
+    public bool ShowPppOptions => VpnConfigParser.UsesPpp(Protocol);
+
+    [RelayCommand]
+    private void SetIpsecMode(string? mode) => IpsecUsesCertificate = mode == "cert";
+
+    /// <summary>Windows fixes the port of L2TP, IKEv2 and PPTP; only SSTP's can move.</summary>
+    public bool ShowPort => !VpnConfigParser.IsWindowsVpn(Protocol) || Protocol == ProtocolType.SSTP;
+    public int AddressSpan => ShowPort ? 1 : 3;
+    public bool ShowIpsec => Protocol == ProtocolType.L2TP;
+
+    public string PppNote => PppAuth is "PAP" or "CHAP" && EncryptionLevel != "Optional"
+        ? "PAP and CHAP can't carry PPP encryption, so Neoray uses Optional for them" + (Protocol == ProtocolType.L2TP ? " (IPsec still encrypts everything)." : ".")
+        : Protocol == ProtocolType.L2TP
+            ? "IPsec encrypts the whole L2TP tunnel; PPP encryption on top is optional."
+            : "";
+
+    /// <summary>Windows setting for L2TP servers behind NAT (error 809 without it).</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(NatTraversalText))] private bool _natTraversalEnabled = Neoray.Engine.Carriers.L2tpNatTraversal.IsEnabled();
+
+    public string NatTraversalText => NatTraversalEnabled
+        ? "On: Windows can reach L2TP servers behind NAT."
+        : "Most L2TP servers sit behind NAT. If connecting ends in error 809, allow NAT-T (a Windows setting).";
 
     [ObservableProperty] private string _name;
     [ObservableProperty] private string _address;
@@ -85,7 +166,7 @@ public sealed partial class ServerEditor : ObservableObject
     /// <summary>OpenVPN and the Windows VPNs: a username and password, plus L2TP's pre-shared key.</summary>
     public bool IsClassicVpn => VpnConfigParser.IsCarrier(Protocol);
     public bool ShowUsername => IsClassicVpn;
-    public bool ShowPsk => Protocol == ProtocolType.L2TP;
+    public bool ShowPsk => Protocol == ProtocolType.L2TP && IpsecUsesPsk;
     public bool IsOpenVpn => Protocol == ProtocolType.OpenVPN;
 
     public bool ShowUuid => Protocol is ProtocolType.VLESS or ProtocolType.VMess or ProtocolType.TUIC;
@@ -104,13 +185,24 @@ public sealed partial class ServerEditor : ObservableObject
     public string PathLabel => IsGrpc ? "Service name" : "Path";
     public bool IsLimited => !IsFullEdit;
 
-    private static string? WithPsk(string? extraJson, string? psk)
+    /// <summary>The Windows VPN options (IPsec key, PPP method, encryption) written into the profile's extras.</summary>
+    private string? WithWindowsVpnOptions(string? extraJson)
     {
         var o = (string.IsNullOrWhiteSpace(extraJson) ? null : System.Text.Json.Nodes.JsonNode.Parse(extraJson) as System.Text.Json.Nodes.JsonObject)
                 ?? new System.Text.Json.Nodes.JsonObject();
-        if (psk is null) o.Remove(VpnConfigParser.PskKey);
-        else o[VpnConfigParser.PskKey] = psk;
+        var psk = ShowPsk && !string.IsNullOrWhiteSpace(Psk) ? Psk.Trim() : null;
+        Set(VpnConfigParser.PskKey, psk);
+        var auth = PppAuthValue(PppAuth);
+        Set(VpnConfigParser.AuthKey, ShowPppOptions && auth != VpnConfigParser.PppAuthMethods[0] ? auth : null);
+        var enc = EncryptionValue(EncryptionLevel);
+        Set(VpnConfigParser.EncryptionKey, ShowPppOptions && enc != VpnConfigParser.DefaultEncryption(Protocol) ? enc : null);
         return o.Count == 0 ? null : o.ToJsonString();
+
+        void Set(string key, string? value)
+        {
+            if (value is null) o.Remove(key);
+            else o[key] = value;
+        }
     }
 
     public ProxyProfile ToProfile()
@@ -120,7 +212,7 @@ public sealed partial class ServerEditor : ObservableObject
         var copy = new ProxyProfile
         {
             Id = p.Id,
-            Type = p.Type,
+            Type = Protocol,
             Name = Name.Trim(),
             Address = Address.Trim(),
             Port = Port,
@@ -140,7 +232,7 @@ public sealed partial class ServerEditor : ObservableObject
             Path = ShowTransport ? (IsGrpc ? null : N(Path)) : p.Path,
             ServiceName = ShowTransport ? (IsGrpc ? N(Path) : null) : p.ServiceName,
             Host = ShowTransport && ShowHost ? N(Host) : (ShowTransport ? null : p.Host),
-            ExtraJson = ShowPsk ? WithPsk(p.ExtraJson, N(Psk)) : p.ExtraJson,
+            ExtraJson = VpnConfigParser.IsWindowsVpn(Protocol) ? WithWindowsVpnOptions(p.ExtraJson) : p.ExtraJson,
             RawShareLink = p.RawShareLink,
             GroupId = p.GroupId,
             LatencyMs = p.LatencyMs,
@@ -228,14 +320,61 @@ public partial class MainViewModel
         IsEditSheetOpen = true;
     }
 
+    /// <summary>Add servers → Enter details: an empty L2TP/IPsec (or IKEv2, SSTP, PPTP) server to fill in.</summary>
+    [RelayCommand]
+    private void NewServer(string? type)
+    {
+        var protocol = Enum.TryParse<ProtocolType>(type, out var t) && ServerEditor.NewProtocols.Contains(t) ? t : ProtocolType.L2TP;
+        var blank = new ProxyProfile { Type = protocol, Port = VpnConfigParser.DefaultPort(protocol) };
+        Editor = new ServerEditor(blank, "", isNew: true);
+        IsAddSheetOpen = false;
+        IsEditSheetOpen = true;
+    }
+
+    /// <summary>Lets Windows reach L2TP/IPsec servers behind NAT (fixes error 809).</summary>
+    [RelayCommand]
+    private async Task AllowL2tpNatTraversalAsync()
+    {
+        try
+        {
+            var applied = await Neoray.Engine.Carriers.L2tpNatTraversal.EnableAsync();
+            if (Editor is { } ed) ed.NatTraversalEnabled = Neoray.Engine.Carriers.L2tpNatTraversal.IsEnabled();
+            Toast("NAT-T allowed", applied
+                ? "Windows can now reach L2TP servers behind NAT."
+                : "Restart Windows once for it to take effect.");
+        }
+        catch (Exception ex)
+        {
+            if (Editor is { } ed) ed.Error = ex.Message;
+            FileLog.Write("nat-t", ex.ToString());
+        }
+    }
+
     [RelayCommand]
     private async Task SaveProfileEditAsync()
     {
         var ed = Editor;
         if (ed is null) return;
+        ed.Error = "";
         if (string.IsNullOrWhiteSpace(ed.Address) || ed.Port is < 1 or > 65535)
         {
-            ed.Error = "Enter an address and a port between 1 and 65535.";
+            ed.Error = ed.IsNew ? "Enter the server address." : "Enter an address and a port between 1 and 65535.";
+            return;
+        }
+        if (VpnConfigParser.IsWindowsVpn(ed.Protocol) && string.IsNullOrWhiteSpace(ed.Username))
+        {
+            ed.Error = $"{ed.ProtocolName} needs the username and password your provider gave you.";
+            return;
+        }
+        if (ed.ShowPsk && string.IsNullOrWhiteSpace(ed.Psk))
+        {
+            ed.Error = "Enter the IPsec pre-shared key (also called secret or PSK), or choose Certificate if the server has none.";
+            return;
+        }
+
+        if (ed.IsNew)
+        {
+            await AddTypedServerAsync(ed);
             return;
         }
 
@@ -265,6 +404,34 @@ public partial class MainViewModel
         {
             ed.Error = ex.Message;
             FileLog.Write("edit", ex.ToString());
+        }
+    }
+
+    private async Task AddTypedServerAsync(ServerEditor ed)
+    {
+        try
+        {
+            var profile = ed.ToProfile();
+            if (string.IsNullOrWhiteSpace(profile.Name))
+                profile.Name = profile.Address;
+            var link = ShareLinkWriter.Write(profile)
+                       ?? throw new InvalidOperationException("This server type can't be saved.");
+            var added = await _engine.ImportAsync(link);
+            if (added.Count == 0)
+            {
+                ed.Error = "Neoray couldn't read these details. Check the address.";
+                return;
+            }
+            IsEditSheetOpen = false;
+            await RefreshListsAsync();
+            ViewProfile(added[0].Id);
+            SelectedTab = AppTab.Servers;
+            Toast("Server added", profile.Name);
+        }
+        catch (Exception ex)
+        {
+            ed.Error = ex.Message;
+            FileLog.Write("new-server", ex.ToString());
         }
     }
 
