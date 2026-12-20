@@ -1,5 +1,21 @@
 # Releasing Neoray
 
+## GitHub Actions (normal releases)
+
+Releases are built by [`.github/workflows/release.yml`](../.github/workflows/release.yml) on GitHub's Windows runners:
+
+1. Set `<Version>` in `src/Neoray.App/Neoray.App.csproj` and write `build/notes-<version>.md` (`__SHA256__` is replaced with the installer's hash).
+2. Commit, then push a tag: `git tag -a v0.2.5 -m "Neoray 0.2.5"` and `git push origin main v0.2.5`.
+3. The workflow builds, runs the tests, builds the installer with `build/release.ps1`, attests its provenance and creates the GitHub Release with `Neoray-Setup-<version>.exe`, `Neoray-Setup.exe` and their `.sha256` files.
+
+The tag must match `<Version>`, or the build stops. Every push and pull request to `main` also builds and runs the tests. Anyone can check that a download came from this workflow:
+
+```
+gh attestation verify Neoray-Setup-0.2.5.exe -R neoauroraproject/neoray
+```
+
+## Local build
+
 ```powershell
 .\build\release.ps1 -Version 0.2.0 -RequireSigning
 ```

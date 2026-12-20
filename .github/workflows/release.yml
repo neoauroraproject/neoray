@@ -1,0 +1,136 @@
+# Builds Neoray for Windows on GitHub's runners.
+#
+#   push / pull request to main  -> build + tests (CI only)
+#   push a tag vX.Y.Z            -> build + tests + installer, then a GitHub Release with the
+#                                   installer, its .sha256 and a build-provenance attestation
+#   Run workflow (manual)        -> build + tests + installer, kept as a workflow artifact
+#
+# Every release asset is built here from the tagged commit, never on a developer's PC.
+# Anyone can check that with:
+#   gh attestation verify Neoray-Setup-X.Y.Z.exe -R neoauroraproject/neoray
+
+name: Windows build & release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*.*.*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  build:
+    name: Build (win-x64)
+    runs-on: windows-2022
+    permissions:
+      contents: read
+      id-token: write      # build-provenance attestation
+      attestations: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Version
+        id: version
+        shell: pwsh
+        run: |
+          $csproj = ([xml](Get-Content src/Neoray.App/Neoray.App.csproj -Raw)).Project.PropertyGroup.Version |
+            Where-Object { $_ } | Select-Object -First 1
+          if ($env:GITHUB_REF -like 'refs/tags/v*') {
+            $tag = $env:GITHUB_REF_NAME.Substring(1)
+            if ($tag -ne $csproj) { throw "Tag v$tag does not match <Version>$csproj</Version> in Neoray.App.csproj" }
+          }
+          "version=$csproj" >> $env:GITHUB_OUTPUT
+          Write-Host "Neoray $csproj"
+
+      - name: Build
+        run: dotnet build Neoray.sln -c Release -v minimal
+
+      - name: Test
+        run: dotnet test src/Neoray.Engine.Tests/Neoray.Engine.Tests.csproj -c Release --no-build -v minimal
+
+      - name: Install NSIS
+        if: github.event_name != 'pull_request' && github.ref != 'refs/heads/main'
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) {
+            choco install nsis -y --no-progress
+          }
+          & "${env:ProgramFiles(x86)}\NSIS\makensis.exe" /VERSION
+
+      - name: Installer
+        if: github.event_name != 'pull_request' && github.ref != 'refs/heads/main'
+        shell: powershell
+        run: .\build\release.ps1 -Version ${{ steps.version.outputs.version }}
+
+      - name: Attest build provenance
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            dist/release/Neoray-Setup-${{ steps.version.outputs.version }}.exe
+            dist/release/Neoray-Setup.exe
+
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request' && github.ref != 'refs/heads/main'
+        with:
+          name: Neoray-${{ steps.version.outputs.version }}-win-x64
+          path: |
+            dist/release/Neoray-Setup*.exe
+            dist/release/Neoray-Setup*.exe.sha256
+          if-no-files-found: error
+
+  release:
+    name: GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: Neoray-${{ needs.build.outputs.version }}-win-x64
+          path: out
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          hash=$(cut -d' ' -f1 "out/Neoray-Setup-$VERSION.exe.sha256")
+          notes="build/notes-$VERSION.md"
+          if [ -f "$notes" ]; then sed "s/__SHA256__/$hash/" "$notes" > body.md
+          else printf 'Neoray %s\n\nSHA-256 `Neoray-Setup-%s.exe`:\n```\n%s\n```\n' "$VERSION" "$VERSION" "$hash" > body.md; fi
+          cat >> body.md <<EOF
+
+          ---
+          Built from \`${GITHUB_SHA::7}\` by GitHub Actions ([build log]($RUN_URL)). Verify the download:
+          \`\`\`
+          gh attestation verify Neoray-Setup-$VERSION.exe -R $GITHUB_REPOSITORY
+          \`\`\`
+          EOF
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Neoray $VERSION" --notes-file body.md \
+            "out/Neoray-Setup-$VERSION.exe" "out/Neoray-Setup-$VERSION.exe.sha256" \
+            out/Neoray-Setup.exe out/Neoray-Setup.exe.sha256
