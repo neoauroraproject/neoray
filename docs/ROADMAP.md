@@ -21,9 +21,13 @@ Links Neoray writes for these (so they share, lock and come in subscriptions lik
 
 ```
 openvpn://[user:pass@]host:port?cfg=<.ovpn, deflate + base64url>#name
-l2tp://user:pass@host?psk=<pre-shared key>#name
+l2tp://user:pass@host?psk=<pre-shared key>[&auth=chap|pap][&enc=required|maximum]#name
 ikev2://user:pass@host#name     sstp://user:pass@host[:port]#name     pptp://user:pass@host#name
 ```
+
+Since 0.2.4 these servers can also be typed in by hand (Add servers → Enter details), and L2TP
+takes IPsec by pre-shared key or certificate, the PPP sign-in method (MS-CHAP v2, CHAP, PAP) and
+encryption level, and a one-click NAT-T switch for servers behind NAT (Windows error 809).
 
 Not tested yet against real servers (no test servers here). Limits: OpenVPN private keys with a
 passphrase, IKEv2 with certificate sign-in, and the speed test of one server while disconnected.

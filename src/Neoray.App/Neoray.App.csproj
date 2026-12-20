@@ -11,7 +11,7 @@
     <AssemblyName>Neoray</AssemblyName>
     <!-- Icon inside Neoray.exe: the taskbar, shortcuts and Apps & features all read it from here. -->
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
-    <Version>0.2.3</Version>
+    <Version>0.2.4</Version>
   </PropertyGroup>
 
   <ItemGroup>
