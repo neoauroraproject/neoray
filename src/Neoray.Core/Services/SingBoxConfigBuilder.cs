@@ -90,6 +90,10 @@ public sealed class SingBoxConfigBuilder
             ["server"] = "1.1.1.1",
         };
         remote["detour"] = ProxyTag;
+        // A resolver given by name (dns.mullvad.net, freedns.controld.com…) needs another DNS to find
+        // its own address first: sing-box 1.12 fails to start without one.
+        if (remote["server"]?.GetValue<string>() is { } host && !System.Net.IPAddress.TryParse(host, out _))
+            remote["domain_resolver"] = "local";
 
         var local = ParseDnsServer(settings.DirectDns, "local") ?? new JsonObject
         {

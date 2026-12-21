@@ -94,7 +94,9 @@
                     <TextBlock Classes="h3" Text="{l:T 'Servers tested at once'}"/>
                     <TextBlock Classes="sub" Text="{l:T 'Test all pings this many servers at the same time.'}"/>
                   </StackPanel>
-                  <NumericUpDown Grid.Column="1" Value="{Binding PingConcurrency}" Minimum="1" Maximum="64" Increment="1" FormatString="0"/>
+                  <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:MainViewModel.ConcurrencyChoices}" SelectedItem="{Binding ConcurrencyChoice}" MinWidth="220">
+                    <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IntChoice"><TextBlock Text="{Binding Text}"/></DataTemplate></ComboBox.ItemTemplate>
+                  </ComboBox>
                 </Grid>
               </StackPanel>
             </Border>
@@ -187,8 +189,10 @@
                   <Border Classes="divider"/>
                   <Grid Classes="setting" ColumnDefinitions="*,Auto">
                     <StackPanel Spacing="2"><TextBlock Classes="h3" Text="{l:T 'Re-check the exit every'}"/>
-                      <TextBlock Classes="sub" Text="{l:T 'Seconds; 0 turns monitoring off.'}"/></StackPanel>
-                    <NumericUpDown Grid.Column="1" Value="{Binding SafeguardMonitorSeconds}" Minimum="0" Maximum="3600" Increment="30" FormatString="0"/>
+                      <TextBlock Classes="sub" Text="{l:T 'Checks again that the exit and time zone still match.'}"/></StackPanel>
+                    <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:MainViewModel.MonitorChoices}" SelectedItem="{Binding MonitorChoice}" MinWidth="220">
+                    <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IntChoice"><TextBlock Text="{Binding Text}"/></DataTemplate></ComboBox.ItemTemplate>
+                  </ComboBox>
                   </Grid>
                 </StackPanel>
               </StackPanel>
@@ -210,7 +214,10 @@
                 </StackPanel>
                 <StackPanel Spacing="6" Margin="0,4,0,0">
                   <TextBlock Classes="h3" Text="{l:T 'PAC file (optional)'}"/>
-                  <TextBox Classes="field" Text="{Binding PacPath}" Watermark="{l:T 'C:\path\to\proxy.pac'}"/>
+                  <Grid ColumnDefinitions="*,10,Auto">
+                    <TextBox Classes="field" Text="{Binding PacPath}" Watermark="{l:T 'C:\path\to\proxy.pac'}"/>
+                    <Button Grid.Column="2" Classes="btn" Content="{l:T 'Choose…'}" Tag="pac" Click="OnBrowse"/>
+                  </Grid>
                 </StackPanel>
               </StackPanel>
             </Border>
@@ -234,7 +241,9 @@
                 <Border Classes="divider"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
                   <TextBlock Classes="h3" Text="{l:T 'MTU'}" VerticalAlignment="Center"/>
-                  <NumericUpDown Grid.Column="1" Value="{Binding TunMtu}" Minimum="1280" Maximum="9000" FormatString="0"/>
+                  <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:MainViewModel.MtuChoices}" SelectedItem="{Binding MtuChoice}" MinWidth="220">
+                    <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IntChoice"><TextBlock Text="{Binding Text}"/></DataTemplate></ComboBox.ItemTemplate>
+                  </ComboBox>
                 </Grid>
                 <Border Classes="divider"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
@@ -310,13 +319,41 @@
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
                   <StackPanel Spacing="2"><TextBlock Classes="h3" Text="{l:T 'Remote DNS'}"/>
                     <TextBlock Classes="sub" Text="{l:T 'Resolves sites that go through the VPN.'}"/></StackPanel>
-                  <TextBox Grid.Column="1" Classes="field" Width="260" Text="{Binding SettingsDnsRemote}"/>
+                  <StackPanel Grid.Column="1" Spacing="8" Width="300">
+                    <ComboBox Classes="dns-pick" HorizontalAlignment="Stretch" MaxDropDownHeight="420"
+                              ItemsSource="{x:Static vm:MainViewModel.RemoteDnsPresets}" SelectedItem="{Binding RemoteDnsChoice}">
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:DnsPreset">
+                          <StackPanel Spacing="1">
+                            <TextBlock Text="{Binding NameText}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Classes="sub" FontSize="11.5" Text="{Binding Detail}" TextTrimming="CharacterEllipsis"/>
+                          </StackPanel>
+                        </DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBox Classes="field mono" Text="{Binding SettingsDnsRemote}" IsVisible="{Binding IsRemoteDnsCustom}"
+                             Watermark="https://… · tls://… · 1.2.3.4"/>
+                  </StackPanel>
                 </Grid>
                 <Border Classes="divider"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
                   <StackPanel Spacing="2"><TextBlock Classes="h3" Text="{l:T 'Direct DNS'}"/>
                     <TextBlock Classes="sub" Text="{l:T 'Resolves sites that go direct.'}"/></StackPanel>
-                  <TextBox Grid.Column="1" Classes="field" Width="260" Text="{Binding SettingsDnsDirect}"/>
+                  <StackPanel Grid.Column="1" Spacing="8" Width="300">
+                    <ComboBox Classes="dns-pick" HorizontalAlignment="Stretch" MaxDropDownHeight="420"
+                              ItemsSource="{x:Static vm:MainViewModel.DirectDnsPresets}" SelectedItem="{Binding DirectDnsChoice}">
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:DnsPreset">
+                          <StackPanel Spacing="1">
+                            <TextBlock Text="{Binding NameText}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Classes="sub" FontSize="11.5" Text="{Binding Detail}" TextTrimming="CharacterEllipsis"/>
+                          </StackPanel>
+                        </DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBox Classes="field mono" Text="{Binding SettingsDnsDirect}" IsVisible="{Binding IsDirectDnsCustom}"
+                             Watermark="https://… · tls://… · 1.2.3.4"/>
+                  </StackPanel>
                 </Grid>
                 <Border Classes="divider"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
@@ -363,7 +400,10 @@
                 <Border Classes="divider"/>
                 <StackPanel Spacing="6" Margin="0,10,0,0">
                   <TextBlock Classes="h3" Text="{l:T 'Custom core location (optional)'}"/>
-                  <TextBox Classes="field" Text="{Binding ExtraCorePath}" Watermark="{l:T 'Folder or full path to sing-box.exe / xray.exe'}"/>
+                  <Grid ColumnDefinitions="*,10,Auto">
+                    <TextBox Classes="field" Text="{Binding ExtraCorePath}" Watermark="{l:T 'Folder or full path to sing-box.exe / xray.exe'}"/>
+                    <Button Grid.Column="2" Classes="btn" Content="{l:T 'Choose…'}" Tag="core" Click="OnBrowse"/>
+                  </Grid>
                 </StackPanel>
                 <Border Classes="divider" Margin="0,14,0,0"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
@@ -512,19 +552,19 @@
                 <TextBlock Classes="eyebrow" Text="{l:T 'Shortcuts'}"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
                   <TextBlock Classes="h3" Text="{l:T 'Show window'}" VerticalAlignment="Center"/>
-                  <TextBox Grid.Column="1" Classes="field" Width="220" Text="{Binding HotkeyShow}"/>
+                  <TextBox Grid.Column="1" Classes="field hotkey" Width="220" IsReadOnly="True" Text="{Binding HotkeyShow}" Watermark="{l:T 'Click, then press the keys'}"/>
                 </Grid>
                 <Border Classes="divider"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
                   <TextBlock Classes="h3" Text="{l:T 'Switch to Proxy'}" VerticalAlignment="Center"/>
-                  <TextBox Grid.Column="1" Classes="field" Width="220" Text="{Binding HotkeyToggleProxy}"/>
+                  <TextBox Grid.Column="1" Classes="field hotkey" Width="220" IsReadOnly="True" Text="{Binding HotkeyToggleProxy}" Watermark="{l:T 'Click, then press the keys'}"/>
                 </Grid>
                 <Border Classes="divider"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
                   <TextBlock Classes="h3" Text="{l:T 'Switch to TUN'}" VerticalAlignment="Center"/>
-                  <TextBox Grid.Column="1" Classes="field" Width="220" Text="{Binding HotkeyToggleTun}"/>
+                  <TextBox Grid.Column="1" Classes="field hotkey" Width="220" IsReadOnly="True" Text="{Binding HotkeyToggleTun}" Watermark="{l:T 'Click, then press the keys'}"/>
                 </Grid>
-                <TextBlock Classes="sub" Text="{l:T 'Shortcuts work while the Neoray window is focused. Ctrl+V always adds servers.'}"/>
+                <TextBlock Classes="sub" Text="{l:T 'Click a box and press the keys you want; Backspace clears it. Shortcuts work while the Neoray window is focused. Ctrl+V always adds servers.'}" TextWrapping="Wrap"/>
               </StackPanel>
             </Border>
 
@@ -538,7 +578,10 @@
                 </Button>
                 <Grid ColumnDefinitions="*,10,Auto">
                   <TextBox Classes="field" Text="{Binding ImportBackupPath}" Watermark="{l:T 'Backup file (empty = newest backup)'}"/>
-                  <Button Grid.Column="2" Classes="btn" Content="{l:T 'Restore'}" Command="{Binding ImportConfigCommand}"/>
+                  <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                    <Button Classes="btn" Content="{l:T 'Choose…'}" Tag="backup" Click="OnBrowse"/>
+                    <Button Classes="btn" Content="{l:T 'Restore'}" Command="{Binding ImportConfigCommand}"/>
+                  </StackPanel>
                 </Grid>
                 <TextBlock Classes="sub" Text="{Binding BackupStatus, Converter={x:Static conv:LocText.Instance}}"/>
                 <Border Classes="divider"/>

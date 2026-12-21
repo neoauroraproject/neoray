@@ -43,6 +43,7 @@ public partial class MainViewModel
 
     private void InitUsage()
     {
+        StartVpnTraffic();
         UsageCards.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasUsageCards));
         _engine.Subscriptions.UsageUpdated += (_, _) => Dispatcher.UIThread.Post(() => _ = LoadUsageAsync());
         _engine.Accounting.Flushed += (_, _) => Dispatcher.UIThread.Post(() =>
