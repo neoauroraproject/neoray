@@ -28,6 +28,12 @@ public partial class ServersPage : UserControl
 
     private void OnGroupContext(object? sender, ContextRequestedEventArgs e) => RowMenu.OnGroupContext(sender, e);
 
+    private void OnSectionMoreClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Control c && c.DataContext is ViewModels.GroupTab tab)
+            RowMenu.ShowGroupMenuFor(c, tab);
+    }
+
     private void OnSectionContext(object? sender, ContextRequestedEventArgs e) => RowMenu.OnSubscriptionContext(sender, e);
 
     // Double-click a server to edit it, like v2rayN.

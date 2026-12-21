@@ -144,7 +144,26 @@ public sealed class AppEngine : IAsyncDisposable
 
     public ConnectionState State => Connection.State;
 
-    public async Task InitializeAsync(CancellationToken cancellationToken = default)
+    private readonly object _initSync = new();
+    private Task? _initTask;
+
+    /// <summary>
+    /// Safe to call from several places at once (the app shell and the window both do at launch):
+    /// they all wait for the one run, so nothing looks for a core before the bundled ones are copied.
+    /// </summary>
+    public Task InitializeAsync(CancellationToken cancellationToken = default)
+    {
+        if (_initialized)
+            return Task.CompletedTask;
+        lock (_initSync)
+        {
+            if (_initTask is null || _initTask.IsFaulted || _initTask.IsCanceled)
+                _initTask = InitializeCoreAsync(cancellationToken);
+            return _initTask;
+        }
+    }
+
+    private async Task InitializeCoreAsync(CancellationToken cancellationToken)
     {
         if (_initialized)
             return;
@@ -238,11 +257,8 @@ public sealed class AppEngine : IAsyncDisposable
     {
         await EnsureInitAsync(cancellationToken).ConfigureAwait(false);
 
-        // A temporary core cannot dial out while the active tunnel owns the default route:
-        // its traffic would loop back into the tunnel and time out.
-        if (Tun.IsEnabled && Connection.State == ConnectionState.Connected)
-            return ProfileSpeedResult.Fail("Per-node speed test is unavailable while TUN is connected. Disconnect or switch to PROXY mode.");
-
+        // Under TUN the tunnel's route sends sing-box.exe / xray.exe traffic direct, so a
+        // temporary core reaches its own server instead of looping back into the tunnel.
         var entity = await Database.GetProfileAsync(profileId, cancellationToken).ConfigureAwait(false)
                      ?? throw new InvalidOperationException($"Profile '{profileId}' not found.");
         var profile = ProfileMapper.ToProxyProfile(entity);

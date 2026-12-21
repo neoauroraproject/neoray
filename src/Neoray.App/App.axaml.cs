@@ -25,6 +25,8 @@ public partial class App : Application
     {
         Engine = new AppEngine(Environment.GetEnvironmentVariable("NEORAY_HOME"));
         Services.FileLog.Init(Engine.Paths.Logs);
+        Services.Loc.Init(Engine.Paths.Root);
+        Resources["ContentControlThemeFontFamily"] = new Avalonia.Media.FontFamily(Services.Loc.FontFamily);
         Engine.Connection.CoreOutput += (_, line) => Services.FileLog.Write("core", line);
         Engine.Connection.StateChanged += (_, state) => Services.FileLog.Write("state", state.ToString());
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Services.FileLog.Write("crash", e.ExceptionObject?.ToString() ?? "");

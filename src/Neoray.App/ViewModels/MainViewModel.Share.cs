@@ -577,6 +577,7 @@ public partial class MainViewModel
         if (ed.IsSubscription) g.Url = ed.Url.Trim();
         g.AutoUpdateMinutes = (int)Math.Clamp(ed.AutoUpdateMinutes, 0, 10080);
         await _engine.Database.UpsertGroupAsync(g);
+        _engine.Subscriptions.Reschedule(g);
         IsGroupSheetOpen = false;
         await RefreshListsAsync();
         Toast(ed.IsSubscription ? "Subscription saved" : "Group saved",

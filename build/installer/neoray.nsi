@@ -60,6 +60,9 @@ VIAddVersionKey "LegalCopyright" "© ${COMPANY}"
 !insertmacro MUI_PAGE_FINISH
 
 !insertmacro MUI_UNPAGE_CONFIRM
+; Lets the user also wipe the database (servers, subscriptions, settings, usage) and cores.
+!define MUI_COMPONENTSPAGE_TEXT_TOP "Neoray itself is always removed. Tick the box to also delete your servers, subscriptions, settings, usage history and downloaded cores."
+!insertmacro MUI_UNPAGE_COMPONENTS
 !insertmacro MUI_UNPAGE_INSTFILES
 
 !insertmacro MUI_LANGUAGE "English"
@@ -167,7 +170,7 @@ Section "Install"
   ${EndIf}
 SectionEnd
 
-Section "Uninstall"
+Section "-un.Neoray" SecUnProgram
   !insertmacro StopApp
   ; "Start with Windows" logon task created by the app.
   nsExec::Exec 'schtasks /Delete /TN "Neoray" /F'
@@ -181,5 +184,18 @@ Section "Uninstall"
   DeleteRegKey HKLM "Software\Classes\neoray"
   DeleteRegKey HKLM "Software\Classes\hmray"
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
-  ; Settings, servers and downloaded cores in %AppData% are kept on purpose (reinstall keeps them).
+  ; Settings, servers and downloaded cores in %LocalAppData%\Neoray stay unless the box below is ticked
+  ; (a reinstall keeps them).
 SectionEnd
+
+Section /o "un.Delete all my Neoray data (servers, subscriptions, settings)" SecUnData
+  SetShellVarContext current
+  ; The data folder of the user who runs the uninstaller; never anything outside it.
+  ${If} ${FileExists} "$LOCALAPPDATA\${APP}\*.*"
+    RMDir /r "$LOCALAPPDATA\${APP}"
+  ${EndIf}
+SectionEnd
+
+!insertmacro MUI_UNFUNCTION_DESCRIPTION_BEGIN
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecUnData} "Deletes %LocalAppData%\Neoray: the database with every server and subscription, settings, usage history, logs and cores. This cannot be undone."
+!insertmacro MUI_UNFUNCTION_DESCRIPTION_END

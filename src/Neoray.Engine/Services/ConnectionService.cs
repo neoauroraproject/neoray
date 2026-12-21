@@ -213,6 +213,11 @@ public sealed class ConnectionService : IAsyncDisposable
                             "wintun.dll is missing next to sing-box.exe. Use Tools → Download cores & geo (includes WinTun).",
                             wintun);
 
+                    // Switching servers: the running core owns the adapter, so it must be gone
+                    // before the leftover check, or the live tunnel is the one being cleaned.
+                    await _core.StopAsync(cancellationToken).ConfigureAwait(false);
+                    await _chain.StopAsync(cancellationToken).ConfigureAwait(false);
+
                     // A tunnel left over from a crashed core still owns the default route.
                     await _tun.CleanupStaleAsync(settings.TunInterfaceName, cancellationToken).ConfigureAwait(false);
                 }

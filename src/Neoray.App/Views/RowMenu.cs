@@ -37,7 +37,8 @@ public static class RowMenu
             new("IcCopy", "Copy share link", () => vm.CopyProfileLinkCommand.ExecuteAsync(row.Id)),
             new("IcDuplicate", "Duplicate", () => vm.DuplicateProfileCommand.ExecuteAsync(row.Id)),
             null,
-            new("IcActivity", "Test ping", () => vm.TestProfilePingCommand.ExecuteAsync(row.Id)),
+            new("IcActivity", "Ping · real delay", () => vm.TestProfilePingRealCommand.ExecuteAsync(row.Id)),
+            new("IcActivity", "Ping · TCP", () => vm.TestProfilePingTcpCommand.ExecuteAsync(row.Id)),
             new("IcBolt", "Speed test", () => vm.TestProfileSpeedCommand.ExecuteAsync(row.Id)),
             null,
             new("IcTrash", "Remove", () => vm.DeleteProfileCommand.ExecuteAsync(row.Id), Danger: true),
@@ -80,14 +81,15 @@ public static class RowMenu
         }
     }
 
-    private static void ShowGroupMenu(Control host, ContextRequestedEventArgs e, MainViewModel vm, string id, string name, bool isAll)
+    private static void ShowGroupMenu(Control host, ContextRequestedEventArgs? e, MainViewModel vm, string id, string name, bool isAll)
     {
         var isSub = !isAll && vm.IsSubscriptionGroup(id);
         var items = new List<Item?>
         {
-            new("IcActivity", isAll ? "Ping test all servers" : isSub ? "Ping test this subscription" : "Ping test this group",
-                () => vm.PingGroupCommand.ExecuteAsync(id)),
-            new("IcBolt", isAll ? "Speed test all servers" : "Speed test every server here", () => vm.SpeedGroupCommand.ExecuteAsync(id)),
+            new("IcActivity", (isAll ? "Ping all servers" : isSub ? "Ping this subscription" : "Ping this group") + " · real delay",
+                () => vm.PingGroupRealCommand.ExecuteAsync(id)),
+            new("IcActivity", (isAll ? "Ping all servers" : isSub ? "Ping this subscription" : "Ping this group") + " · TCP",
+                () => vm.PingGroupTcpCommand.ExecuteAsync(id)),
             null,
         };
         if (isSub)
@@ -118,26 +120,26 @@ public static class RowMenu
         Show(host, e, items, name);
     }
 
+    /// <summary>The "…" button on a subscription card: the same menu as a right-click.</summary>
+    public static void ShowGroupMenuFor(Control host, GroupTab tab)
+    {
+        if (FindVm(host) is not { } vm)
+            return;
+        ShowGroupMenu(host, null, vm, tab.Id, tab.Name, tab.IsAll);
+    }
+
     private static MainViewModel? FindVm(Control host) =>
         host.FindAncestorOfType<UserControl>()?.DataContext as MainViewModel
         ?? TopLevel.GetTopLevel(host)?.DataContext as MainViewModel;
 
-    private static void Show(Control host, ContextRequestedEventArgs e, List<Item?> items, string title)
+    private static void Show(Control host, ContextRequestedEventArgs? e, List<Item?> items, string title)
     {
         var flyout = new Flyout { Placement = PlacementMode.Pointer, ShowMode = FlyoutShowMode.Standard };
         flyout.FlyoutPresenterClasses.Add("menu");
 
         var panel = new StackPanel { Width = 220, Spacing = 2 };
-        if (!string.IsNullOrWhiteSpace(title))
-        {
-            panel.Children.Add(new TextBlock
-            {
-                Text = title,
-                Classes = { "eyebrow" },
-                Margin = new Thickness(10, 6, 10, 4),
-                TextTrimming = TextTrimming.CharacterEllipsis,
-            });
-        }
+        // No title row: it rendered as an empty band above the first item.
+        _ = title;
 
         foreach (var item in items)
         {
@@ -148,7 +150,7 @@ public static class RowMenu
             }
 
             var icon = new Avalonia.Controls.Shapes.Path { Classes = { "ic", "sm" }, Data = host.FindResource(item.Icon) as Geometry };
-            var text = new TextBlock { Text = item.Text, FontSize = 13, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
+            var text = new TextBlock { Text = Services.Loc.T(item.Text), FontSize = 13, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
             if (item.Danger)
             {
                 if (host.FindResource("BadBrush") is IBrush bad)

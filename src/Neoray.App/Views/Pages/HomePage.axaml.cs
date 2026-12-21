@@ -33,7 +33,7 @@ public partial class HomePage : UserControl
         if (visible <= 0)
             return;
         var rows = RightGrid.RowDefinitions;
-        double needed = rows[0].MinHeight + rows[1].MinHeight
+        double needed = rows[0].MinHeight + Stats.Height + 12
                         + (AdCard.IsVisible ? AdCard.DesiredSize.Height : 0)
                         + ProfileCard.DesiredSize.Height;
         double height = Math.Max(visible, needed);
@@ -59,20 +59,36 @@ public partial class HomePage : UserControl
             {
                 Stats.ColumnDefinitions.AddRange(Cols("*,12,*,12,*,12,*"));
                 Stats.RowDefinitions.Add(new RowDefinition(GridLength.Star));
-                RightGrid.RowDefinitions[1].MinHeight = 116;
                 Place(PingTile, 0, 0); Place(ShieldTile, 0, 2); Place(UsageTile, 0, 4); Place(KillTile, 0, 6);
             }
             else
             {
                 Stats.ColumnDefinitions.AddRange(Cols("*,12,*"));
                 Stats.RowDefinitions.AddRange(new RowDefinitions("*,12,*"));
-                RightGrid.RowDefinitions[1].MinHeight = 2 * 104 + 12 + 12;
                 Place(PingTile, 0, 0); Place(ShieldTile, 0, 2); Place(UsageTile, 2, 0); Place(KillTile, 2, 2);
             }
         }
 
+        SizeTiles(width - connect - 16);
+
         // Profile chips: icon-only when the right column is narrow, so the card stays one line.
         ProfileChips.Classes.Set("icons", width - connect - 16 < OneRowProfilesFrom);
+    }
+
+    /// <summary>
+    /// Tiles keep a calm shape: about 4:3 (never taller than wide), whatever the window height.
+    /// Spare height goes to the speed card above them, whose chart grows into it.
+    /// </summary>
+    private void SizeTiles(double rightWidth)
+    {
+        if (rightWidth <= 0 || _fourAcross is not bool four)
+            return;
+        int across = four ? 4 : 2;
+        double tileWidth = (rightWidth - 12 * (across - 1)) / across;
+        double tile = Math.Clamp(tileWidth * 0.72, 118, 170);
+        double height = four ? tile : 2 * tile + 12;
+        if (double.IsNaN(Stats.Height) || Math.Abs(Stats.Height - height) > 0.5)
+            Stats.Height = height;
     }
 
     private static ColumnDefinitions Cols(string s) => new(s);

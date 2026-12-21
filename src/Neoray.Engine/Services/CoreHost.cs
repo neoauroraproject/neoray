@@ -181,6 +181,15 @@ public sealed class CoreHost : IAsyncDisposable, IDisposable
         {
             if (!process.HasExited)
             {
+                // sing-box removes its WinTun adapter and routes only on a clean shutdown. A killed
+                // core leaves 'neoray-tun' behind and the next core hangs opening an adapter of the
+                // same name, so ask it to quit first and kill only if it does not.
+                if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
+                    && await TryCtrlCAsync(process, TimeSpan.FromSeconds(3), cancellationToken).ConfigureAwait(false))
+                {
+                    return;
+                }
+
                 if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
                 {
                     process.Kill(entireProcessTree: true);
@@ -211,6 +220,71 @@ public sealed class CoreHost : IAsyncDisposable, IDisposable
             process.Dispose();
         }
     }
+
+    private static readonly SemaphoreSlim ConsoleGate = new(1, 1);
+
+    /// <summary>
+    /// Sends CTRL+C to a core started with CreateNoWindow (it owns a hidden console). The GUI has
+    /// no console of its own, so attaching to the child's one for a moment is harmless.
+    /// </summary>
+    private static async Task<bool> TryCtrlCAsync(Process process, TimeSpan wait, CancellationToken ct)
+    {
+        await ConsoleGate.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            bool sent;
+            try
+            {
+                FreeConsole();
+                if (!AttachConsole((uint)process.Id))
+                    return false;
+                SetConsoleCtrlHandler(IntPtr.Zero, true);
+                sent = GenerateConsoleCtrlEvent(0 /* CTRL_C_EVENT */, 0);
+            }
+            catch
+            {
+                return false;
+            }
+
+            var exited = false;
+            if (sent)
+            {
+                using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                cts.CancelAfter(wait);
+                try
+                {
+                    await process.WaitForExitAsync(cts.Token).ConfigureAwait(false);
+                    exited = true;
+                }
+                catch (OperationCanceledException) { }
+            }
+
+            try
+            {
+                FreeConsole();
+                SetConsoleCtrlHandler(IntPtr.Zero, false);
+            }
+            catch { /* ignore */ }
+
+            return exited;
+        }
+        finally
+        {
+            ConsoleGate.Release();
+        }
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool AttachConsole(uint dwProcessId);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool FreeConsole();
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool SetConsoleCtrlHandler(IntPtr handlerRoutine, bool add);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool GenerateConsoleCtrlEvent(uint dwCtrlEvent, uint dwProcessGroupId);
 
     public void Dispose()
     {

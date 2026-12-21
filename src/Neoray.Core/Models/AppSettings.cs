@@ -76,7 +76,7 @@ public sealed class AppSettings
 
     public bool FragmentEnabled { get; set; }
 
-    public ConnectionMode ConnectionMode { get; set; } = ConnectionMode.Proxy;
+    public ConnectionMode ConnectionMode { get; set; } = ConnectionMode.Tun;
 
     public RoutingMode RoutingMode { get; set; } = RoutingMode.Smart;
 
@@ -114,6 +114,24 @@ public sealed class AppSettings
     public string WebDavUser { get; set; } = "";
 
     public string WebDavPass { get; set; } = "";
+
+    /// <summary>RealDelay (HTTP request through the server) | Tcp (connect to the server's port).</summary>
+    public string PingMethod { get; set; } = "RealDelay";
+
+    /// <summary>URL fetched through each server for a real-delay ping.</summary>
+    public string PingTestUrl { get; set; } = "https://www.gstatic.com/generate_204";
+
+    /// <summary>Large file streamed through a server for its speed test (never saved to disk).</summary>
+    public string SpeedTestUrl { get; set; } = "https://speed.cloudflare.com/__down?bytes=1000000000";
+
+    /// <summary>How long a speed test downloads for.</summary>
+    public int SpeedTestSeconds { get; set; } = 20;
+
+    /// <summary>Servers pinged at the same time.</summary>
+    public int PingConcurrency { get; set; } = 16;
+
+    /// <summary>Refresh every subscription each time Neoray starts.</summary>
+    public bool UpdateSubscriptionsOnStart { get; set; } = true;
 
     /// <summary>Loopback port for sing-box's Clash API (live traffic stats). 0 disables it.</summary>
     public int ClashApiPort { get; set; } = 9097;

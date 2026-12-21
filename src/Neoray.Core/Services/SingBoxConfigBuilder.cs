@@ -732,6 +732,17 @@ public sealed class SingBoxConfigBuilder
         if (settings.SniffingEnabled)
             rules.Add(new JsonObject { ["action"] = "sniff" });
 
+        if (includeTun)
+        {
+            // Ping and speed tests run throwaway cores that must reach their own server directly,
+            // not loop back through this tunnel.
+            rules.Add(new JsonObject
+            {
+                ["process_name"] = new JsonArray("sing-box.exe", "xray.exe"),
+                ["outbound"] = DirectTag,
+            });
+        }
+
         if (chain is not null)
         {
             // The chained Xray dials the server itself; its packets must not loop back into the tunnel.

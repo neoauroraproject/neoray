@@ -413,6 +413,12 @@ public sealed partial class DatabaseService : IAsyncDisposable, IDisposable
     {
         ArgumentNullException.ThrowIfNull(profiles);
         await EnsureInitializedAsync(cancellationToken).ConfigureAwait(false);
+
+        // A refresh must not change the ids of servers that are still there: the selected server,
+        // its ping and its saved flag all hang on the id ("Profile '…' not found" otherwise).
+        var existing = await ListProfilesAsync(groupId, cancellationToken).ConfigureAwait(false);
+        KeepIdentities(existing, profiles);
+
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
@@ -449,6 +455,79 @@ public sealed partial class DatabaseService : IAsyncDisposable, IDisposable
         finally
         {
             _gate.Release();
+        }
+    }
+
+    private static void KeepIdentities(IReadOnlyList<ProfileEntity> existing, IReadOnlyList<ProxyProfile> incoming)
+    {
+        if (existing.Count == 0)
+            return;
+
+        var pool = existing.ToList();
+        var used = new HashSet<string>(StringComparer.Ordinal);
+
+        ProfileEntity? Take(Func<ProfileEntity, bool> match)
+        {
+            var hit = pool.FirstOrDefault(e => !used.Contains(e.Id) && match(e));
+            if (hit is not null)
+                used.Add(hit.Id);
+            return hit;
+        }
+
+        foreach (var p in incoming)
+        {
+            var old =
+                (string.IsNullOrEmpty(p.RawShareLink) ? null : Take(e => e.RawShareLink == p.RawShareLink))
+                ?? Take(e => e.Protocol == p.Type && e.Port == p.Port
+                             && string.Equals(e.Address, p.Address, StringComparison.OrdinalIgnoreCase)
+                             && e.Name == p.Name)
+                ?? Take(e => e.Protocol == p.Type && e.Port == p.Port
+                             && string.Equals(e.Address, p.Address, StringComparison.OrdinalIgnoreCase));
+            if (old is null)
+                continue;
+
+            p.Id = old.Id;
+            p.LatencyMs ??= old.LatencyMs;
+            if (string.IsNullOrEmpty(p.Country))
+            {
+                try { p.Country = ProfileMapper.ToProxyProfile(old).Country; }
+                catch { /* old row unreadable: no flag to keep */ }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Remembers the country a server really exits in (found by Safeguard after connecting), so a
+    /// server whose name carries no flag still shows one. Returns false when nothing changed.
+    /// </summary>
+    public async Task<bool> SetProfileCountryAsync(string profileId, string countryCode, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(countryCode) || countryCode.Length != 2)
+            return false;
+        var entity = await GetProfileAsync(profileId, cancellationToken).ConfigureAwait(false);
+        if (entity is null)
+            return false;
+        var profile = ProfileMapper.ToProxyProfile(entity);
+        var cc = countryCode.ToLowerInvariant();
+        if (string.Equals(profile.Country, cc, StringComparison.OrdinalIgnoreCase))
+            return false;
+        profile.Country = cc;
+        entity.ProfileJson = JsonSerializer.Serialize(profile, JsonDefaults.Options);
+        await UpsertProfileAsync(entity, cancellationToken).ConfigureAwait(false);
+        return true;
+    }
+
+    /// <summary>The country saved for a server by <see cref="SetProfileCountryAsync"/>, if any.</summary>
+    public static string? SavedCountry(ProfileEntity entity)
+    {
+        try
+        {
+            var c = ProfileMapper.ToProxyProfile(entity).Country;
+            return string.IsNullOrWhiteSpace(c) || c.Length != 2 ? null : c.ToLowerInvariant();
+        }
+        catch
+        {
+            return null;
         }
     }
 

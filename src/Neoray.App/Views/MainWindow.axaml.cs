@@ -22,6 +22,11 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        if (Services.Loc.IsRtl)
+        {
+            FlowDirection = Avalonia.Media.FlowDirection.RightToLeft;
+            Classes.Add("rtl");
+        }
         _vm = new MainViewModel(App.Engine);
         _vm.ReadClipboard = ReadClipboardAsync;
         _vm.ReadClipboardFiles = ReadClipboardFilesAsync;

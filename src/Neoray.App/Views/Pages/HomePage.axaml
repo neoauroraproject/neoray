@@ -1,6 +1,8 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="using:Neoray.App.Services"
              xmlns:vm="using:Neoray.App.ViewModels"
+             xmlns:ctl="using:Neoray.App.Controls"
              xmlns:conv="using:Neoray.App.Converters"
              x:Class="Neoray.App.Views.Pages.HomePage"
              x:DataType="vm:MainViewModel">
@@ -9,7 +11,7 @@
     <!-- Compact stat tiles: four across on wide windows, 2 x 2 on narrow ones (see code-behind) -->
     <Style Selector="Grid#Stats Border.tile">
       <Setter Property="Padding" Value="16"/>
-      <Setter Property="MinHeight" Value="104"/>
+      <Setter Property="MinHeight" Value="0"/>
       <Setter Property="CornerRadius" Value="22"/>
     </Style>
     <Style Selector="Grid#Stats TextBlock.big">
@@ -76,9 +78,9 @@
         <!-- Proxy or every app -->
         <Border Grid.Row="3" Classes="seg" HorizontalAlignment="Center" Margin="0,0,0,20">
           <StackPanel Orientation="Horizontal" Spacing="2">
-            <Button Classes.on="{Binding IsProxyMode}" Command="{Binding SetProxyModeCommand}" Content="Proxy"
+            <Button Classes.on="{Binding IsProxyMode}" Command="{Binding SetProxyModeCommand}" Content="{l:T 'Proxy'}"
                     ToolTip.Tip="Apps that use the Windows proxy go through the VPN"/>
-            <Button Classes.on="{Binding !IsProxyMode}" Command="{Binding SetTunModeCommand}" Content="TUN · all apps"
+            <Button Classes.on="{Binding !IsProxyMode}" Command="{Binding SetTunModeCommand}" Content="{l:T 'TUN · all apps'}"
                     ToolTip.Tip="Every app and game on this PC goes through the VPN"/>
           </StackPanel>
         </Border>
@@ -110,58 +112,75 @@
     <ScrollViewer x:Name="RightScroll" Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
     <Grid x:Name="RightGrid">
       <Grid.RowDefinitions>
-        <RowDefinition Height="2*" MinHeight="100"/>
-        <RowDefinition Height="*" MinHeight="116"/>
+        <RowDefinition Height="*" MinHeight="190"/>
+        <RowDefinition Height="Auto"/>
         <RowDefinition Height="Auto"/>
         <RowDefinition Height="Auto"/>
       </Grid.RowDefinitions>
 
-      <!-- Traffic: blue while connected -->
-      <Border Grid.Row="0" Classes="tile traffic" Classes.accent="{Binding IsConnected}" ClipToBounds="True">
-        <Border.Styles>
-          <Style Selector="Border.tile.accent TextBlock">
-            <Setter Property="Foreground" Value="#FFFFFF"/>
-          </Style>
-          <Style Selector="Border.tile.accent Path.wave">
-            <Setter Property="Stroke" Value="#FFFFFF"/>
-          </Style>
-        </Border.Styles>
-        <Panel>
-          <Path Classes="wave" Data="M0,60 C60,20 120,70 180,40 S300,10 360,40 S480,70 540,30 S640,20 700,35" Stretch="Fill"
-                MaxHeight="160" VerticalAlignment="Stretch" Margin="-20,34,-20,78" StrokeThickness="2" Opacity="0.35"
-                Stroke="{DynamicResource InkBrush}" IsHitTestVisible="False"/>
-          <Grid RowDefinitions="Auto,*" ColumnDefinitions="*,*">
-            <TextBlock Classes="eyebrow" Text="Traffic"/>
-            <TextBlock Grid.Column="1" Classes="eyebrow" HorizontalAlignment="Right">
-              <Run Text="{Binding DownTotalText}"/><Run Text=" down · "/><Run Text="{Binding UpTotalText}"/><Run Text=" up"/>
-            </TextBlock>
-            <StackPanel Grid.Row="1" Spacing="2" VerticalAlignment="Bottom">
-              <TextBlock Text="Download" FontSize="13"/>
-              <TextBlock Classes="big" Text="{Binding DownRateText}" TextTrimming="CharacterEllipsis"/>
+      <!-- Overall speed: compact numbers; the 30-minute line appears after the first connection -->
+      <Border Grid.Row="0" Classes="tile white traffic" Padding="18,14,18,14" ClipToBounds="True">
+        <Grid RowDefinitions="Auto,*,Auto">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="2">
+              <TextBlock Classes="eyebrow" Text="{l:T 'Overall speed'}"/>
+              <TextBlock Classes="sub" FontSize="12" IsVisible="{Binding HasSpeedHistory}">
+                <Run Text="{l:T 'Last 30 min · peak'}"/><Run Text=" "/><Run Text="{Binding SpeedPeakText}"/>
+              </TextBlock>
             </StackPanel>
-            <StackPanel Grid.Row="1" Grid.Column="1" Spacing="2" VerticalAlignment="Bottom">
-              <TextBlock Text="Upload" FontSize="13"/>
-              <TextBlock Classes="big" Text="{Binding UpRateText}" TextTrimming="CharacterEllipsis"/>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="18" VerticalAlignment="Top">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock Text="↑" FontSize="15" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
+                <TextBlock Classes="sub" Text="{l:T 'Upload'}" VerticalAlignment="Center"/>
+                <TextBlock Classes="num" Text="{Binding UpRateText}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock Text="↓" FontSize="15" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+                <TextBlock Classes="sub" Text="{l:T 'Download'}" VerticalAlignment="Center"/>
+                <TextBlock Classes="num" Text="{Binding DownRateText}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+              </StackPanel>
             </StackPanel>
           </Grid>
-        </Panel>
+
+          <Panel Grid.Row="1" Margin="0,12,0,0" MinHeight="60">
+            <ctl:LiveSpeedChart History="{Binding SpeedHistory}" UpBrush="{DynamicResource AccentBrush}"
+                                DownBrush="{DynamicResource MutedBrush}" GridBrush="{DynamicResource LineBrush}"/>
+            <TextBlock Classes="sub" FontSize="12" Text="{l:T 'The speed line starts when you connect'}"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !HasSpeedHistory}"/>
+          </Panel>
+
+          <Grid Grid.Row="2" ColumnDefinitions="*,*,*" Margin="0,12,0,0">
+            <StackPanel Spacing="1">
+              <TextBlock Classes="eyebrow" Text="{l:T 'Sent'}"/>
+              <TextBlock Classes="num" Text="{Binding UpTotalText}" FontSize="15" FontWeight="SemiBold"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="1">
+              <TextBlock Classes="eyebrow" Text="{l:T 'Received'}"/>
+              <TextBlock Classes="num" Text="{Binding DownTotalText}" FontSize="15" FontWeight="SemiBold"/>
+            </StackPanel>
+            <StackPanel Grid.Column="2" Spacing="1">
+              <TextBlock Classes="eyebrow" Text="{l:T 'Average'}"/>
+              <TextBlock Classes="num" Text="{Binding SpeedAvgText}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+          </Grid>
+        </Grid>
       </Border>
 
       <Grid x:Name="Stats" Grid.Row="1" Margin="0,12,0,0" ColumnDefinitions="*,12,*,12,*,12,*">
       <!-- Ping, and the speed test behind it -->
       <Button x:Name="PingTile" Grid.Column="0" Classes="tile-btn" Command="{Binding GoTabCommand}" CommandParameter="Speed"
-              ToolTip.Tip="Run a speed test">
+              ToolTip.Tip="{l:T 'Run a speed test'}">
         <Border Classes="tile white">
           <Grid RowDefinitions="Auto,*,Auto">
             <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Classes="eyebrow" Text="Ping"/>
+              <TextBlock Classes="eyebrow" Text="{l:T 'Ping'}"/>
               <Path Grid.Column="1" Classes="ic sm chev" Data="{StaticResource IcArrowRight}"/>
             </Grid>
             <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-              <TextBlock Classes="big" Text="{Binding PingValue}"/>
+              <TextBlock Classes="big num" Text="{Binding PingValue}"/>
               <TextBlock Classes="big-unit" Text="ms" VerticalAlignment="Bottom" IsVisible="{Binding HasPing}"/>
             </StackPanel>
-            <TextBlock Grid.Row="2" Classes="sub" Text="Run a speed test"/>
+            <TextBlock Grid.Row="2" Classes="sub" Text="{l:T 'Run a speed test'}"/>
           </Grid>
         </Border>
       </Button>
@@ -172,7 +191,7 @@
         <Border Classes="tile white">
           <Grid RowDefinitions="Auto,*,Auto">
             <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Classes="eyebrow" Text="Protection"/>
+              <TextBlock Classes="eyebrow" Text="{l:T 'Protection'}"/>
               <Path Grid.Column="1" Classes="ic sm chev" Data="{StaticResource IcArrowRight}"/>
             </Grid>
             <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" IsVisible="{Binding HasScore}">
@@ -191,7 +210,7 @@
         <Border Classes="tile white">
           <Grid RowDefinitions="Auto,*,Auto">
             <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Classes="eyebrow" Text="Data left"/>
+              <TextBlock Classes="eyebrow" Text="{l:T 'Data left'}"/>
               <Path Grid.Column="1" Classes="ic sm chev" Data="{StaticResource IcArrowRight}"/>
             </Grid>
             <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"
@@ -221,7 +240,7 @@
           </Border.Styles>
           <Grid RowDefinitions="Auto,*,Auto">
             <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Classes="eyebrow" Text="Kill switch"/>
+              <TextBlock Classes="eyebrow" Text="{l:T 'Kill switch'}"/>
               <ToggleSwitch Grid.Column="1" Classes="sw" IsChecked="{Binding KillSwitchEnabled}" IsHitTestVisible="False"
                             Focusable="False" Margin="0,-8,-12,-8"/>
             </Grid>

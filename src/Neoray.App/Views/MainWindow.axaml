@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="using:Neoray.App.Services"
         xmlns:vm="using:Neoray.App.ViewModels"
         xmlns:pages="using:Neoray.App.Views.Pages"
         xmlns:views="using:Neoray.App.Views"
@@ -30,10 +31,10 @@
 
         <Border Grid.Column="1" Classes="nav-track" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="12,0">
           <StackPanel Orientation="Horizontal" Spacing="4">
-            <Button Classes="nav" Classes.active="{Binding IsHomeVisible}" Command="{Binding GoTabCommand}" CommandParameter="Home" Content="Home"/>
-            <Button Classes="nav" Classes.active="{Binding IsServersVisible}" Command="{Binding GoTabCommand}" CommandParameter="Servers" Content="Servers"/>
-            <Button Classes="nav" Classes.active="{Binding IsUsageVisible}" Command="{Binding GoTabCommand}" CommandParameter="Usage" Content="Usage"/>
-            <Button Classes="nav" Classes.active="{Binding IsShieldVisible}" Command="{Binding GoTabCommand}" CommandParameter="Shield" Content="Safeguard"/>
+            <Button Classes="nav" Classes.active="{Binding IsHomeVisible}" Command="{Binding GoTabCommand}" CommandParameter="Home" Content="{l:T 'Home'}"/>
+            <Button Classes="nav" Classes.active="{Binding IsServersVisible}" Command="{Binding GoTabCommand}" CommandParameter="Servers" Content="{l:T 'Servers'}"/>
+            <Button Classes="nav" Classes.active="{Binding IsUsageVisible}" Command="{Binding GoTabCommand}" CommandParameter="Usage" Content="{l:T 'Usage'}"/>
+            <Button Classes="nav" Classes.active="{Binding IsShieldVisible}" Command="{Binding GoTabCommand}" CommandParameter="Shield" Content="{l:T 'Safeguard'}"/>
           </StackPanel>
         </Border>
 
@@ -53,18 +54,18 @@
                   ToolTip.Tip="Add whatever link you copied: a server, a subscription or a service code (Ctrl+V works anywhere)">
             <StackPanel Orientation="Horizontal" Spacing="8">
               <Path Classes="ic sm" Data="{StaticResource IcClipboard}"/>
-              <TextBlock x:Name="PasteLabel" Text="Paste"/>
+              <TextBlock x:Name="PasteLabel" Text="{l:T 'Paste'}"/>
             </StackPanel>
           </Button>
           <Button Classes="btn primary" MinHeight="44" Command="{Binding OpenAddSheetCommand}" ToolTip.Tip="Add servers (or press Ctrl+V)">
             <StackPanel Orientation="Horizontal" Spacing="8">
               <Path Classes="ic sm" Data="{StaticResource IcPlus}"/>
-              <TextBlock Text="Add"/>
+              <TextBlock Text="{l:T 'Add'}"/>
             </StackPanel>
           </Button>
           <Button Classes="icon surface" Classes.active="{Binding IsSettingsAreaVisible}" Command="{Binding GoTabCommand}"
-                  CommandParameter="Settings" ToolTip.Tip="Settings">
-            <Path Classes="ic" Data="{StaticResource IcSliders}"/>
+                  CommandParameter="Settings" ToolTip.Tip="{l:T 'Settings'}">
+            <Path Classes="ic" Data="{StaticResource IcSettings}"/>
           </Button>
         </StackPanel>
       </Grid>
@@ -79,7 +80,7 @@
           <Button Classes="btn ghost sm" HorizontalAlignment="Left" Margin="0,0,0,12" Command="{Binding GoTabCommand}" CommandParameter="Settings">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <Path Classes="ic sm" Data="{StaticResource IcBack}"/>
-              <TextBlock Text="Settings"/>
+              <TextBlock Text="{l:T 'Settings'}"/>
             </StackPanel>
           </Button>
           <pages:RoutesPage Grid.Row="1"/>
@@ -88,7 +89,7 @@
           <Button Classes="btn ghost sm" HorizontalAlignment="Left" Margin="0,0,0,12" Command="{Binding GoTabCommand}" CommandParameter="Home">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <Path Classes="ic sm" Data="{StaticResource IcBack}"/>
-              <TextBlock Text="Home"/>
+              <TextBlock Text="{l:T 'Home'}"/>
             </StackPanel>
           </Button>
           <pages:SpeedPage Grid.Row="1"/>
@@ -97,7 +98,7 @@
           <Button Classes="btn ghost sm" HorizontalAlignment="Left" Margin="0,0,0,12" Command="{Binding GoTabCommand}" CommandParameter="Settings">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <Path Classes="ic sm" Data="{StaticResource IcBack}"/>
-              <TextBlock Text="Settings"/>
+              <TextBlock Text="{l:T 'Settings'}"/>
             </StackPanel>
           </Button>
           <pages:LogsPage Grid.Row="1"/>
@@ -113,10 +114,10 @@
         <StackPanel Spacing="16">
           <Grid ColumnDefinitions="*,Auto">
             <StackPanel Spacing="3">
-              <TextBlock Classes="h2" Text="Add servers"/>
+              <TextBlock Classes="h2" Text="{l:T 'Add servers'}"/>
               <TextBlock Classes="sub" TextWrapping="Wrap" Text="A link, a whole list, a subscription URL, a locked config or a service code: Neoray figures out which."/>
             </StackPanel>
-            <Button Grid.Column="1" Classes="icon" VerticalAlignment="Top" Command="{Binding CloseAddSheetCommand}" ToolTip.Tip="Close">
+            <Button Grid.Column="1" Classes="icon" VerticalAlignment="Top" Command="{Binding CloseAddSheetCommand}" ToolTip.Tip="{l:T 'Close'}">
               <Path Classes="ic" Data="{StaticResource IcClose}"/>
             </Button>
           </Grid>
@@ -135,8 +136,8 @@
                   </StackPanel>
                 </Grid>
                 <StackPanel Spacing="2">
-                  <TextBlock Classes="h3" Text="Paste from clipboard"/>
-                  <TextBlock Classes="sub" TextWrapping="Wrap" Text="A link from Telegram or your browser."/>
+                  <TextBlock Classes="h3" Text="{l:T 'Paste from clipboard'}"/>
+                  <TextBlock Classes="sub" TextWrapping="Wrap" Text="{l:T 'A link from Telegram or your browser.'}"/>
                 </StackPanel>
               </StackPanel>
             </Button>
@@ -147,7 +148,7 @@
                   <Path Classes="ic" Width="22" Height="22" Data="{StaticResource IcFile}" Stroke="{DynamicResource AccentBrush}"/>
                 </Border>
                 <StackPanel Spacing="2">
-                  <TextBlock Classes="h3" Text="Choose a file"/>
+                  <TextBlock Classes="h3" Text="{l:T 'Choose a file'}"/>
                   <TextBlock Classes="sub" TextWrapping="Wrap" Text=".neoray, .ovpn, WireGuard .conf or a list. Or drag files onto this window."/>
                 </StackPanel>
               </StackPanel>
@@ -162,7 +163,7 @@
                 <Path Classes="ic sm" Data="{StaticResource IcEdit}"/>
               </Border>
               <StackPanel Grid.Column="1" Margin="12,0" Spacing="1" VerticalAlignment="Center">
-                <TextBlock Text="Enter details by hand" FontSize="14" FontWeight="SemiBold"/>
+                <TextBlock Text="{l:T 'Enter details by hand'}" FontSize="14" FontWeight="SemiBold"/>
                 <TextBlock Classes="sub" Text="L2TP/IPsec, IKEv2, SSTP or PPTP: an address, a login and a key" TextTrimming="CharacterEllipsis"/>
               </StackPanel>
               <Path Grid.Column="2" Classes="ic sm muted" Data="{StaticResource IcChevronDown}" RenderTransform="rotate(-90deg)"/>
@@ -170,7 +171,7 @@
           </Button>
 
           <StackPanel Spacing="8">
-            <TextBlock Classes="eyebrow" Text="Or type or paste here"/>
+            <TextBlock Classes="eyebrow" Text="{l:T 'Or type or paste here'}"/>
             <TextBox Classes="field area mono" Height="120" Text="{Binding ImportText}"
                      Watermark="vless://…  vmess://…  trojan://…  hy2://…  or  https://your-provider/sub"/>
             <StackPanel Orientation="Horizontal" Spacing="7"
@@ -182,7 +183,7 @@
           </StackPanel>
 
           <StackPanel Spacing="6" IsVisible="{Binding ImportNeedsPassword}">
-            <TextBlock Classes="eyebrow" Text="Password"/>
+            <TextBlock Classes="eyebrow" Text="{l:T 'Password'}"/>
             <TextBox Classes="field" PasswordChar="•" Text="{Binding LockPassword}" Watermark="The password you were given"/>
           </StackPanel>
 
@@ -212,11 +213,11 @@
           </Border>
 
           <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
-            <Button Classes="btn ghost" Content="Cancel" Command="{Binding CloseAddSheetCommand}"/>
+            <Button Classes="btn ghost" Content="{l:T 'Cancel'}" Command="{Binding CloseAddSheetCommand}"/>
             <Button Classes="btn primary" Command="{Binding AddFromSheetCommand}" IsEnabled="{Binding ImportLooksValid}">
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <Path Classes="ic sm" Data="{StaticResource IcPlus}"/>
-                <TextBlock Text="Add servers" FontWeight="SemiBold"/>
+                <TextBlock Text="{l:T 'Add servers'}" FontWeight="SemiBold"/>
               </StackPanel>
             </Button>
           </StackPanel>
@@ -234,11 +235,11 @@
               <Path Classes="ic accent" Data="{StaticResource IcLock}" HorizontalAlignment="Center"/>
             </Border>
             <StackPanel Grid.Column="1" Spacing="3" Margin="14,0,8,0">
-              <TextBlock Classes="h2" Text="Lock &amp; share"/>
+              <TextBlock Classes="h2" Text="{l:T 'Lock &amp; share'}"/>
               <TextBlock Classes="sub" TextWrapping="Wrap"
                          Text="Makes a .neoray file (or a link) only Neoray can open. The address, UUID, port and settings inside stay hidden and can't be edited."/>
             </StackPanel>
-            <Button Grid.Column="2" Classes="icon" VerticalAlignment="Top" Command="{Binding CloseLockSheetCommand}" ToolTip.Tip="Close">
+            <Button Grid.Column="2" Classes="icon" VerticalAlignment="Top" Command="{Binding CloseLockSheetCommand}" ToolTip.Tip="{l:T 'Close'}">
               <Path Classes="ic" Data="{StaticResource IcClose}"/>
             </Button>
           </Grid>
@@ -276,7 +277,7 @@
           </Border>
 
           <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
-            <Button Classes="btn ghost" Content="Cancel" Command="{Binding CloseLockSheetCommand}"/>
+            <Button Classes="btn ghost" Content="{l:T 'Cancel'}" Command="{Binding CloseLockSheetCommand}"/>
             <Button Classes="btn soft" Command="{Binding CreateLockCommand}" ToolTip.Tip="The same lock as a neoray:// link, for chats that don't take files">
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <Path Classes="ic sm" Data="{StaticResource IcLink}"/>
@@ -304,7 +305,7 @@
               <TextBlock Classes="h2" Text="{Binding SheetTitle}"/>
               <TextBlock Classes="sub" Text="{Binding SheetSubtitle}" TextWrapping="Wrap"/>
             </StackPanel>
-            <Button Grid.Column="1" Classes="icon" VerticalAlignment="Top" ToolTip.Tip="Close"
+            <Button Grid.Column="1" Classes="icon" VerticalAlignment="Top" ToolTip.Tip="{l:T 'Close'}"
                     Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CloseSheetsCommand}">
               <Path Classes="ic" Data="{StaticResource IcClose}"/>
             </Button>
@@ -317,16 +318,16 @@
                 <ComboBox ItemsSource="{x:Static vm:ServerEditor.NewProtocols}" SelectedItem="{Binding Protocol}" HorizontalAlignment="Stretch"/>
               </StackPanel>
               <StackPanel Spacing="6">
-                <TextBlock Classes="eyebrow" Text="Name"/>
+                <TextBlock Classes="eyebrow" Text="{l:T 'Name'}"/>
                 <TextBox Classes="field" Text="{Binding Name}" Watermark="Optional: how it shows in the list"/>
               </StackPanel>
               <Grid ColumnDefinitions="*,12,170">
                 <StackPanel Spacing="6" Grid.ColumnSpan="{Binding AddressSpan}">
-                  <TextBlock Classes="eyebrow" Text="Server address"/>
+                  <TextBlock Classes="eyebrow" Text="{l:T 'Server address'}"/>
                   <TextBox Classes="field mono" Text="{Binding Address}" Watermark="vpn.example.com or 203.0.113.10"/>
                 </StackPanel>
                 <StackPanel Grid.Column="2" Spacing="6" IsVisible="{Binding ShowPort}">
-                  <TextBlock Classes="eyebrow" Text="Port"/>
+                  <TextBlock Classes="eyebrow" Text="{l:T 'Port'}"/>
                   <NumericUpDown Value="{Binding Port}" Minimum="1" Maximum="65535" Increment="1" FormatString="0"/>
                 </StackPanel>
               </Grid>
@@ -335,11 +336,11 @@
                 <TextBox Classes="field mono" Text="{Binding Uuid}"/>
               </StackPanel>
               <StackPanel Spacing="6" IsVisible="{Binding ShowUsername}">
-                <TextBlock Classes="eyebrow" Text="Username"/>
+                <TextBlock Classes="eyebrow" Text="{l:T 'Username'}"/>
                 <TextBox Classes="field mono" Text="{Binding Username}" Watermark="Leave empty if the server has none"/>
               </StackPanel>
               <StackPanel Spacing="6" IsVisible="{Binding ShowPassword}">
-                <TextBlock Classes="eyebrow" Text="Password"/>
+                <TextBlock Classes="eyebrow" Text="{l:T 'Password'}"/>
                 <TextBox Classes="field mono" Text="{Binding Password}" IsVisible="{Binding !IsClassicVpn}"/>
                 <TextBox Classes="field mono" Text="{Binding Password}" PasswordChar="•" IsVisible="{Binding IsClassicVpn}"/>
               </StackPanel>
@@ -466,7 +467,7 @@
           <TextBlock Text="{Binding Error}" Foreground="{DynamicResource BadBrush}" TextWrapping="Wrap"
                      IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
           <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
-            <Button Classes="btn ghost" Content="Cancel" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CloseSheetsCommand}"/>
+            <Button Classes="btn ghost" Content="{l:T 'Cancel'}" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CloseSheetsCommand}"/>
             <Button Classes="btn primary" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).SaveProfileEditCommand}">
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <Path Classes="ic sm" Data="{StaticResource IcCheck}"/>
@@ -488,22 +489,22 @@
               <TextBlock Classes="h2" Text="{Binding SheetTitle}"/>
               <TextBlock Classes="sub" Text="Name, link and how often Neoray fetches new servers." IsVisible="{Binding IsEditing}"/>
             </StackPanel>
-            <Button Grid.Column="1" Classes="icon" VerticalAlignment="Top" ToolTip.Tip="Close"
+            <Button Grid.Column="1" Classes="icon" VerticalAlignment="Top" ToolTip.Tip="{l:T 'Close'}"
                     Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CloseSheetsCommand}">
               <Path Classes="ic" Data="{StaticResource IcClose}"/>
             </Button>
           </Grid>
           <StackPanel Spacing="16" IsVisible="{Binding IsEditing}">
             <StackPanel Spacing="6">
-              <TextBlock Classes="eyebrow" Text="Name"/>
+              <TextBlock Classes="eyebrow" Text="{l:T 'Name'}"/>
               <TextBox Classes="field" Text="{Binding Name}"/>
             </StackPanel>
             <StackPanel Spacing="6" IsVisible="{Binding IsSubscription}">
-              <TextBlock Classes="eyebrow" Text="Subscription URL"/>
+              <TextBlock Classes="eyebrow" Text="{l:T 'Subscription URL'}"/>
               <TextBox Classes="field mono" Text="{Binding Url}" Watermark="https://your-provider/sub/…"/>
             </StackPanel>
             <StackPanel Spacing="6" IsVisible="{Binding IsSubscription}" HorizontalAlignment="Left" Width="200">
-              <TextBlock Classes="eyebrow" Text="Update every (min, 0 = off)"/>
+              <TextBlock Classes="eyebrow" Text="{l:T 'Update every (min, 0 = off)'}"/>
               <NumericUpDown Value="{Binding AutoUpdateMinutes}" Minimum="0" Maximum="10080" Increment="60" FormatString="0"/>
             </StackPanel>
           </StackPanel>
@@ -524,15 +525,15 @@
             <Button Classes="btn ghost" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).AskRemoveGroupCommand}">
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <Path Classes="ic sm" Data="{StaticResource IcTrash}" Stroke="{DynamicResource BadBrush}"/>
-                <TextBlock Text="Remove" Foreground="{DynamicResource BadBrush}"/>
+                <TextBlock Text="{l:T 'Remove'}" Foreground="{DynamicResource BadBrush}"/>
               </StackPanel>
             </Button>
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10">
-              <Button Classes="btn ghost" Content="Cancel" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CloseSheetsCommand}"/>
+              <Button Classes="btn ghost" Content="{l:T 'Cancel'}" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CloseSheetsCommand}"/>
               <Button Classes="btn primary" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).SaveGroupEditCommand}">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                   <Path Classes="ic sm" Data="{StaticResource IcCheck}"/>
-                  <TextBlock Text="Save" FontWeight="SemiBold"/>
+                  <TextBlock Text="{l:T 'Save'}" FontWeight="SemiBold"/>
                 </StackPanel>
               </Button>
             </StackPanel>
@@ -561,7 +562,7 @@
               <TextBlock Classes="h2" Text="{Binding ShareTitle}" TextTrimming="CharacterEllipsis"/>
               <TextBlock Classes="sub" Text="{Binding ShareHint}" TextWrapping="Wrap"/>
             </StackPanel>
-            <Button Grid.Column="1" Classes="icon" VerticalAlignment="Top" Command="{Binding CloseSheetsCommand}" ToolTip.Tip="Close">
+            <Button Grid.Column="1" Classes="icon" VerticalAlignment="Top" Command="{Binding CloseSheetsCommand}" ToolTip.Tip="{l:T 'Close'}">
               <Path Classes="ic" Data="{StaticResource IcClose}"/>
             </Button>
           </Grid>
@@ -570,11 +571,11 @@
           </Border>
           <TextBox Classes="field area mono" Text="{Binding ShareText}" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="120" Height="NaN"/>
           <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
-            <Button Classes="btn ghost" Content="Close" Command="{Binding CloseSheetsCommand}"/>
+            <Button Classes="btn ghost" Content="{l:T 'Close'}" Command="{Binding CloseSheetsCommand}"/>
             <Button Classes="btn primary" Command="{Binding CopyShareTextCommand}">
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <Path Classes="ic sm" Data="{StaticResource IcClipboard}"/>
-                <TextBlock Text="Copy" FontWeight="SemiBold"/>
+                <TextBlock Text="{l:T 'Copy'}" FontWeight="SemiBold"/>
               </StackPanel>
             </Button>
           </StackPanel>
@@ -595,7 +596,7 @@
               <TextBlock Classes="h2" Text="{Binding UpdateSheetTitle}" TextWrapping="Wrap"/>
               <TextBlock Classes="sub" Text="{Binding UpdateSheetSub}" TextWrapping="Wrap"/>
             </StackPanel>
-            <Button Grid.Column="2" Classes="icon" VerticalAlignment="Top" Command="{Binding CloseUpdateSheetCommand}" ToolTip.Tip="Later">
+            <Button Grid.Column="2" Classes="icon" VerticalAlignment="Top" Command="{Binding CloseUpdateSheetCommand}" ToolTip.Tip="{l:T 'Later'}">
               <Path Classes="ic" Data="{StaticResource IcClose}"/>
             </Button>
           </Grid>
@@ -629,16 +630,16 @@
           </Border>
 
           <Grid ColumnDefinitions="Auto,*,Auto">
-            <Button Classes="btn ghost" Content="Download from website" Command="{Binding OpenUpdateWebsiteCommand}"
+            <Button Classes="btn ghost" Content="{l:T 'Download from website'}" Command="{Binding OpenUpdateWebsiteCommand}"
                     IsVisible="{Binding HasUpdateError}" ToolTip.Tip="Opens neoauroraproject.github.io/neoray"/>
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10">
-              <Button Classes="btn ghost" Content="Later" Command="{Binding CloseUpdateSheetCommand}"/>
-              <Button Classes="btn soft" Content="Try again" Command="{Binding RetryUpdateCommand}" IsVisible="{Binding CanRetryUpdate}"/>
+              <Button Classes="btn ghost" Content="{l:T 'Later'}" Command="{Binding CloseUpdateSheetCommand}"/>
+              <Button Classes="btn soft" Content="{l:T 'Try again'}" Command="{Binding RetryUpdateCommand}" IsVisible="{Binding CanRetryUpdate}"/>
               <Button Classes="btn primary" Command="{Binding InstallUpdateCommand}" IsEnabled="{Binding IsUpdateReady}"
                       ToolTip.Tip="Neoray closes, installs the new version and starts again">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                   <Path Classes="ic sm" Data="{StaticResource IcDownload}"/>
-                  <TextBlock Text="Install now" FontWeight="SemiBold"/>
+                  <TextBlock Text="{l:T 'Install now'}" FontWeight="SemiBold"/>
                 </StackPanel>
               </Button>
             </StackPanel>
@@ -652,7 +653,7 @@
             BorderBrush="{DynamicResource AccentBrush}" BorderThickness="2" Background="{DynamicResource CanvasBrush}" Opacity="0.96">
       <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10">
         <Path Classes="ic accent" Width="40" Height="40" Data="{StaticResource IcDownload}" HorizontalAlignment="Center"/>
-        <TextBlock Classes="h2" Text="Drop to add servers" HorizontalAlignment="Center"/>
+        <TextBlock Classes="h2" Text="{l:T 'Drop to add servers'}" HorizontalAlignment="Center"/>
       </StackPanel>
     </Border>
 
@@ -667,17 +668,17 @@
           <TextBlock Text="{Binding NoticeTitle}" FontWeight="SemiBold"/>
           <TextBlock Classes="sub" Text="{Binding NoticeBody}" TextWrapping="Wrap"
                      IsVisible="{Binding NoticeBody, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-          <Button Classes="btn primary" Content="Download components" HorizontalAlignment="Left" Margin="0,8,0,0"
+          <Button Classes="btn primary" Content="{l:T 'Download components'}" HorizontalAlignment="Left" Margin="0,8,0,0"
                   MinHeight="32" Padding="14,5" Command="{Binding DownloadAssetsCommand}" IsVisible="{Binding NoticeCanDownload}"/>
           <Button Classes="btn primary" HorizontalAlignment="Left" Margin="0,8,0,0" MinHeight="32" Padding="14,5"
                   Command="{Binding RestartAsAdminCommand}" IsVisible="{Binding NoticeCanElevate}">
             <StackPanel Orientation="Horizontal" Spacing="7">
               <Path Classes="ic sm" Data="{StaticResource IcShield}"/>
-              <TextBlock Text="Restart as Administrator"/>
+              <TextBlock Text="{l:T 'Restart as Administrator'}"/>
             </StackPanel>
           </Button>
         </StackPanel>
-        <Button Grid.Column="2" Classes="toast-close" VerticalAlignment="Center" ToolTip.Tip="Close"
+        <Button Grid.Column="2" Classes="toast-close" VerticalAlignment="Center" ToolTip.Tip="{l:T 'Close'}"
                 Command="{Binding DismissNoticeCommand}">
           <Path Classes="ic" Width="12" Height="12" Data="{StaticResource IcClose}"/>
         </Button>

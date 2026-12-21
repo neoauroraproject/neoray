@@ -1,0 +1,98 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Neoray.App.Services;
+using Neoray.Engine.Models;
+
+namespace Neoray.App.ViewModels;
+
+/// <summary>
+/// Settings → Servers &amp; tests (ping method and URL, speed test, subscription updates),
+/// the language picker and "Reset settings".
+/// </summary>
+public partial class MainViewModel
+{
+    public ObservableCollection<string> PingMethodOptions { get; } = new() { "Real delay", "TCP" };
+
+    public ObservableCollection<string> LanguageOptions { get; } = new(Loc.Languages.Select(l => l.Name));
+
+    [ObservableProperty] private string _pingMethodDisplay = "Real delay";
+    [ObservableProperty] private string _pingTestUrl = "https://www.gstatic.com/generate_204";
+    [ObservableProperty] private string _speedTestUrl = "https://speed.cloudflare.com/__down?bytes=1000000000";
+    [ObservableProperty] private decimal _speedTestSeconds = 20;
+    [ObservableProperty] private decimal _pingConcurrency = 16;
+    [ObservableProperty] private bool _updateSubscriptionsOnStart = true;
+    [ObservableProperty] private bool _confirmingReset;
+
+    /// <summary>Bound to the language ComboBox; stored as a code ("en", "fa", "ru", "zh").</summary>
+    public string LanguageDisplay
+    {
+        get => Loc.Languages.FirstOrDefault(l => l.Code == Language, Loc.Languages[0]).Name;
+        set
+        {
+            var code = Loc.Languages.FirstOrDefault(l => l.Name == value, Loc.Languages[0]).Code;
+            if (code == Language)
+                return;
+            Language = code;
+            OnPropertyChanged();
+        }
+    }
+
+    public bool IsCategoryTests => SettingsCategory == "Servers";
+
+    partial void OnLanguageChanged(string value) => OnPropertyChanged(nameof(LanguageDisplay));
+
+    private static readonly string[] TestSettingNames =
+    {
+        nameof(PingMethodDisplay), nameof(PingTestUrl), nameof(SpeedTestUrl), nameof(SpeedTestSeconds),
+        nameof(PingConcurrency), nameof(UpdateSubscriptionsOnStart),
+    };
+
+    private void LoadTestSettings(AppSettings s)
+    {
+        PingMethodDisplay = s.PingMethod.Equals("Tcp", StringComparison.OrdinalIgnoreCase) ? "TCP" : "Real delay";
+        PingTestUrl = s.PingTestUrl;
+        SpeedTestUrl = s.SpeedTestUrl;
+        SpeedTestSeconds = s.SpeedTestSeconds;
+        PingConcurrency = s.PingConcurrency;
+        UpdateSubscriptionsOnStart = s.UpdateSubscriptionsOnStart;
+    }
+
+    private void WriteTestSettings(AppSettings s)
+    {
+        s.PingMethod = PingMethodDisplay == "TCP" ? "Tcp" : "RealDelay";
+        s.PingTestUrl = string.IsNullOrWhiteSpace(PingTestUrl) ? new AppSettings().PingTestUrl : PingTestUrl.Trim();
+        s.SpeedTestUrl = string.IsNullOrWhiteSpace(SpeedTestUrl) ? new AppSettings().SpeedTestUrl : SpeedTestUrl.Trim();
+        s.SpeedTestSeconds = (int)Math.Clamp(SpeedTestSeconds, 5, 120);
+        s.PingConcurrency = (int)Math.Clamp(PingConcurrency, 1, 64);
+        s.UpdateSubscriptionsOnStart = UpdateSubscriptionsOnStart;
+    }
+
+    [RelayCommand]
+    private void AskResetSettings() => ConfirmingReset = true;
+
+    [RelayCommand]
+    private void CancelResetSettings() => ConfirmingReset = false;
+
+    /// <summary>
+    /// Every setting back to its default. Servers, subscriptions, usage history and the selected
+    /// server stay; a live connection is restarted so the defaults take effect.
+    /// </summary>
+    [RelayCommand]
+    private async Task ResetSettingsAsync()
+    {
+        ConfirmingReset = false;
+        var old = await _engine.GetSettingsAsync();
+        var fresh = new AppSettings { SelectedProfileId = old.SelectedProfileId };
+        await _engine.SaveSettingsAsync(fresh);
+        Loc.Save(_engine.Paths.Root, fresh.Language);
+        ApplySettingsToVm(fresh);
+        ThemeService.Apply(fresh.Theme);
+        Toast("Settings reset", "Every option is back to its default. Your servers are untouched.");
+        if (IsConnected)
+        {
+            await _engine.DisconnectAsync();
+            await _engine.ConnectAsync(SelectedProfileId);
+        }
+    }
+}

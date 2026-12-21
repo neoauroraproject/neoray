@@ -176,16 +176,16 @@ public partial class MainViewModel
             {
                 var left = Math.Max(0, u.Total - u.Used);
                 dataPct = 100.0 * left / u.Total;
-                parts.Add($"{FormatBytes(left)} left");
+                parts.Add($"{FormatBytes(left)} left of {FormatBytes(u.Total)}");
             }
             else
             {
-                parts.Add("Unlimited");
+                parts.Add(u.Used > 0 ? $"Unlimited · {FormatBytes(u.Used)} used" : "Unlimited data");
             }
 
             double? days = u.Expire is { } exp ? (exp - now).TotalDays : null;
             if (days is { } d)
-                parts.Add(d <= 0 ? "expired" : d < 1 ? $"{Math.Max(1, (int)(d * 24))}h" : $"{(int)Math.Floor(d)}d");
+                parts.Add(d <= 0 ? "expired" : d < 1 ? $"{Math.Max(1, (int)(d * 24))} h left" : $"{(int)Math.Floor(d)} days left");
 
             t.QuotaText = string.Join(" · ", parts);
             t.QuotaPercent = dataPct;

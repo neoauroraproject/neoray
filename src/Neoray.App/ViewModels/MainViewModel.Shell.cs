@@ -4,6 +4,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Neoray.Engine.Models;
 using Neoray.Engine.Safeguard;
+using Neoray.Engine;
+using Neoray.Engine.Services;
 
 namespace Neoray.App.ViewModels;
 
@@ -18,6 +20,13 @@ public partial class MainViewModel
 
     [ObservableProperty] private string _elapsedText = "00:00:00";
     [ObservableProperty] private string _downRateText = "0 B/s";
+
+    /// <summary>Last 30 minutes of speed for the Home chart; starts with the first connection.</summary>
+    public Controls.SpeedHistory SpeedHistory { get; } = new();
+
+    [ObservableProperty] private bool _hasSpeedHistory;
+    [ObservableProperty] private string _speedPeakText = "—";
+    [ObservableProperty] private string _speedAvgText = "—";
     [ObservableProperty] private string _upRateText = "0 B/s";
     [ObservableProperty] private string _downTotalText = "0 B";
     [ObservableProperty] private string _upTotalText = "0 B";
@@ -174,6 +183,14 @@ public partial class MainViewModel
             DownRateText = FormatRate(down);
             UpTotalText = FormatBytes(totalUp);
             DownTotalText = FormatBytes(totalDown);
+            if (IsConnected)
+            {
+                SpeedHistory.Add(up, down);
+                var (avgUp, avgDown) = SpeedHistory.Average();
+                SpeedPeakText = FormatRate((long)SpeedHistory.Peak());
+                SpeedAvgText = $"↑ {FormatRate((long)avgUp)}  ↓ {FormatRate((long)avgDown)}";
+                HasSpeedHistory = SpeedHistory.Count >= 2;
+            }
         });
 
         PropertyChanged += (_, e) =>
@@ -254,6 +271,32 @@ public partial class MainViewModel
         ExitIsp = exit.Isp ?? "";
         ExitTimeZone = exit.TimeZone ?? "";
         ExitIp = exit.Ip!;
+    }
+
+    /// <summary>
+    /// A server with no flag in its name gets the flag of the country Safeguard saw it exit in.
+    /// Only a confident answer is kept, and a flag the name already gives is never replaced.
+    /// </summary>
+    private async Task RememberExitCountryAsync(GeoVerdict? exit)
+    {
+        try
+        {
+            if (exit is not { Success: true } || exit.Confidence < 0.6 || string.IsNullOrEmpty(exit.CountryCode)
+                || !IsConnected || string.IsNullOrEmpty(SelectedProfileId))
+                return;
+            var row = Profiles.FirstOrDefault(p => p.Id == SelectedProfileId);
+            if (row is null || CountryHint.FromName(row.Name) is not null)
+                return;
+            if (await _engine.Database.SetProfileCountryAsync(SelectedProfileId, exit.CountryCode))
+            {
+                await RefreshListsAsync();
+                await RefreshSelectedLabelAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            Services.FileLog.Write("flag", ex.Message);
+        }
     }
 
     partial void OnKillSwitchEnabledChanged(bool value)

@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="using:Neoray.App.Services"
              xmlns:vm="using:Neoray.App.ViewModels"
              x:Class="Neoray.App.Views.Pages.SpeedPage"
              x:DataType="vm:MainViewModel">
@@ -34,21 +35,21 @@
           <!-- Metrics -->
           <Grid Grid.Row="1" ColumnDefinitions="*,*,*,*" Margin="0,18,0,0" IsVisible="{Binding !ShowNote}">
             <StackPanel Spacing="2">
-              <TextBlock Classes="eyebrow" Text="Download"/>
+              <TextBlock Classes="eyebrow" Text="{l:T 'Download'}"/>
               <StackPanel Orientation="Horizontal" Spacing="4">
                 <TextBlock Classes="stat-value" Text="{Binding DownloadText}"/>
                 <TextBlock Classes="stat-unit" Text="Mbps"/>
               </StackPanel>
             </StackPanel>
             <StackPanel Grid.Column="1" Spacing="2">
-              <TextBlock Classes="eyebrow" Text="Upload"/>
+              <TextBlock Classes="eyebrow" Text="{l:T 'Upload'}"/>
               <StackPanel Orientation="Horizontal" Spacing="4">
                 <TextBlock Classes="stat-value" Text="{Binding UploadText}"/>
                 <TextBlock Classes="stat-unit" Text="Mbps"/>
               </StackPanel>
             </StackPanel>
             <StackPanel Grid.Column="2" Spacing="2">
-              <TextBlock Classes="eyebrow" Text="Ping"/>
+              <TextBlock Classes="eyebrow" Text="{l:T 'Ping'}"/>
               <StackPanel Orientation="Horizontal" Spacing="4">
                 <TextBlock Classes="stat-value" Text="{Binding PingText}"/>
                 <TextBlock Classes="stat-unit" Text="ms"/>

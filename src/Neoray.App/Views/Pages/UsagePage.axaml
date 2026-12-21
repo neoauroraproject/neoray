@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="using:Neoray.App.Services"
              xmlns:vm="using:Neoray.App.ViewModels"
              xmlns:ctl="using:Neoray.App.Controls"
              xmlns:conv="using:Neoray.App.Converters"
@@ -41,7 +42,7 @@
               Command="{Binding RefreshQuotaCommand}" CommandParameter="{x:Null}" IsEnabled="{Binding !IsQuotaRefreshing}"
               ToolTip.Tip="Ask every subscription for its latest remaining data and expiry">
         <StackPanel Orientation="Horizontal" Spacing="6">
-          <Path Classes="ic sm" Data="{StaticResource IcRefresh}"/><TextBlock Text="Check all"/>
+          <Path Classes="ic sm" Data="{StaticResource IcRefresh}"/><TextBlock Text="{l:T 'Check all'}"/>
         </StackPanel>
       </Button>
     </Grid>
@@ -50,13 +51,13 @@
     <Border Grid.Row="0" Grid.RowSpan="2" Classes="card" IsVisible="{Binding !HasUsageCards}">
       <StackPanel Spacing="10" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="420">
         <Path Classes="ic muted" Width="34" Height="34" Data="{StaticResource IcChart}" HorizontalAlignment="Center"/>
-        <TextBlock Classes="h2" Text="No subscriptions yet" HorizontalAlignment="Center"/>
+        <TextBlock Classes="h2" Text="{l:T 'No subscriptions yet'}" HorizontalAlignment="Center"/>
         <TextBlock Classes="sub" TextAlignment="Center" TextWrapping="Wrap"
                    Text="Paste a subscription link. Its remaining data, days left and daily usage will show up here."/>
         <Button Classes="btn primary" HorizontalAlignment="Center" Margin="0,6,0,0" Command="{Binding PasteClipboardCommand}">
           <StackPanel Orientation="Horizontal" Spacing="8">
             <Path Classes="ic sm" Data="{StaticResource IcClipboard}"/>
-            <TextBlock Text="Paste from clipboard"/>
+            <TextBlock Text="{l:T 'Paste from clipboard'}"/>
           </StackPanel>
         </Button>
       </StackPanel>
@@ -87,35 +88,28 @@
                     Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).OpenExternalCommand}"
                     CommandParameter="{Binding View.WebPageUrl}" ToolTip.Tip="{Binding View.WebPageUrl}">
               <StackPanel Orientation="Horizontal" Spacing="6">
-                <Path Classes="ic sm" Data="{StaticResource IcGlobe}"/><TextBlock Text="Panel"/>
+                <Path Classes="ic sm" Data="{StaticResource IcGlobe}"/><TextBlock Text="{l:T 'Panel'}"/>
               </StackPanel>
             </Button>
             <Button Classes="btn ghost" Padding="12,6" MinHeight="34" IsVisible="{Binding View.HasSupport}"
                     Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).OpenExternalCommand}"
                     CommandParameter="{Binding View.SupportUrl}" ToolTip.Tip="{Binding View.SupportUrl}">
               <StackPanel Orientation="Horizontal" Spacing="6">
-                <Path Classes="ic sm" Data="{StaticResource IcSend}"/><TextBlock Text="Support"/>
+                <Path Classes="ic sm" Data="{StaticResource IcSend}"/><TextBlock Text="{l:T 'Support'}"/>
               </StackPanel>
             </Button>
             <Button Classes="btn ghost" Padding="12,6" MinHeight="34"
                     Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).PingGroupCommand}"
                     CommandParameter="{Binding Id}" ToolTip.Tip="Ping test every server in this subscription">
               <StackPanel Orientation="Horizontal" Spacing="6">
-                <Path Classes="ic sm" Data="{StaticResource IcActivity}"/><TextBlock Text="Ping test"/>
-              </StackPanel>
-            </Button>
-            <Button Classes="btn ghost" Padding="12,6" MinHeight="34"
-                    Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).SpeedGroupCommand}"
-                    CommandParameter="{Binding Id}" ToolTip.Tip="Speed test every server in this subscription">
-              <StackPanel Orientation="Horizontal" Spacing="6">
-                <Path Classes="ic sm" Data="{StaticResource IcBolt}"/><TextBlock Text="Speed test"/>
+                <Path Classes="ic sm" Data="{StaticResource IcActivity}"/><TextBlock Text="{l:T 'Ping test'}"/>
               </StackPanel>
             </Button>
             <Button Classes="btn ghost" Padding="12,6" MinHeight="34"
                     Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).OpenGroupInServersCommand}"
                     CommandParameter="{Binding Id}" ToolTip.Tip="See this subscription's servers and results">
               <StackPanel Orientation="Horizontal" Spacing="6">
-                <Path Classes="ic sm" Data="{StaticResource IcLayers}"/><TextBlock Text="Servers"/>
+                <Path Classes="ic sm" Data="{StaticResource IcLayers}"/><TextBlock Text="{l:T 'Servers'}"/>
               </StackPanel>
             </Button>
             <Button Classes="btn soft" Padding="12,6" MinHeight="34" IsVisible="{Binding View.IsSubscription}"
@@ -133,14 +127,14 @@
                 <Flyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="menu">
                   <StackPanel Width="250" Spacing="2">
                     <Button Classes="menu-item" Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).RefreshGroupCommand}" CommandParameter="{Binding Id}">
-                      <StackPanel Orientation="Horizontal" Spacing="12"><Path Classes="ic sm" Data="{StaticResource IcRefresh}"/><TextBlock Text="Update servers" FontSize="14"/></StackPanel>
+                      <StackPanel Orientation="Horizontal" Spacing="12"><Path Classes="ic sm" Data="{StaticResource IcRefresh}"/><TextBlock Text="{l:T 'Update servers'}" FontSize="14"/></StackPanel>
                     </Button>
                     <Button Classes="menu-item" Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).RefreshGroupViaVpnCommand}" CommandParameter="{Binding Id}"
                             IsEnabled="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).IsConnected}">
-                      <StackPanel Orientation="Horizontal" Spacing="12"><Path Classes="ic sm" Data="{StaticResource IcShield}"/><TextBlock Text="Update through the VPN" FontSize="14"/></StackPanel>
+                      <StackPanel Orientation="Horizontal" Spacing="12"><Path Classes="ic sm" Data="{StaticResource IcShield}"/><TextBlock Text="{l:T 'Update through the VPN'}" FontSize="14"/></StackPanel>
                     </Button>
                     <Button Classes="menu-item" Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ShareGroupCommand}" CommandParameter="{Binding Id}">
-                      <StackPanel Orientation="Horizontal" Spacing="12"><Path Classes="ic sm" Data="{StaticResource IcShare}"/><TextBlock Text="Share" FontSize="14"/></StackPanel>
+                      <StackPanel Orientation="Horizontal" Spacing="12"><Path Classes="ic sm" Data="{StaticResource IcShare}"/><TextBlock Text="{l:T 'Share'}" FontSize="14"/></StackPanel>
                     </Button>
                     <Button Classes="menu-item" Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).EditGroupCommand}" CommandParameter="{Binding Id}">
                       <StackPanel Orientation="Horizontal" Spacing="12"><Path Classes="ic sm" Data="{StaticResource IcEdit}"/><TextBlock Text="Rename or remove" FontSize="14"/></StackPanel>
@@ -159,7 +153,7 @@
           <Border Grid.Column="0" Classes="card tile">
             <Grid RowDefinitions="Auto,*,Auto">
               <Grid ColumnDefinitions="*,Auto">
-                <TextBlock Classes="eyebrow" Text="Data left"/>
+                <TextBlock Classes="eyebrow" Text="{l:T 'Data left'}"/>
                 <Path Grid.Column="1" Classes="ic sm muted" Data="{StaticResource IcDownload}"/>
               </Grid>
               <Grid Grid.Row="1" ColumnDefinitions="Auto,*" Margin="0,14,0,10">
@@ -183,7 +177,7 @@
           <Border Grid.Column="2" Classes="card tile">
             <Grid RowDefinitions="Auto,*,Auto">
               <Grid ColumnDefinitions="*,Auto">
-                <TextBlock Classes="eyebrow" Text="Time left"/>
+                <TextBlock Classes="eyebrow" Text="{l:T 'Time left'}"/>
                 <Path Grid.Column="1" Classes="ic sm muted" Data="{StaticResource IcClock}"/>
               </Grid>
               <Grid Grid.Row="1" ColumnDefinitions="Auto,*" Margin="0,14,0,10">
@@ -213,11 +207,11 @@
               <StackPanel Grid.Row="1" Spacing="6" Margin="0,12,0,10" VerticalAlignment="Center">
                 <TextBlock Classes="big num" Text="{Binding View.UsedText}"/>
                 <Grid ColumnDefinitions="*,*">
-                  <StackPanel Orientation="Horizontal" Spacing="4" ToolTip.Tip="Download">
+                  <StackPanel Orientation="Horizontal" Spacing="4" ToolTip.Tip="{l:T 'Download'}">
                     <Path Classes="ic sm good" Data="{StaticResource IcArrowDown}" Width="12" Height="12"/>
                     <TextBlock Classes="num" FontSize="13" FontWeight="SemiBold" Text="{Binding View.DownloadText}"/>
                   </StackPanel>
-                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" ToolTip.Tip="Upload">
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" ToolTip.Tip="{l:T 'Upload'}">
                     <Path Classes="ic sm accent" Data="{StaticResource IcArrowUp}" Width="12" Height="12"/>
                     <TextBlock Classes="num" FontSize="13" FontWeight="SemiBold" Text="{Binding View.UploadText}"/>
                   </StackPanel>
@@ -279,11 +273,11 @@
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Top">
                   <StackPanel Orientation="Horizontal" Spacing="5">
                     <Border Width="9" Height="9" CornerRadius="999" Background="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
-                    <TextBlock Classes="sub" Text="Download"/>
+                    <TextBlock Classes="sub" Text="{l:T 'Download'}"/>
                   </StackPanel>
                   <StackPanel Orientation="Horizontal" Spacing="5">
                     <Border Width="9" Height="9" CornerRadius="999" Background="{DynamicResource ActiveBrush}" VerticalAlignment="Center"/>
-                    <TextBlock Classes="sub" Text="Upload"/>
+                    <TextBlock Classes="sub" Text="{l:T 'Upload'}"/>
                   </StackPanel>
                 </StackPanel>
               </Grid>

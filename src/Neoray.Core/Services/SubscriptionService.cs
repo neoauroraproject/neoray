@@ -271,6 +271,15 @@ public sealed class SubscriptionService : IAsyncDisposable
         }
     }
 
+    /// <summary>Applies a changed update interval right away (0 stops the timer).</summary>
+    public void Reschedule(GroupEntity group)
+    {
+        ArgumentNullException.ThrowIfNull(group);
+        StopScheduler(group.Id);
+        if (group.Type == GroupType.Subscription)
+            ScheduleAutoUpdate(group);
+    }
+
     private void ScheduleAutoUpdate(GroupEntity group)
     {
         if (group.AutoUpdateMinutes <= 0 || string.IsNullOrWhiteSpace(group.Url))

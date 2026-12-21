@@ -80,13 +80,19 @@ public sealed class TunService
             return;
 
         var name = string.IsNullOrWhiteSpace(interfaceName) ? "neoray-tun" : interfaceName;
-        var iface = FindTunInterface(name, exactOnly: true);
-        if (iface is null)
+
+        // A core that just shut down cleanly removes its adapter within a moment.
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(3);
+        while (FindTunInterface(name, exactOnly: true) is not null && DateTime.UtcNow < deadline)
+            await Task.Delay(150, cancellationToken).ConfigureAwait(false);
+
+        if (FindTunInterface(name, exactOnly: true) is null)
             return;
 
+        // Only the routes go. The adapter is never disabled: the next sing-box reopens an adapter
+        // with this name, and a disabled one makes it hang ("open interface take too much time").
         await RunNetshAsync($"interface ipv4 delete route 0.0.0.0/0 \"{name}\"", cancellationToken).ConfigureAwait(false);
         await RunNetshAsync($"interface ipv6 delete route ::/0 \"{name}\"", cancellationToken).ConfigureAwait(false);
-        await RunNetshAsync($"interface set interface name=\"{name}\" admin=disabled", cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task RunNetshAsync(string arguments, CancellationToken cancellationToken)

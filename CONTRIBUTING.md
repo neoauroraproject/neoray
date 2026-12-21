@@ -38,4 +38,4 @@ The app asks for administrator rights (TUN and the kill switch need them). To te
 - Run `dotnet test src/Neoray.Engine.Tests` before you open it, and add tests for parser or config changes.
 - Follow the style of the code around your change: C# with nullable enabled, MVVM with CommunityToolkit, UI in Avalonia XAML using the tokens in `src/Neoray.App/Styles`.
 - Never commit certificates, `.pfx` files, passwords, API keys or real server configs.
-- By opening a pull request you agree that your contribution is licensed under [GPL-3.0](LICENSE), like the rest of the project.
+- By opening a pull request you agree that your contribution is licensed under the [Neoray Non-Commercial License](LICENSE), like the rest of the project (section 5).

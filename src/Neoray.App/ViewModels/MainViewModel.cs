@@ -350,7 +350,8 @@ public partial class MainViewModel : ObservableObject
         "InboundUser", "InboundPass", "SystemProxyMode", "ProxyBypass", "PacPath", "TunStack", "TunInterfaceName", "TunMtu", "TunStrictRoute", "TunIpv6",
         "TunAddress", "TunDisablePrivateBypass", "CorePreference", "ExtraCorePath", "MuxEnabled", "FragmentEnabled", "GeoSource", "UpdateChannel", "UpdateRepo", "AutoCheckUpdate",
         "StartWithSystem", "AutoConnectOnStart", "HideOnStart", "StartMinimal", "MotionEnabled", "Theme", "Language", "HotkeyShow", "HotkeyToggleProxy", "HotkeyToggleTun",
-        "WebDavUrl", "WebDavUser", "WebDavPass", "SafeguardEnabled", "SafeguardSyncTimezone", "SafeguardSyncRegion", "SafeguardBlockLocation", "SafeguardKillSwitch", "SafeguardDnsLeakTest", "SafeguardMonitorSeconds"
+        "WebDavUrl", "WebDavUser", "WebDavPass", "SafeguardEnabled", "SafeguardSyncTimezone", "SafeguardSyncRegion", "SafeguardBlockLocation", "SafeguardKillSwitch", "SafeguardDnsLeakTest", "SafeguardMonitorSeconds",
+        "PingMethodDisplay", "PingTestUrl", "SpeedTestUrl", "SpeedTestSeconds", "PingConcurrency", "UpdateSubscriptionsOnStart", "LanguageDisplay"
     };
 
     private bool _loadingSettings;
@@ -370,6 +371,7 @@ public partial class MainViewModel : ObservableObject
     public ObservableCollection<SettingsCategoryItem> SettingsCategories { get; } = new ObservableCollection<SettingsCategoryItem>
     {
         new SettingsCategoryItem("Connection", "Mode, system proxy and the TUN tunnel"),
+        new SettingsCategoryItem("Servers", "Ping, speed tests and subscription updates"),
         new SettingsCategoryItem("Network", "Local ports, DNS resolution, routing and geo data"),
         new SettingsCategoryItem("Engine", "Core selection, transport tweaks and components"),
         new SettingsCategoryItem("App", "Startup, appearance, shortcuts, backup and version")
@@ -427,11 +429,12 @@ public partial class MainViewModel : ObservableObject
             string result = settingsCategory switch
             {
                 "Network" => "Network", 
+                "Servers" => "Servers & tests", 
                 "Engine" => "Engine", 
                 "App" => "Application", 
                 _ => "Connection", 
             };
-            return result;
+            return Loc.T(result);
         }
     }
 
@@ -613,6 +616,7 @@ public partial class MainViewModel : ObservableObject
         }
         HasSafeguardReport = true;
         ApplyExit(exit);
+        _ = RememberExitCountryAsync(exit);
         KillSwitchActive = report.KillSwitchActive;
         NotifyStage();
         if ((object)exit != null && exit.Success)
@@ -693,6 +697,12 @@ public partial class MainViewModel : ObservableObject
                 ShowNotice("Downloading components", "Fetching " + missing + " in the background…", canDownload: false);
                 await DownloadAssetsAsync();
             }
+            WatchSubscriptions();
+            if (settings.UpdateSubscriptionsOnStart && Groups.Any((GroupRow g) => g.Type == "Subscription"))
+            {
+                // Every launch starts from fresh server lists; quietly, in the background.
+                _ = Dispatcher.UIThread.InvokeAsync(() => RefreshGroupCoreAsync("__all__", SubscriptionFetchMode.Direct));
+            }
             // Relaunched elevated from "Restart as Administrator": finish the TUN connect the user asked for.
             StartUpdateWatch();
             StartAdWatch();
@@ -718,6 +728,29 @@ public partial class MainViewModel : ObservableObject
             Exception ex = ex2;
             StatusMessage = ex.Message;
         }
+    }
+
+    private bool _subscriptionsWatched;
+    private int _subscriptionRefreshQueued;
+
+    /// <summary>Timer-driven subscription updates show up in the lists as soon as they land.</summary>
+    private void WatchSubscriptions()
+    {
+        if (_subscriptionsWatched)
+            return;
+        _subscriptionsWatched = true;
+        _engine.Subscriptions.Updated += (_, _) =>
+        {
+            if (Interlocked.Exchange(ref _subscriptionRefreshQueued, 1) == 1)
+                return;
+            Dispatcher.UIThread.Post(async () =>
+            {
+                await Task.Delay(400);
+                Interlocked.Exchange(ref _subscriptionRefreshQueued, 0);
+                try { await RefreshListsAsync(); }
+                catch (Exception ex) { FileLog.Write("subs", ex.Message); }
+            });
+        };
     }
 
     protected override void OnPropertyChanged(PropertyChangedEventArgs e)
@@ -787,6 +820,7 @@ public partial class MainViewModel : ObservableObject
     {
         OnPropertyChanged("IsCategoryConnection");
         OnPropertyChanged("IsCategoryNetwork");
+        OnPropertyChanged("IsCategoryTests");
         OnPropertyChanged("IsCategoryEngine");
         OnPropertyChanged("IsCategoryApp");
         OnPropertyChanged("SettingsCategoryTitle");
@@ -877,6 +911,7 @@ public partial class MainViewModel : ObservableObject
         WebDavUrl = s.WebDavUrl;
         WebDavUser = s.WebDavUser;
         WebDavPass = s.WebDavPass;
+        LoadTestSettings(s);
     }
 
     private void WriteVmToSettings(AppSettings s)
@@ -933,6 +968,8 @@ public partial class MainViewModel : ObservableObject
         s.WebDavPass = WebDavPass;
         s.ConnectionMode = ConnectionMode;
         s.RoutingMode = RoutingMode;
+        WriteTestSettings(s);
+        Loc.Save(_engine.Paths.Root, s.Language);
     }
 
     private async Task PersistModeAsync()
@@ -998,7 +1035,7 @@ public partial class MainViewModel : ObservableObject
                 {
                     SpeedMbps = value.Item2,
                     IsSelected = (item3.Id == SelectedProfileId),
-                    FlagCode = CountryHint.FromName(item3.Name),
+                    FlagCode = CountryHint.FromName(item3.Name) ?? DatabaseService.SavedCountry(item3),
                     IsProtected = isProtected,
                     Meta = isProtected ? $"{item3.Protocol} · {ProtectedLabel(item3.GroupId)}" : DescribeProfile(item3)
                 };
@@ -1110,7 +1147,7 @@ public partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(HasPing));
         SelectedServerName = (string.IsNullOrWhiteSpace(p.Name) ? $"{p.Address}:{p.Port}" : p.Name);
         SelectedServerMeta = p.Protocol.ToString();
-        SelectedServerFlag = CountryHint.FromName(p.Name);
+        SelectedServerFlag = CountryHint.FromName(p.Name) ?? DatabaseService.SavedCountry(p);
         foreach (ProfileRow row in Profiles)
         {
             row.IsSelected = row.Id == SelectedProfileId;
@@ -1371,22 +1408,26 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private async Task RefreshLatencyAsync()
     {
-        StatusMessage = "Testing latency…";
-        foreach (ProfileEntity entity in await _engine.Database.ListProfilesAsync())
-        {
-            int? ms = await _engine.SpeedTest.MeasureAndStoreAsync(entity, _engine.Database);
-            ProfileRow row = Profiles.FirstOrDefault((ProfileRow p) => p.Id == entity.Id);
-            if (row != null)
-            {
-                row.LatencyMs = ms;
-            }
-        }
-        RebuildTabProfiles();
-        StatusMessage = "Latency updated";
+        await PingGroupAsync("__all__");
     }
 
     [RelayCommand]
-    private async Task PingGroupAsync(string? groupId)
+    private Task PingGroupAsync(string? groupId) => PingScopeAsync(groupId, method: null);
+
+    [RelayCommand]
+    private Task PingGroupTcpAsync(string? groupId) => PingScopeAsync(groupId, "Tcp");
+
+    [RelayCommand]
+    private Task PingGroupRealAsync(string? groupId) => PingScopeAsync(groupId, "RealDelay");
+
+    private static string PingMethodLabel(string method) =>
+        method.Equals("Tcp", StringComparison.OrdinalIgnoreCase) ? "TCP ping" : "Real delay";
+
+    /// <summary>
+    /// Pings every server in a group (or all) at the same time, PingConcurrency at once.
+    /// <paramref name="method"/> null = the method chosen in Settings.
+    /// </summary>
+    private async Task PingScopeAsync(string? groupId, string? method)
     {
         bool all = string.IsNullOrEmpty(groupId) || groupId == "__all__";
         string label = all ? "all servers" : (Groups.FirstOrDefault((GroupRow g) => g.Id == groupId)?.Name ?? "group");
@@ -1397,7 +1438,12 @@ public partial class MainViewModel : ObservableObject
             StatusMessage = "No servers to ping in " + label;
             return;
         }
-        // Every row waiting for its turn shows "…", so it is clear which servers are being tested.
+
+        AppSettings settings = await _engine.GetSettingsAsync();
+        method ??= settings.PingMethod;
+        string kind = PingMethodLabel(method);
+
+        // Every row being tested shows "…", so it is clear which servers are in this run.
         foreach (ProfileEntity e in scoped)
         {
             ProfileRow? waiting = Profiles.FirstOrDefault((ProfileRow p) => p.Id == e.Id);
@@ -1406,23 +1452,32 @@ public partial class MainViewModel : ObservableObject
                 waiting.IsPingTesting = true;
             }
         }
+
         int done = 0;
         int ok = 0;
         (string Name, int Ms)? best = null;
+        StatusMessage = $"{kind} · {label} · testing {scoped.Count} servers…";
+        using var gate = new SemaphoreSlim(Math.Clamp(settings.PingConcurrency, 1, 64));
         try
         {
-            foreach (ProfileEntity entity in scoped)
+            IEnumerable<Task> tasks = scoped.Select(async entity =>
             {
-                StatusMessage = $"Ping test · {label} · {done + 1}/{scoped.Count}";
+                await gate.WaitAsync();
                 int? ms = null;
                 try
                 {
-                    ms = await _engine.SpeedTest.MeasureAndStoreAsync(entity, _engine.Database);
+                    ms = await Task.Run(() => _engine.SpeedTest.MeasureAndStoreAsync(entity, _engine.Database, settings, method));
                 }
                 catch (Exception ex)
                 {
                     FileLog.Write("ping", ex.Message);
                 }
+                finally
+                {
+                    gate.Release();
+                }
+
+                // Back on the UI thread (the awaits above resume on it).
                 done++;
                 if (ms is int v && v > 0)
                 {
@@ -1438,7 +1493,9 @@ public partial class MainViewModel : ObservableObject
                     row.LatencyMs = ms;
                     row.IsPingTesting = false;
                 }
-            }
+                StatusMessage = $"{kind} · {label} · {done}/{scoped.Count}";
+            });
+            await Task.WhenAll(tasks);
         }
         finally
         {
@@ -1453,8 +1510,8 @@ public partial class MainViewModel : ObservableObject
         }
         RebuildTabProfiles();
         StatusMessage = best is { } b
-            ? $"Ping test · {label}: {ok}/{scoped.Count} reachable · fastest {b.Name} ({b.Ms} ms)"
-            : $"Ping test · {label}: no server answered";
+            ? $"{kind} · {label}: {ok}/{scoped.Count} reachable · fastest {b.Name} ({b.Ms} ms)"
+            : $"{kind} · {label}: no server answered";
     }
 
     [RelayCommand]
@@ -1829,40 +1886,51 @@ public partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private async Task TestProfilePingAsync(string? id)
+    private Task TestProfilePingAsync(string? id) => PingOneAsync(id, method: null);
+
+    [RelayCommand]
+    private Task TestProfilePingTcpAsync(string? id) => PingOneAsync(id, "Tcp");
+
+    [RelayCommand]
+    private Task TestProfilePingRealAsync(string? id) => PingOneAsync(id, "RealDelay");
+
+    private async Task PingOneAsync(string? id, string? method)
     {
-        string id2 = id;
-        if (string.IsNullOrEmpty(id2))
+        if (string.IsNullOrEmpty(id))
         {
             return;
         }
-        ProfileEntity entity = await _engine.Database.GetProfileAsync(id2);
+        ProfileEntity? entity = await _engine.Database.GetProfileAsync(id);
         if (entity == null)
         {
             return;
         }
-        ProfileRow row = Profiles.FirstOrDefault((ProfileRow p) => p.Id == id2);
+        AppSettings settings = await _engine.GetSettingsAsync();
+        method ??= settings.PingMethod;
+        ProfileRow? row = Profiles.FirstOrDefault((ProfileRow p) => p.Id == id);
         if (row != null)
         {
             row.IsPingTesting = true;
         }
         try
         {
-            int? ms = await _engine.SpeedTest.MeasureAndStoreAsync(entity, _engine.Database);
+            int? ms = await Task.Run(() => _engine.SpeedTest.MeasureAndStoreAsync(entity, _engine.Database, settings, method));
             if (row != null)
             {
                 row.LatencyMs = ms;
-                row.IsPingTesting = false;
             }
-            StatusMessage = ((!ms.HasValue) ? "Ping failed" : $"Ping: {ms} ms");
+            StatusMessage = ms.HasValue ? $"{PingMethodLabel(method)}: {ms} ms" : $"{PingMethodLabel(method)}: no answer";
         }
         catch (Exception ex)
+        {
+            StatusMessage = ex.Message;
+        }
+        finally
         {
             if (row != null)
             {
                 row.IsPingTesting = false;
             }
-            StatusMessage = ex.Message;
         }
     }
 
@@ -2120,10 +2188,12 @@ public partial class SettingsCategoryItem : ObservableObject
 
     public string Description { get; }
 
+    public string Label => Neoray.App.Services.Loc.T(Key);
+
     public SettingsCategoryItem(string key, string description)
     {
         Key = key;
-        Description = description;
+        Description = Neoray.App.Services.Loc.T(description);
     }
 }
 
@@ -2178,6 +2248,12 @@ public partial class GroupTab : ObservableObject
     public bool HasQuota => !string.IsNullOrEmpty(QuotaText);
 
     public bool IsSubscription { get; init; }
+
+    public string UpdatedSuffix => string.IsNullOrEmpty(UpdatedText) ? "" : " · " + UpdatedText;
+
+    public string ToggleText => Loc.T(IsExpanded ? "Hide servers" : "Show servers");
+
+    partial void OnIsExpandedChanged(bool value) => OnPropertyChanged(nameof(ToggleText));
 
     partial void OnQuotaTextChanged(string? value)
     {
