@@ -24,12 +24,15 @@ public partial class MainWindow : Window
         InitializeComponent();
         if (Services.Loc.IsRtl)
         {
-            // Only the content is mirrored: Windows' own minimize / maximize / close buttons stay
-            // at the top right, so the logo moves clear of them and the actions take the far side.
+            // The content is mirrored, the top bar is not: the logo stays on the left and Paste / Add /
+            // Settings on the right, as in English, clear of Windows' own caption buttons. Only the
+            // page tabs read right to left.
             RootPanel.FlowDirection = Avalonia.Media.FlowDirection.RightToLeft;
             Classes.Add("rtl");
-            TopBar.Margin = new Avalonia.Thickness(150, 0, 0, 0);
-            TopActions.Margin = new Avalonia.Thickness(0, 0, 24, 0);
+            TopBar.FlowDirection = Avalonia.Media.FlowDirection.LeftToRight;
+            // Its parent is mirrored, so the left gap is the margin's right side.
+            TopBar.Margin = new Avalonia.Thickness(0, 0, 24, 0);
+            NavTrack.FlowDirection = Avalonia.Media.FlowDirection.RightToLeft;
         }
         _vm = new MainViewModel(App.Engine);
         _vm.ReadClipboard = ReadClipboardAsync;

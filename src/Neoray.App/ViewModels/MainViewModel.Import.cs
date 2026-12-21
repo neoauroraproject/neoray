@@ -60,8 +60,6 @@ public partial class MainViewModel
     public bool ImportLooksValid => Classify(ImportText, out _) is ImportKind.Links or ImportKind.Subscription or ImportKind.Unknown or ImportKind.ConfigFile
                                     && !string.IsNullOrWhiteSpace(ImportText);
 
-    /// <summary>0..270° sweep for the speed gauge (200 Mbps = full).</summary>
-    public double SpeedSweep => Math.Clamp(SpeedMbps / GaugeMax, 0, 1) * 270;
 
     public bool IsRouteSmart => RoutingMode == RoutingMode.Smart;
     public bool IsRouteGlobal => RoutingMode == RoutingMode.Global;
@@ -85,12 +83,7 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(ImportNeedsPassword));
     }
 
-    partial void OnSpeedMbpsChanged(double value)
-    {
-        OnPropertyChanged(nameof(SpeedSweep));
-        OnPropertyChanged(nameof(GaugeMax));
-        OnPropertyChanged(nameof(GaugeMaxText));
-    }
+    partial void OnSpeedMbpsChanged(double value) => SetGaugeSweepTarget(value);
 
     partial void OnRoutingModeChanged(RoutingMode value)
     {

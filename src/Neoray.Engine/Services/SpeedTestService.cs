@@ -198,14 +198,23 @@ public sealed class SpeedTestService
         if (core.Error is not null)
             return null;
 
-        var url = string.IsNullOrWhiteSpace(settings.PingTestUrl)
+        return await MeasureRealDelayViaProxyAsync(core.Port, settings.PingTestUrl, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// The same real-delay measurement through a proxy that is already running (the connected core's
+    /// mixed port), so Home shows the number the server list shows.
+    /// </summary>
+    public async Task<int?> MeasureRealDelayViaProxyAsync(int port, string? pingUrl, CancellationToken cancellationToken = default)
+    {
+        var url = string.IsNullOrWhiteSpace(pingUrl)
             ? "https://www.gstatic.com/generate_204"
-            : settings.PingTestUrl.Trim();
+            : pingUrl.Trim();
         try
         {
             using var handler = new SocketsHttpHandler
             {
-                Proxy = new WebProxy($"http://127.0.0.1:{core.Port}"),
+                Proxy = new WebProxy($"http://127.0.0.1:{port}"),
                 UseProxy = true,
                 AllowAutoRedirect = false,
                 MaxConnectionsPerServer = 1, // every request rides the one warmed-up connection

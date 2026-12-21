@@ -186,7 +186,8 @@ public partial class MainViewModel
         card.IsRunning = true;
         ActiveSpeedTitle = card.Title;
         SpeedMbps = 0;
-        GaugeValueText = "0";
+        SetGaugeSweepTarget(0, instant: true);
+        SetGauge(0, 0, instant: true);
         GaugeUnitText = "MS PING";
         SpeedPhaseText = "Finding the nearest server…";
 
@@ -198,19 +199,19 @@ public partial class MainViewModel
             {
                 case OoklaPhase.Ping:
                     SpeedPhaseText = "Measuring ping";
-                    GaugeValueText = $"{p.Value:0}";
+                    SetGauge(p.Value, 0);
                     GaugeUnitText = "MS PING";
                     break;
                 case OoklaPhase.Download:
                     SpeedPhaseText = "Measuring download";
                     SpeedMbps = p.Value;
-                    GaugeValueText = $"{p.Value:0.0}";
+                    SetGauge(p.Value, 1);
                     GaugeUnitText = "MBPS DOWNLOAD";
                     break;
                 case OoklaPhase.Upload:
                     SpeedPhaseText = "Measuring upload";
                     SpeedMbps = p.Value;
-                    GaugeValueText = $"{p.Value:0.0}";
+                    SetGauge(p.Value, 1);
                     GaugeUnitText = "MBPS UPLOAD";
                     break;
             }
@@ -221,7 +222,7 @@ public partial class MainViewModel
         card.IsRunning = false;
         card.MeasuredAt = DateTime.Now;
         SpeedMbps = result.DownloadMbps;
-        GaugeValueText = $"{result.DownloadMbps:0.0}";
+        SetGauge(result.DownloadMbps, 1);
         GaugeUnitText = "MBPS DOWNLOAD";
     }
 }

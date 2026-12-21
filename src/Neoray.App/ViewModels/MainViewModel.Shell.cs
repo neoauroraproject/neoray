@@ -107,7 +107,10 @@ public partial class MainViewModel
     partial void OnConnectionStateChanged(ConnectionState value)
     {
         if (value == ConnectionState.Connected)
+        {
             StartClock();
+            QueueHomePing();
+        }
         else
             StopClock();
 

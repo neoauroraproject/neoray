@@ -29,7 +29,7 @@
           <TextBlock x:Name="Wordmark" Text="Neoray" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
         </StackPanel>
 
-        <Border Grid.Column="1" Classes="nav-track" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="12,0">
+        <Border x:Name="NavTrack" Grid.Column="1" Classes="nav-track" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="12,0">
           <StackPanel Orientation="Horizontal" Spacing="4">
             <Button Classes="nav" Classes.active="{Binding IsHomeVisible}" Command="{Binding GoTabCommand}" CommandParameter="Home" Content="{l:T 'Home'}"/>
             <Button Classes="nav" Classes.active="{Binding IsServersVisible}" Command="{Binding GoTabCommand}" CommandParameter="Servers" Content="{l:T 'Servers'}"/>

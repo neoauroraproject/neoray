@@ -9,7 +9,7 @@
   <UserControl.Resources>
     <DataTemplate x:Key="ServerRow" x:DataType="vm:ProfileRow">
       <!-- Click: open in the details panel. The power button connects. -->
-      <Button Classes="row" Margin="0,0,0,6" Padding="10,10,10,10" Classes.sel="{Binding IsViewed}" DoubleTapped="OnRowDoubleTapped" ContextRequested="OnRowContext"
+      <Button Classes="row" Margin="0,0,0,6" Padding="10,10,10,10" Classes.sel="{Binding IsViewed}" Classes.pick="{Binding ShowBadge}" Classes.live="{Binding IsLive}" DoubleTapped="OnRowDoubleTapped" ContextRequested="OnRowContext"
               Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ViewProfileCommand}"
               CommandParameter="{Binding Id}">
         <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto">
@@ -22,7 +22,13 @@
           </Border>
           <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center" Spacing="1">
             <TextBlock Text="{Binding DisplayName, Converter={x:Static conv:LocText.Instance}}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-            <TextBlock Classes="sub" Text="{Binding Meta, Converter={x:Static conv:LocText.Instance}}" TextTrimming="CharacterEllipsis"/>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <!-- Marks the server Connect uses, and the one Smart/Gaming picked -->
+              <Border Classes="pick-badge" Classes.live="{Binding IsLive}" Classes.auto="{Binding IsAutoPicked}" IsVisible="{Binding ShowBadge}">
+                <TextBlock Text="{Binding BadgeText, Converter={x:Static conv:LocText.Instance}}"/>
+              </Border>
+              <TextBlock Classes="sub" Text="{Binding Meta, Converter={x:Static conv:LocText.Instance}}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+            </StackPanel>
           </StackPanel>
           <TextBlock Grid.Column="2" Classes="ping" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0"
                      Text="{Binding SpeedMbps, StringFormat={}{0:0.0} Mbps}" IsVisible="{Binding ShowSpeedResult}"/>
@@ -130,6 +136,18 @@
             </Button>
           </StackPanel>
         </Grid>
+
+        <!-- Smart / Gaming: which server Neoray picked, wherever the list is filtered -->
+        <Border Grid.Row="1" Classes="autopick" Margin="0,14,8,0" IsVisible="{Binding HasAutoPick}">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <Path Classes="ic sm" Data="{StaticResource IcBolt}" VerticalAlignment="Center"/>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="10,0" VerticalAlignment="Center">
+              <TextBlock Text="{Binding AutoPickStripText}" FontSize="13"/>
+              <TextBlock Text="{Binding AutoPickName, Converter={x:Static conv:LocText.Instance}}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+            <Button Grid.Column="2" Classes="btn sm" Content="{l:T 'Show'}" Command="{Binding ShowAutoPickCommand}"/>
+          </Grid>
+        </Border>
 
         <!-- The chosen source: where it comes from, when it was fetched, data left -->
         <Border Grid.Row="2" Classes="panel" Padding="16,12" Margin="0,14,8,4"

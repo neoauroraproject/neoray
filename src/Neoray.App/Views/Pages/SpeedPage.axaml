@@ -97,12 +97,25 @@
           <Arc Classes="ring" StartAngle="135" SweepAngle="{Binding SpeedSweep}" StrokeThickness="14"/>
           <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
             <TextBlock Classes="eyebrow" Text="{Binding ActiveSpeedTitle, Converter={x:Static conv:LocText.Instance}}" HorizontalAlignment="Center" Margin="0,0,0,2"/>
-            <TextBlock Classes="num" Text="{Binding GaugeValueText, Converter={x:Static conv:LocText.Instance}}" FontSize="56" FontWeight="SemiBold"
-                       HorizontalAlignment="Center" LetterSpacing="-1.5"/>
+            <TextBlock Classes="num" Text="{Binding GaugeValueText}" FontSize="56" FontWeight="SemiBold" FontFeatures="+tnum"
+                       HorizontalAlignment="Center" TextAlignment="Center" MinWidth="170" LetterSpacing="-1.5"/>
             <TextBlock Classes="eyebrow" Text="{Binding GaugeUnitText, Converter={x:Static conv:LocText.Instance}}" HorizontalAlignment="Center"/>
           </StackPanel>
-          <TextBlock Classes="sub num" Text="0" VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="46,0,0,18"/>
-          <TextBlock Classes="sub num" Text="{Binding GaugeMaxText, Converter={x:Static conv:LocText.Instance}}" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,36,18"/>
+          <!-- Fixed, non-linear scale (Mbps) -->
+          <ItemsControl ItemsSource="{x:Static vm:MainViewModel.GaugeTicks}" FlowDirection="LeftToRight" IsHitTestVisible="False">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><Canvas/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.Styles>
+              <Style Selector="ContentPresenter" x:DataType="vm:GaugeTick">
+                <Setter Property="Canvas.Left" Value="{Binding X}"/>
+                <Setter Property="Canvas.Top" Value="{Binding Y}"/>
+              </Style>
+            </ItemsControl.Styles>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:GaugeTick">
+                <TextBlock Width="32" TextAlignment="Center" FontSize="10.5" Foreground="{DynamicResource MutedBrush}" Text="{Binding Text}"/>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
         </Panel>
 
         <TextBlock Classes="sub" HorizontalAlignment="Center" Text="{Binding SpeedPhaseText, Converter={x:Static conv:LocText.Instance}}" MinHeight="18"/>

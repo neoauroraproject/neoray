@@ -1144,7 +1144,10 @@ public partial class MainViewModel : ObservableObject
         {
             return;
         }
-        SelectedProfileLatencyMs = p.LatencyMs;
+        // The same number the server list shows (its row is updated by every ping), then a fresh
+        // real-delay test in the background.
+        SelectedProfileLatencyMs = Profiles.FirstOrDefault(r => r.Id == p.Id)?.LatencyMs ?? p.LatencyMs;
+        QueueHomePing();
         OnPropertyChanged("SignalLabel");
         OnPropertyChanged(nameof(PingValue));
         OnPropertyChanged(nameof(HasPing));
@@ -1969,6 +1972,24 @@ public partial class ProfileRow : ObservableObject
     private bool _isDialing;
 
     public string ConnectTip => IsLive ? "Disconnect" : IsDialing ? "Connecting… (click to cancel)" : "Connect to this server";
+
+    /// <summary>Picked by the Smart or Gaming profile for the current connection.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(BadgeText), nameof(ShowBadge))]
+    private bool _isAutoPicked;
+
+    /// <summary>The marker that makes the server Connect uses stand out in the list.</summary>
+    public string BadgeText => IsLive ? (IsAutoPicked ? "Connected · auto-picked" : "Connected")
+        : IsDialing ? "Connecting…"
+        : IsAutoPicked ? "Auto-picked"
+        : IsSelected ? "Connect uses this"
+        : "";
+
+    public bool ShowBadge => BadgeText.Length > 0;
+
+    partial void OnIsLiveChanged(bool value) { OnPropertyChanged(nameof(BadgeText)); OnPropertyChanged(nameof(ShowBadge)); }
+    partial void OnIsDialingChanged(bool value) { OnPropertyChanged(nameof(BadgeText)); OnPropertyChanged(nameof(ShowBadge)); }
+    partial void OnIsSelectedChanged(bool value) { OnPropertyChanged(nameof(BadgeText)); OnPropertyChanged(nameof(ShowBadge)); }
 
     private static readonly IBrush Dim = new SolidColorBrush(Color.Parse("#7FA39E95"));
 

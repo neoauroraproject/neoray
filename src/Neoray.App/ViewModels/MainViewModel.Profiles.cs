@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Neoray.App.Services;
 using Neoray.Engine.Models;
 using Neoray.Engine.Services;
 
@@ -68,9 +69,11 @@ public partial class MainViewModel
         SmartLocations.FirstOrDefault(l => l.Code == SmartLocation)?.Label ?? "Any location";
 
     /// <summary>The line under the orb: what pressing connect will do.</summary>
-    public string ConnectTargetText => UsesAutoServer
-        ? (string.IsNullOrEmpty(SmartLocation) ? "Fastest server" : $"Fastest in {SmartLocationLabel}")
-        : SelectedServerDisplay;
+    public string ConnectTargetText => HasAutoPick
+        ? SelectedServerDisplay
+        : UsesAutoServer
+            ? (string.IsNullOrEmpty(SmartLocation) ? Loc.T("Fastest server") : Loc.F("Fastest in {0}", Loc.T(SmartLocationLabel)))
+            : SelectedServerDisplay;
 
     partial void OnConnectProfileIdChanged(string value)
     {
@@ -81,6 +84,8 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(ConnectTargetText));
         if (!UsesAutoServer)
             StopWatchdog();
+        _autoPickedId = null;
+        SyncRowStates();
     }
 
     partial void OnSmartLocationChanged(string value)
@@ -88,7 +93,8 @@ public partial class MainViewModel
         foreach (var l in SmartLocations)
             l.IsSelected = l.Code == value;
         OnPropertyChanged(nameof(SmartLocationLabel));
-        OnPropertyChanged(nameof(ConnectTargetText));
+        _autoPickedId = null;
+        SyncRowStates();
     }
 
     private void InitProfiles()
@@ -191,6 +197,7 @@ public partial class MainViewModel
         var best = await _engine.Smart.ConnectBestAsync(candidates, exclude, progress);
 
         // Reflect the choice in the server list and the stage.
+        _autoPickedId = best.Profile.Id;
         SelectedProfileId = best.Profile.Id;
         await RefreshSelectedLabelAsync();
         var row = Profiles.FirstOrDefault(r => r.Id == best.Profile.Id);

@@ -55,7 +55,9 @@ public partial class MainViewModel
             row.IsViewed = row.Id == shown;
             row.IsLive = IsConnected && row.Id == live;
             row.IsDialing = IsBusy && row.Id == live;
+            row.IsAutoPicked = UsesAutoServer && row.Id == _autoPickedId;
         }
+        NotifyAutoPick();
         OnPropertyChanged(nameof(ViewedProfileId));
         OnPropertyChanged(nameof(ViewedRow));
         OnPropertyChanged(nameof(HasViewedRow));

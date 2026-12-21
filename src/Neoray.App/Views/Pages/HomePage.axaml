@@ -99,7 +99,7 @@
             </Border>
             <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center" Spacing="1">
               <TextBlock Text="{Binding ConnectTargetText, Converter={x:Static conv:LocText.Instance}}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-              <TextBlock Classes="sub" Text="{Binding SelectedServerMeta, Converter={x:Static conv:LocText.Instance}}" TextTrimming="CharacterEllipsis"/>
+              <TextBlock Classes="sub" Classes.picked="{Binding HasAutoPick}" Text="{Binding ConnectTargetMeta, Converter={x:Static conv:LocText.Instance}}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"/>
             </StackPanel>
             <Path Grid.Column="2" Classes="ic sm" Data="{StaticResource IcArrowRight}"/>
           </Grid>

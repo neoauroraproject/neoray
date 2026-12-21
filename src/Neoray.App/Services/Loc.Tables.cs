@@ -815,6 +815,16 @@ public static partial class Loc
         ["PAC file"] = "Файл PAC",
         ["sing-box.exe or xray.exe"] = "sing-box.exe или xray.exe",
         ["Neoray backup"] = "Резервная копия Neoray",
+        ["Connected · auto-picked"] = "Подключено · выбран автоматически",
+        ["Auto-picked"] = "Выбран автоматически",
+        ["Connect uses this"] = "Для подключения",
+        ["Picked by {0}"] = "Выбран профилем {0}",
+        ["Last picked by {0}; Connect picks again"] = "Последний выбор {0}; при подключении выбор повторится",
+        ["{0} picks the fastest server when you connect"] = "{0} выберет самый быстрый сервер при подключении",
+        ["{0} connected you to"] = "{0} подключил вас к",
+        ["{0} last picked"] = "Последний выбор {0}:",
+        ["Show"] = "Показать",
+        ["Fastest in {0}"] = "Самый быстрый: {0}",
     };
 
     private static readonly Dictionary<string, string> Zh = new(StringComparer.Ordinal)
@@ -1629,5 +1639,15 @@ public static partial class Loc
         ["PAC file"] = "PAC 文件",
         ["sing-box.exe or xray.exe"] = "sing-box.exe 或 xray.exe",
         ["Neoray backup"] = "Neoray 备份",
+        ["Connected · auto-picked"] = "已连接 · 自动选择",
+        ["Auto-picked"] = "自动选择",
+        ["Connect uses this"] = "将连接此服务器",
+        ["Picked by {0}"] = "由 {0} 选择",
+        ["Last picked by {0}; Connect picks again"] = "{0} 上次的选择；连接时会重新选择",
+        ["{0} picks the fastest server when you connect"] = "连接时 {0} 会选择最快的服务器",
+        ["{0} connected you to"] = "{0} 已为你连接到",
+        ["{0} last picked"] = "{0} 上次选择：",
+        ["Show"] = "显示",
+        ["Fastest in {0}"] = "{0} 最快",
     };
 }
