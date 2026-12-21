@@ -27,6 +27,14 @@ public static class FileLog
         Write("app", $"start · elevated={Elevator.IsElevated()} · args={string.Join(' ', App.StartupArgs)}");
     }
 
+    /// <summary>A core log line worth keeping: warnings, errors, crashes.</summary>
+    public static bool IsProblem(string? line) =>
+        line is not null && (line.Contains("WARN", StringComparison.OrdinalIgnoreCase)
+            || line.Contains("ERROR", StringComparison.OrdinalIgnoreCase)
+            || line.Contains("FATAL", StringComparison.OrdinalIgnoreCase)
+            || line.Contains("PANIC", StringComparison.OrdinalIgnoreCase)
+            || line.Contains("failed", StringComparison.OrdinalIgnoreCase));
+
     public static void Write(string source, string message)
     {
         if (_dir is null || string.IsNullOrWhiteSpace(message))

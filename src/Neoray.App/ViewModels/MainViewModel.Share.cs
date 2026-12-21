@@ -424,7 +424,7 @@ public partial class MainViewModel
             }
             IsEditSheetOpen = false;
             await RefreshListsAsync();
-            ViewProfile(added[0].Id);
+            await ViewProfile(added[0].Id);
             SelectedTab = AppTab.Servers;
             Toast("Server added", profile.Name);
         }

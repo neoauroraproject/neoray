@@ -127,6 +127,9 @@ public partial class MainViewModel
             return;
 
         var s = await _engine.GetSettingsAsync();
+        // Privacy forces everything through the VPN; leaving it goes back to Smart routing (the default).
+        if (s.ConnectionProfile == "Privacy" && id != "Privacy" && s.RoutingMode == RoutingMode.Global)
+            s.RoutingMode = RoutingMode.Smart;
         s.ConnectionProfile = id;
         switch (id)
         {

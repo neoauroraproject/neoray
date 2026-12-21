@@ -1,3 +1,4 @@
+using Neoray.App.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Neoray.Engine.Models;
@@ -33,7 +34,7 @@ public partial class MainViewModel
     public string HomeSubtitle => ConnectionState switch
     {
         ConnectionState.Connected => HasExitCountry
-            ? $"Websites see you in {ExitCountry}"
+            ? Loc.F("Websites see you in {0}", ExitCountry)
             : "Finding where websites see you…",
         ConnectionState.Connecting => "Starting the tunnel",
         ConnectionState.Error => string.IsNullOrWhiteSpace(StatusMessage) ? "Try another server" : StatusMessage,

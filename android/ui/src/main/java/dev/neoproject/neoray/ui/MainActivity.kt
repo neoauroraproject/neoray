@@ -75,6 +75,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         Core.attach()
+        dev.neoproject.neoray.ui.common.Lang.init(this)
         setContent {
             val state by Core.state.collectAsStateWithLifecycle()
             val dark = when (state.advanced.theme) {

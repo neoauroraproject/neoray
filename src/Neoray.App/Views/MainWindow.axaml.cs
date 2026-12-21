@@ -24,8 +24,12 @@ public partial class MainWindow : Window
         InitializeComponent();
         if (Services.Loc.IsRtl)
         {
-            FlowDirection = Avalonia.Media.FlowDirection.RightToLeft;
+            // Only the content is mirrored: Windows' own minimize / maximize / close buttons stay
+            // at the top right, so the logo moves clear of them and the actions take the far side.
+            RootPanel.FlowDirection = Avalonia.Media.FlowDirection.RightToLeft;
             Classes.Add("rtl");
+            TopBar.Margin = new Avalonia.Thickness(150, 0, 0, 0);
+            TopActions.Margin = new Avalonia.Thickness(0, 0, 24, 0);
         }
         _vm = new MainViewModel(App.Engine);
         _vm.ReadClipboard = ReadClipboardAsync;
@@ -50,12 +54,17 @@ public partial class MainWindow : Window
         AddHandler(DragDrop.DragLeaveEvent, OnDragLeave);
         AddHandler(DragDrop.DropEvent, OnDrop);
         // As administrator, Explorer's drops only arrive the classic way (see ElevatedFileDrop).
-        Opened += (_, _) => ElevatedFileDrop.TryEnable(this,
-            files => Dispatcher.UIThread.Post(async () =>
-            {
-                if (await _vm.ImportFilesAsync(files))
-                    _vm.IsAddSheetOpen = false;
-            }));
+        Action<IReadOnlyList<string>> onFiles = files => Dispatcher.UIThread.Post(async () =>
+        {
+            if (await _vm.ImportFilesAsync(files))
+                _vm.IsAddSheetOpen = false;
+        });
+        Opened += async (_, _) =>
+        {
+            ElevatedFileDrop.TryEnable(this, onFiles);
+            await Task.Delay(1500);
+            ElevatedFileDrop.TryEnable(this, onFiles); // after Avalonia has finished its own setup
+        };
 
         if (Environment.GetCommandLineArgs().Contains("--connect", StringComparer.OrdinalIgnoreCase))
         {

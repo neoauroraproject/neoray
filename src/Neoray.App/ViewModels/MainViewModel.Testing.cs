@@ -40,6 +40,52 @@ public partial class MainViewModel
 
     public bool IsCategoryTests => SettingsCategory == "Servers";
 
+    /// <summary>Real-delay test pages to pick from; "Custom" shows the address box.</summary>
+    private static readonly (string Name, string Url)[] PingUrlPresets =
+    {
+        ("Google · gstatic.com/generate_204", "https://www.gstatic.com/generate_204"),
+        ("Cloudflare · cp.cloudflare.com", "https://cp.cloudflare.com/generate_204"),
+        ("Apple · captive.apple.com", "http://captive.apple.com/hotspot-detect.html"),
+        ("Microsoft · msftconnecttest.com", "http://www.msftconnecttest.com/connecttest.txt"),
+        ("Firefox · detectportal.firefox.com", "http://detectportal.firefox.com/success.txt"),
+    };
+
+    private const string PingUrlCustom = "Custom address";
+
+    public ObservableCollection<string> PingUrlOptions { get; } =
+        new(PingUrlPresets.Select(p => p.Name).Append(PingUrlCustom));
+
+    private bool _pingUrlCustomPicked;
+
+    public string PingUrlChoice
+    {
+        get => _pingUrlCustomPicked ? PingUrlCustom
+            : PingUrlPresets.FirstOrDefault(p => string.Equals(p.Url, PingTestUrl?.Trim(), StringComparison.OrdinalIgnoreCase)).Name
+              ?? PingUrlCustom;
+        set
+        {
+            if (value == PingUrlCustom)
+            {
+                _pingUrlCustomPicked = true;
+            }
+            else if (PingUrlPresets.FirstOrDefault(p => p.Name == value) is { Url: { } url })
+            {
+                _pingUrlCustomPicked = false;
+                PingTestUrl = url;
+            }
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(IsPingUrlCustom));
+        }
+    }
+
+    public bool IsPingUrlCustom => PingUrlChoice == PingUrlCustom;
+
+    partial void OnPingTestUrlChanged(string value)
+    {
+        OnPropertyChanged(nameof(PingUrlChoice));
+        OnPropertyChanged(nameof(IsPingUrlCustom));
+    }
+
     partial void OnLanguageChanged(string value) => OnPropertyChanged(nameof(LanguageDisplay));
 
     private static readonly string[] TestSettingNames =

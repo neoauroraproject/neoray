@@ -77,9 +77,25 @@ public sealed partial class MobileViewModel
                 {
                     using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
                     var sw = Stopwatch.StartNew();
-                    using var r = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
-                    if ((int)r.StatusCode is >= 200 and < 400)
-                        return (true, Math.Max(1, (int)sw.ElapsedMilliseconds));
+                    using (var r = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct))
+                    {
+                        if ((int)r.StatusCode is not (>= 200 and < 400)) continue;
+                    }
+                    // The first request pays for DNS, TCP and TLS through the tunnel. The delay other
+                    // apps show is a request on the open connection: take the best of two of those.
+                    var best = (int)sw.ElapsedMilliseconds;
+                    for (var i = 0; i < 2; i++)
+                    {
+                        try
+                        {
+                            sw.Restart();
+                            using var again = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
+                            best = Math.Min(best, (int)sw.ElapsedMilliseconds);
+                        }
+                        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+                        catch { break; }
+                    }
+                    return (true, Math.Max(1, best));
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested)
                 {

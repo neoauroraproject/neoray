@@ -996,16 +996,16 @@ public partial class MainViewModel : ObservableObject
     private static string UpdatedAgo(DateTimeOffset? lastUtc, int autoMinutes)
     {
         string auto = autoMinutes > 0
-            ? autoMinutes % 60 == 0 ? $" · auto every {autoMinutes / 60}h" : $" · auto every {autoMinutes} min"
+            ? " · " + (autoMinutes % 60 == 0 ? Loc.F("auto every {0}h", autoMinutes / 60) : Loc.F("auto every {0} min", autoMinutes))
             : "";
         if (lastUtc is not { } t)
-            return "Not updated yet" + auto;
+            return Loc.T("Not updated yet") + auto;
         var ago = DateTimeOffset.UtcNow - t;
-        string when = ago.TotalMinutes < 1 ? "just now"
-            : ago.TotalHours < 1 ? $"{(int)ago.TotalMinutes} min ago"
-            : ago.TotalDays < 1 ? $"{(int)ago.TotalHours}h ago"
-            : $"{(int)ago.TotalDays}d ago";
-        return $"Updated {when}{auto}";
+        string when = ago.TotalMinutes < 1 ? Loc.T("just now")
+            : ago.TotalHours < 1 ? Loc.F("{0} min ago", (int)ago.TotalMinutes)
+            : ago.TotalDays < 1 ? Loc.F("{0}h ago", (int)ago.TotalHours)
+            : Loc.F("{0}d ago", (int)ago.TotalDays);
+        return Loc.F("Updated {0}", when) + auto;
     }
 
     public async Task RefreshListsAsync()
@@ -1037,11 +1037,11 @@ public partial class MainViewModel : ObservableObject
                     IsSelected = (item3.Id == SelectedProfileId),
                     FlagCode = CountryHint.FromName(item3.Name) ?? DatabaseService.SavedCountry(item3),
                     IsProtected = isProtected,
-                    Meta = isProtected ? $"{item3.Protocol} · {ProtectedLabel(item3.GroupId)}" : DescribeProfile(item3)
+                    Meta = isProtected ? $"{item3.Protocol} · {ProtectedLabel(_serviceGroups.ContainsKey(item3.Id) ? item3.Id : item3.GroupId)}" : DescribeProfile(item3)
                 };
                 Profiles.Add(item);
             }
-            GroupTabs.Add(new GroupTab("__all__", "All", Profiles.Count, isAll: true)
+            GroupTabs.Add(new GroupTab("__all__", Loc.T("All"), Profiles.Count, isAll: true)
             {
                 Profiles = new ObservableCollection<ProfileRow>(Profiles)
             });
@@ -1059,11 +1059,13 @@ public partial class MainViewModel : ObservableObject
                     label = host;
                 else if (host is not null && sameName.Contains(label))
                     label = $"{label} · {host}";
-                GroupTabs.Add(new GroupTab(g.Id, label.Length > 0 ? label : "Servers", list2.Count, isAll: false)
+                // The default names ("Local", "Locked") are the app's own words, so they follow the language.
+                if (label is "Local" or "Locked") label = Loc.T(label);
+                GroupTabs.Add(new GroupTab(g.Id, label.Length > 0 ? label : Loc.T("Servers"), list2.Count, isAll: false)
                 {
                     IsSubscription = isSub,
                     IsProtected = isProtected,
-                    SourceText = isProtected ? ProtectedLabel(g.Id) : host is not null ? host : isSub ? "Subscription" : "Added by hand",
+                    SourceText = isProtected ? ProtectedLabel(g.Id) : host is not null ? host : Loc.T(isSub ? "Subscription" : "Added by hand"),
                     UpdatedText = isSub ? UpdatedAgo(g.LastUpdatedUtc, g.AutoUpdateMinutes) : null,
                     Profiles = new ObservableCollection<ProfileRow>(list2)
                 });
@@ -1074,6 +1076,7 @@ public partial class MainViewModel : ObservableObject
             {
                 Rules.Add(item4);
             }
+            OnPropertyChanged(nameof(HasRules));
             SyncRowStates();
         });
     }
@@ -1233,8 +1236,8 @@ public partial class MainViewModel : ObservableObject
 
     private void ShowNotice(string title, string body, bool canDownload)
     {
-        NoticeTitle = title;
-        NoticeBody = body;
+        NoticeTitle = Loc.Message(title);
+        NoticeBody = Loc.Message(body);
         NoticeCanDownload = canDownload;
         NoticeCanElevate = false;
         HasNotice = true;
@@ -1605,24 +1608,6 @@ public partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private async Task AddRuleAsync()
-    {
-        if (!string.IsNullOrWhiteSpace(NewRulePattern))
-        {
-            RouteRule rule = new RouteRule
-            {
-                Id = Guid.NewGuid().ToString("N"),
-                MatchType = Neoray.Engine.Models.MatchType.Domain,
-                Pattern = NewRulePattern.Trim(),
-                Action = RuleAction.Proxy
-            };
-            await _engine.Database.UpsertRouteRuleAsync(rule);
-            NewRulePattern = "";
-            await RefreshListsAsync();
-        }
-    }
-
-    [RelayCommand]
     private Task RunSpeedTestAsync() => RunSpeedKindAsync("auto");
 
     [RelayCommand]
@@ -1728,6 +1713,11 @@ public partial class MainViewModel : ObservableObject
                 _engine.SystemProxy.Apply("127.0.0.1", s.MixedPort, s.ProxyBypass);
             }
             HasPendingSettings = false;
+            if (s.Language != Loc.Code)
+            {
+                RestartForLanguage();
+                return;
+            }
             SettingsApplyStatus = (reconnected ? "Applied — core reconnected" : "Applied");
             StatusMessage = SettingsApplyStatus;
             RefreshCoreStatus();
@@ -2215,7 +2205,7 @@ public partial class GroupTab : ObservableObject
     /// <summary>Second line of the source card: how many servers, and data / days left.</summary>
     public string Detail => HasQuota ? $"{CountText} · {QuotaText}" : CountText;
 
-    public string CountText => Count == 1 ? "1 server" : $"{Count} servers";
+    public string CountText => Count == 1 ? Loc.T("1 server") : Loc.F("{0} servers", Count);
 
     /// <summary>Where the list comes from: the panel's host, "Added by hand", or what locked it.</summary>
     public string? SourceText { get; init; }

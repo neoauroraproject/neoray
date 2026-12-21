@@ -116,7 +116,7 @@ public sealed class ConnectionService : IAsyncDisposable
 
             var entity = await _db.GetProfileAsync(profileId, cancellationToken).ConfigureAwait(false)
                          ?? throw new InvalidOperationException($"Profile '{profileId}' not found.");
-            await Locking.LockPolicy.EnsureUsableAsync(_db, _paths, entity.GroupId, cancellationToken).ConfigureAwait(false);
+            await Locking.LockPolicy.EnsureUsableAsync(_db, _paths, entity.GroupId, entity.Id, cancellationToken).ConfigureAwait(false);
 
             // Windows may have reserved the local ports since they were chosen (Hyper-V / WSL /
             // Docker ranges move after a reboot); a core that cannot bind exits at once.

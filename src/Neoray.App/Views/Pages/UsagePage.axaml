@@ -7,107 +7,93 @@
              x:Class="Neoray.App.Views.Pages.UsagePage"
              x:DataType="vm:MainViewModel">
 
-  <Grid RowDefinitions="Auto,*">
+  <Grid>
 
-    <!-- ═════════ One card per subscription ═════════ -->
-    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,14" IsVisible="{Binding HasUsageCards}">
-      <ListBox Classes="subcards" ItemsSource="{Binding UsageCards}" SelectedItem="{Binding SelectedUsageCard}" ContextRequested="OnCardContext"
-               ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled">
-        <!-- One row of cards that scrolls sideways, however many subscriptions there are -->
-        <ListBox.ItemsPanel>
-          <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="10"/></ItemsPanelTemplate>
-        </ListBox.ItemsPanel>
-        <ListBox.ItemTemplate>
-          <DataTemplate x:DataType="vm:UsageCard">
-            <Grid ColumnDefinitions="Auto,*" Width="236">
-              <Panel Width="48" Height="48" VerticalAlignment="Center">
-                <Ellipse Classes="ring-track" StrokeThickness="4.5"/>
-                <Arc Classes="ring" StrokeThickness="4.5" SweepAngle="{Binding View.DataSweep}"
-                     Classes.warn="{Binding View.IsWarn}" Classes.bad="{Binding View.IsBad}" Classes.idle="{Binding View.NoQuota}"/>
-                <TextBlock Classes="num" Text="{Binding View.RemainingPercentText}" FontSize="12" FontWeight="SemiBold"
-                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
-              </Panel>
-              <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Spacing="1">
-                <TextBlock Text="{Binding View.Name}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                <TextBlock Classes="num" Text="{Binding View.MiniPrimary}" FontSize="12" Foreground="{DynamicResource InkSoftBrush}"
-                           TextTrimming="CharacterEllipsis"/>
-                <TextBlock Classes="num" Text="{Binding View.MiniSecondary}" FontSize="12" Foreground="{DynamicResource MutedBrush}"
-                           TextTrimming="CharacterEllipsis"/>
-              </StackPanel>
-            </Grid>
-          </DataTemplate>
-        </ListBox.ItemTemplate>
-      </ListBox>
-      <Button Grid.Column="1" Classes="btn ghost" Padding="12,6" MinHeight="34" VerticalAlignment="Center" Margin="10,0,0,0"
-              Command="{Binding RefreshQuotaCommand}" CommandParameter="{x:Null}" IsEnabled="{Binding !IsQuotaRefreshing}"
-              ToolTip.Tip="Ask every subscription for its latest remaining data and expiry">
-        <StackPanel Orientation="Horizontal" Spacing="6">
-          <Path Classes="ic sm" Data="{StaticResource IcRefresh}"/><TextBlock Text="{l:T 'Check all'}"/>
-        </StackPanel>
-      </Button>
-    </Grid>
-
-    <!-- Nothing yet -->
-    <Border Grid.Row="0" Grid.RowSpan="2" Classes="card" IsVisible="{Binding !HasUsageCards}">
-      <StackPanel Spacing="10" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="420">
-        <Path Classes="ic muted" Width="34" Height="34" Data="{StaticResource IcChart}" HorizontalAlignment="Center"/>
-        <TextBlock Classes="h2" Text="{l:T 'No subscriptions yet'}" HorizontalAlignment="Center"/>
-        <TextBlock Classes="sub" TextAlignment="Center" TextWrapping="Wrap"
-                   Text="Paste a subscription link. Its remaining data, days left and daily usage will show up here."/>
-        <Button Classes="btn primary" HorizontalAlignment="Center" Margin="0,6,0,0" Command="{Binding PasteClipboardCommand}">
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <Path Classes="ic sm" Data="{StaticResource IcClipboard}"/>
-            <TextBlock Text="{l:T 'Paste from clipboard'}"/>
-          </StackPanel>
-        </Button>
-      </StackPanel>
-    </Border>
+    <!-- ═════════ Subscriptions on the left (a list that scrolls down, never sideways), the chosen one on the right ═════════ -->
+    <Grid ColumnDefinitions="272,16,*" IsVisible="{Binding HasUsageCards}">
+      <Border Grid.Column="0" Classes="card" Padding="12,16,8,12">
+        <Grid RowDefinitions="Auto,*">
+          <Grid ColumnDefinitions="*,Auto" Margin="8,0,4,10">
+            <TextBlock Classes="eyebrow" Text="{l:T 'Subscriptions'}" VerticalAlignment="Center"/>
+            <Button Grid.Column="1" Classes="icon" Command="{Binding RefreshQuotaCommand}" CommandParameter="{x:Null}"
+                    IsEnabled="{Binding !IsQuotaRefreshing}" ToolTip.Tip="{l:T 'Check all'}">
+              <Path Classes="ic sm" Data="{StaticResource IcRefresh}"/>
+            </Button>
+          </Grid>
+          <ListBox Grid.Row="1" Classes="subcards vertical" ItemsSource="{Binding UsageCards}" SelectedItem="{Binding SelectedUsageCard}"
+                   ContextRequested="OnCardContext" ScrollViewer.HorizontalScrollBarVisibility="Disabled" Padding="0,0,6,0">
+            <ListBox.ItemsPanel>
+              <ItemsPanelTemplate><StackPanel Orientation="Vertical" Spacing="6"/></ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:UsageCard">
+                <Grid ColumnDefinitions="Auto,*">
+                  <Panel Width="44" Height="44" VerticalAlignment="Center">
+                    <Ellipse Classes="ring-track" StrokeThickness="4"/>
+                    <Arc Classes="ring" StrokeThickness="4" SweepAngle="{Binding View.DataSweep}"
+                         Classes.warn="{Binding View.IsWarn}" Classes.bad="{Binding View.IsBad}" Classes.idle="{Binding View.NoQuota}"/>
+                    <TextBlock Classes="num" Text="{Binding View.RemainingPercentText, Converter={x:Static conv:LocText.Instance}}" FontSize="12" FontWeight="SemiBold"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  </Panel>
+                  <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Spacing="1">
+                    <TextBlock Text="{Binding View.Name, Converter={x:Static conv:LocText.Instance}}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding View.MiniPrimary, Converter={x:Static conv:LocText.Instance}}" FontSize="12" Foreground="{DynamicResource InkSoftBrush}"
+                               TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding View.MiniSecondary, Converter={x:Static conv:LocText.Instance}}" FontSize="12" Foreground="{DynamicResource MutedBrush}"
+                               TextTrimming="CharacterEllipsis"/>
+                  </StackPanel>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </Grid>
+      </Border>
 
     <!-- ═════════ Details of the selected subscription ═════════ -->
-    <ScrollViewer Grid.Row="1" Padding="0,0,8,0" IsVisible="{Binding HasSelectedUsage}">
+    <ScrollViewer Grid.Column="2" Padding="0,0,8,0" IsVisible="{Binding HasSelectedUsage}">
       <StackPanel Spacing="16" Margin="0,0,0,8" DataContext="{Binding SelectedUsageCard}" x:DataType="vm:UsageCard">
 
         <!-- Title row -->
         <Grid ColumnDefinitions="*,Auto">
           <StackPanel Spacing="3" VerticalAlignment="Center">
             <StackPanel Orientation="Horizontal" Spacing="10">
-              <TextBlock Classes="h1" Text="{Binding View.Name}" VerticalAlignment="Center"/>
+              <TextBlock Classes="h1" Text="{Binding View.Name, Converter={x:Static conv:LocText.Instance}}" VerticalAlignment="Center"/>
               <Border Classes="pill" Classes.good="{Binding View.IsGood}" Classes.warn="{Binding View.IsWarn}" Classes.bad="{Binding View.IsBad}"
                       VerticalAlignment="Center">
-                <TextBlock Text="{Binding View.StatusText}"/>
+                <TextBlock Text="{Binding View.StatusText, Converter={x:Static conv:LocText.Instance}}"/>
               </Border>
-              <TextBlock Classes="sub" Text="{Binding View.ProviderTitle}" VerticalAlignment="Center"
+              <TextBlock Classes="sub" Text="{Binding View.ProviderTitle, Converter={x:Static conv:LocText.Instance}}" VerticalAlignment="Center"
                          IsVisible="{Binding View.ProviderTitle, Converter={x:Static ObjectConverters.IsNotNull}}"/>
             </StackPanel>
             <TextBlock Classes="sub">
-              <Run Text="{Binding View.ServerCountText}"/><Run Text="  ·  "/><Run Text="{Binding View.UpdatedText}"/>
+              <Run Text="{Binding View.ServerCountText, Converter={x:Static conv:LocText.Instance}}"/><Run Text="  ·  "/><Run Text="{Binding View.UpdatedText, Converter={x:Static conv:LocText.Instance}}"/>
             </TextBlock>
           </StackPanel>
           <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
             <Button Classes="btn ghost" Padding="12,6" MinHeight="34" IsVisible="{Binding View.HasWebPage}"
                     Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).OpenExternalCommand}"
-                    CommandParameter="{Binding View.WebPageUrl}" ToolTip.Tip="{Binding View.WebPageUrl}">
+                    CommandParameter="{Binding View.WebPageUrl}" ToolTip.Tip="{Binding View.WebPageUrl, Converter={x:Static conv:LocText.Instance}}">
               <StackPanel Orientation="Horizontal" Spacing="6">
                 <Path Classes="ic sm" Data="{StaticResource IcGlobe}"/><TextBlock Text="{l:T 'Panel'}"/>
               </StackPanel>
             </Button>
             <Button Classes="btn ghost" Padding="12,6" MinHeight="34" IsVisible="{Binding View.HasSupport}"
                     Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).OpenExternalCommand}"
-                    CommandParameter="{Binding View.SupportUrl}" ToolTip.Tip="{Binding View.SupportUrl}">
+                    CommandParameter="{Binding View.SupportUrl}" ToolTip.Tip="{Binding View.SupportUrl, Converter={x:Static conv:LocText.Instance}}">
               <StackPanel Orientation="Horizontal" Spacing="6">
                 <Path Classes="ic sm" Data="{StaticResource IcSend}"/><TextBlock Text="{l:T 'Support'}"/>
               </StackPanel>
             </Button>
             <Button Classes="btn ghost" Padding="12,6" MinHeight="34"
                     Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).PingGroupCommand}"
-                    CommandParameter="{Binding Id}" ToolTip.Tip="Ping test every server in this subscription">
+                    CommandParameter="{Binding Id}" ToolTip.Tip="{l:T 'Ping test every server in this subscription'}">
               <StackPanel Orientation="Horizontal" Spacing="6">
                 <Path Classes="ic sm" Data="{StaticResource IcActivity}"/><TextBlock Text="{l:T 'Ping test'}"/>
               </StackPanel>
             </Button>
             <Button Classes="btn ghost" Padding="12,6" MinHeight="34"
                     Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).OpenGroupInServersCommand}"
-                    CommandParameter="{Binding Id}" ToolTip.Tip="See this subscription's servers and results">
+                    CommandParameter="{Binding Id}" ToolTip.Tip="{l:T 'See this subscription’s servers and results'}">
               <StackPanel Orientation="Horizontal" Spacing="6">
                 <Path Classes="ic sm" Data="{StaticResource IcLayers}"/><TextBlock Text="{l:T 'Servers'}"/>
               </StackPanel>
@@ -115,13 +101,13 @@
             <Button Classes="btn soft" Padding="12,6" MinHeight="34" IsVisible="{Binding View.IsSubscription}"
                     IsEnabled="{Binding !$parent[UserControl].((vm:MainViewModel)DataContext).IsQuotaRefreshing}"
                     Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).RefreshQuotaCommand}"
-                    CommandParameter="{Binding Id}" ToolTip.Tip="Ask the provider for the latest remaining data and expiry (servers stay as they are)">
+                    CommandParameter="{Binding Id}" ToolTip.Tip="{l:T 'Ask the provider for the latest remaining data and expiry (servers stay as they are)'}">
               <StackPanel Orientation="Horizontal" Spacing="6">
                 <Path Classes="ic sm accent" Data="{StaticResource IcRefresh}"/>
-                <TextBlock Text="Check usage" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"/>
+                <TextBlock Text="{l:T 'Check usage'}" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"/>
               </StackPanel>
             </Button>
-            <Button Classes="icon tinted" ToolTip.Tip="More for this subscription">
+            <Button Classes="icon tinted" ToolTip.Tip="{l:T 'More for this subscription'}">
               <Path Classes="ic sm" Data="{StaticResource IcMore}" Fill="{DynamicResource InkBrush}"/>
               <Button.Flyout>
                 <Flyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="menu">
@@ -137,7 +123,7 @@
                       <StackPanel Orientation="Horizontal" Spacing="12"><Path Classes="ic sm" Data="{StaticResource IcShare}"/><TextBlock Text="{l:T 'Share'}" FontSize="14"/></StackPanel>
                     </Button>
                     <Button Classes="menu-item" Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).EditGroupCommand}" CommandParameter="{Binding Id}">
-                      <StackPanel Orientation="Horizontal" Spacing="12"><Path Classes="ic sm" Data="{StaticResource IcEdit}"/><TextBlock Text="Rename or remove" FontSize="14"/></StackPanel>
+                      <StackPanel Orientation="Horizontal" Spacing="12"><Path Classes="ic sm" Data="{StaticResource IcEdit}"/><TextBlock Text="{l:T 'Rename or remove'}" FontSize="14"/></StackPanel>
                     </Button>
                   </StackPanel>
                 </Flyout>
@@ -161,15 +147,15 @@
                   <Ellipse Classes="ring-track"/>
                   <Arc Classes="ring" SweepAngle="{Binding View.DataSweep}" Classes.warn="{Binding View.DataWarn}"
                        Classes.bad="{Binding View.DataBad}" Classes.idle="{Binding View.NoQuota}"/>
-                  <TextBlock Classes="num" Text="{Binding View.RemainingPercentText}" FontSize="13" FontWeight="SemiBold"
+                  <TextBlock Classes="num" Text="{Binding View.RemainingPercentText, Converter={x:Static conv:LocText.Instance}}" FontSize="13" FontWeight="SemiBold"
                              HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Panel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="5" Margin="14,0,0,0" VerticalAlignment="Center">
-                  <TextBlock Classes="big num" Text="{Binding View.RemainingValue}"/>
-                  <TextBlock Classes="big-unit" Text="{Binding View.RemainingUnit}"/>
+                  <TextBlock Classes="big num" Text="{Binding View.RemainingValue, Converter={x:Static conv:LocText.Instance}}"/>
+                  <TextBlock Classes="big-unit" Text="{Binding View.RemainingUnit, Converter={x:Static conv:LocText.Instance}}"/>
                 </StackPanel>
               </Grid>
-              <TextBlock Grid.Row="2" Classes="stat-caption num" Text="{Binding View.RemainingCaption}" TextTrimming="CharacterEllipsis"/>
+              <TextBlock Grid.Row="2" Classes="stat-caption" Text="{Binding View.RemainingCaption, Converter={x:Static conv:LocText.Instance}}" TextTrimming="CharacterEllipsis"/>
             </Grid>
           </Border>
 
@@ -188,12 +174,12 @@
                   <Path Classes="ic sm muted" Data="{StaticResource IcClock}" HorizontalAlignment="Center"/>
                 </Panel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="5" Margin="14,0,0,0" VerticalAlignment="Center">
-                  <TextBlock Classes="big num" Text="{Binding View.DaysValue}"/>
-                  <TextBlock Classes="big-unit" Text="{Binding View.DaysUnit}"/>
+                  <TextBlock Classes="big num" Text="{Binding View.DaysValue, Converter={x:Static conv:LocText.Instance}}"/>
+                  <TextBlock Classes="big-unit" Text="{Binding View.DaysUnit, Converter={x:Static conv:LocText.Instance}}"/>
                 </StackPanel>
               </Grid>
-              <TextBlock Grid.Row="2" Classes="stat-caption num" Text="{Binding View.ExpiryCaption}" TextTrimming="CharacterEllipsis"
-                         ToolTip.Tip="{Binding View.ExpiryCaption}"/>
+              <TextBlock Grid.Row="2" Classes="stat-caption" Text="{Binding View.ExpiryCaption, Converter={x:Static conv:LocText.Instance}}" TextTrimming="CharacterEllipsis"
+                         ToolTip.Tip="{Binding View.ExpiryCaption, Converter={x:Static conv:LocText.Instance}}"/>
             </Grid>
           </Border>
 
@@ -201,25 +187,25 @@
           <Border Grid.Column="4" Classes="card tile">
             <Grid RowDefinitions="Auto,*,Auto,Auto">
               <Grid ColumnDefinitions="*,Auto">
-                <TextBlock Classes="eyebrow" Text="Used on the plan"/>
+                <TextBlock Classes="eyebrow" Text="{l:T 'Used on the plan'}"/>
                 <Path Grid.Column="1" Classes="ic sm muted" Data="{StaticResource IcActivity}"/>
               </Grid>
               <StackPanel Grid.Row="1" Spacing="6" Margin="0,12,0,10" VerticalAlignment="Center">
-                <TextBlock Classes="big num" Text="{Binding View.UsedText}"/>
+                <TextBlock Classes="big num" Text="{Binding View.UsedText, Converter={x:Static conv:LocText.Instance}}"/>
                 <Grid ColumnDefinitions="*,*">
                   <StackPanel Orientation="Horizontal" Spacing="4" ToolTip.Tip="{l:T 'Download'}">
                     <Path Classes="ic sm good" Data="{StaticResource IcArrowDown}" Width="12" Height="12"/>
-                    <TextBlock Classes="num" FontSize="13" FontWeight="SemiBold" Text="{Binding View.DownloadText}"/>
+                    <TextBlock Classes="num" FontSize="13" FontWeight="SemiBold" Text="{Binding View.DownloadText, Converter={x:Static conv:LocText.Instance}}"/>
                   </StackPanel>
                   <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" ToolTip.Tip="{l:T 'Upload'}">
                     <Path Classes="ic sm accent" Data="{StaticResource IcArrowUp}" Width="12" Height="12"/>
-                    <TextBlock Classes="num" FontSize="13" FontWeight="SemiBold" Text="{Binding View.UploadText}"/>
+                    <TextBlock Classes="num" FontSize="13" FontWeight="SemiBold" Text="{Binding View.UploadText, Converter={x:Static conv:LocText.Instance}}"/>
                   </StackPanel>
                 </Grid>
               </StackPanel>
               <ProgressBar Grid.Row="2" Classes="meter usage" Maximum="100" Value="{Binding View.UsedPercent}"
                            Classes.warn="{Binding View.DataWarn}" Classes.bad="{Binding View.DataBad}" IsVisible="{Binding View.HasDataLimit}"/>
-              <TextBlock Grid.Row="3" Classes="stat-caption" Margin="0,8,0,0" Text="{Binding View.UsedCaption}"/>
+              <TextBlock Grid.Row="3" Classes="stat-caption" Margin="0,8,0,0" Text="{Binding View.UsedCaption, Converter={x:Static conv:LocText.Instance}}"/>
             </Grid>
           </Border>
 
@@ -227,21 +213,21 @@
           <Border Grid.Column="6" Classes="card tile">
             <Grid RowDefinitions="Auto,*,Auto">
               <Grid ColumnDefinitions="*,Auto">
-                <TextBlock Classes="eyebrow" Text="Today on this PC"/>
+                <TextBlock Classes="eyebrow" Text="{l:T 'Today on this PC'}"/>
                 <Path Grid.Column="1" Classes="ic sm muted" Data="{StaticResource IcGauge}"/>
               </Grid>
               <StackPanel Grid.Row="1" Spacing="4" Margin="0,12,0,10" VerticalAlignment="Center">
-                <TextBlock Classes="big num" Text="{Binding View.TodayText}"/>
-                <TextBlock Classes="sub num" Text="{Binding View.TodayCaption}"/>
+                <TextBlock Classes="big num" Text="{Binding View.TodayText, Converter={x:Static conv:LocText.Instance}}"/>
+                <TextBlock Classes="sub" Text="{Binding View.TodayCaption, Converter={x:Static conv:LocText.Instance}}"/>
               </StackPanel>
               <Grid Grid.Row="2" ColumnDefinitions="*,*">
                 <StackPanel Spacing="1">
-                  <TextBlock Classes="eyebrow" Text="7 days" FontSize="10"/>
-                  <TextBlock Classes="num" FontSize="13" FontWeight="SemiBold" Text="{Binding View.WeekText}"/>
+                  <TextBlock Classes="eyebrow" Text="{l:T '7 days'}" FontSize="10"/>
+                  <TextBlock Classes="num" FontSize="13" FontWeight="SemiBold" Text="{Binding View.WeekText, Converter={x:Static conv:LocText.Instance}}"/>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Spacing="1">
-                  <TextBlock Classes="eyebrow" Text="30 days" FontSize="10"/>
-                  <TextBlock Classes="num" FontSize="13" FontWeight="SemiBold" Text="{Binding View.MonthText}"/>
+                  <TextBlock Classes="eyebrow" Text="{l:T '30 days'}" FontSize="10"/>
+                  <TextBlock Classes="num" FontSize="13" FontWeight="SemiBold" Text="{Binding View.MonthText, Converter={x:Static conv:LocText.Instance}}"/>
                 </StackPanel>
               </Grid>
             </Grid>
@@ -252,11 +238,11 @@
         <Border Classes="forecast" Classes.warn="{Binding View.ForecastWarn}" IsVisible="{Binding View.HasForecast}">
           <Grid ColumnDefinitions="Auto,*,Auto">
             <Path Classes="ic sm" Data="{StaticResource IcSparkle}"/>
-            <TextBlock Grid.Column="1" Margin="10,0" Text="{Binding View.ForecastText}" TextWrapping="Wrap" FontSize="13"
+            <TextBlock Grid.Column="1" Margin="10,0" Text="{Binding View.ForecastText, Converter={x:Static conv:LocText.Instance}}" TextWrapping="Wrap" FontSize="13"
                        VerticalAlignment="Center"/>
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
-              <TextBlock Classes="num" FontWeight="SemiBold" FontSize="13" Text="{Binding View.AvgDailyText}"/>
-              <TextBlock Classes="sub" Text="{Binding View.AvgDailyCaption}" VerticalAlignment="Center"/>
+              <TextBlock Classes="num" FontWeight="SemiBold" FontSize="13" Text="{Binding View.AvgDailyText, Converter={x:Static conv:LocText.Instance}}"/>
+              <TextBlock Classes="sub" Text="{Binding View.AvgDailyCaption, Converter={x:Static conv:LocText.Instance}}" VerticalAlignment="Center"/>
             </StackPanel>
           </Grid>
         </Border>
@@ -267,8 +253,8 @@
             <Grid RowDefinitions="Auto,Auto,*">
               <Grid ColumnDefinitions="*,Auto">
                 <StackPanel Spacing="2">
-                  <TextBlock Classes="h3" Text="Daily usage · last 30 days"/>
-                  <TextBlock Classes="sub num" Text="{Binding View.Last30Caption}"/>
+                  <TextBlock Classes="h3" Text="{l:T 'Daily usage · last 30 days'}"/>
+                  <TextBlock Classes="sub" Text="{Binding View.Last30Caption, Converter={x:Static conv:LocText.Instance}}"/>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Top">
                   <StackPanel Orientation="Horizontal" Spacing="5">
@@ -281,9 +267,9 @@
                   </StackPanel>
                 </StackPanel>
               </Grid>
-              <TextBlock Grid.Row="1" Classes="sub num" Margin="0,2,0,0" Text="{Binding View.PeakDayText}"
+              <TextBlock Grid.Row="1" Classes="sub" Margin="0,2,0,0" Text="{Binding View.PeakDayText, Converter={x:Static conv:LocText.Instance}}"
                          IsVisible="{Binding View.PeakDayText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-              <ctl:DailyBarChart Grid.Row="2" Height="190" Margin="0,14,0,0"
+              <ctl:DailyBarChart FlowDirection="LeftToRight" Grid.Row="2" Height="190" Margin="0,14,0,0"
                                  Items="{Binding View.DailyBars}"
                                  DownBrush="{DynamicResource AccentBrush}" UpBrush="{DynamicResource ActiveBrush}"
                                  GridBrush="{DynamicResource LineBrush}" LabelBrush="{DynamicResource MutedBrush}"
@@ -294,10 +280,10 @@
           <Border Grid.Column="2" Classes="card" Padding="20,18,20,14">
             <Grid RowDefinitions="Auto,*">
               <StackPanel Spacing="2">
-                <TextBlock Classes="h3" Text="Plan usage over time"/>
-                <TextBlock Classes="sub" Text="{Binding View.TrendCaption}" IsVisible="{Binding View.HasTrend}"/>
+                <TextBlock Classes="h3" Text="{l:T 'Plan usage over time'}"/>
+                <TextBlock Classes="sub" Text="{Binding View.TrendCaption, Converter={x:Static conv:LocText.Instance}}" IsVisible="{Binding View.HasTrend}"/>
               </StackPanel>
-              <ctl:UsageTrendChart Grid.Row="1" Height="190" Margin="0,14,0,0" IsVisible="{Binding View.HasTrend}"
+              <ctl:UsageTrendChart FlowDirection="LeftToRight" Grid.Row="1" Height="190" Margin="0,14,0,0" IsVisible="{Binding View.HasTrend}"
                                    Points="{Binding View.TrendPoints}" Limit="{Binding View.TrendLimit}"
                                    LineBrush="{DynamicResource AccentBrush}" LimitBrush="{DynamicResource BadBrush}"
                                    LabelBrush="{DynamicResource MutedBrush}" GridBrush="{DynamicResource LineBrush}"/>
@@ -305,7 +291,7 @@
                           IsVisible="{Binding !View.HasTrend}">
                 <Path Classes="ic muted" Width="26" Height="26" Data="{StaticResource IcChart}" HorizontalAlignment="Center"/>
                 <TextBlock Classes="sub" TextAlignment="Center" TextWrapping="Wrap"
-                           Text="The provider doesn't share how much of the plan is used, so there's no history to draw."/>
+                           Text="{l:T 'The provider doesn’t share how much of the plan is used, so there’s no history to draw.'}"/>
               </StackPanel>
             </Grid>
           </Border>
@@ -316,10 +302,10 @@
           <Border Classes="card" Padding="20,18,20,18">
             <Grid RowDefinitions="Auto,*">
               <StackPanel Spacing="2">
-                <TextBlock Classes="h3" Text="Activity"/>
-                <TextBlock Classes="sub" Text="Each dot is a day on this PC. Bigger, stronger dots used more data."/>
+                <TextBlock Classes="h3" Text="{l:T 'Activity'}"/>
+                <TextBlock Classes="sub" TextWrapping="Wrap" Text="{l:T 'Each dot is a day on this PC. Bigger, stronger dots used more data.'}"/>
               </StackPanel>
-              <ctl:DotCalendar Grid.Row="1" Height="200" Margin="0,16,0,0" Months="3"
+              <ctl:DotCalendar FlowDirection="LeftToRight" Grid.Row="1" Height="200" Margin="0,16,0,0" Months="3"
                                Days="{Binding View.CalendarDays}"
                                DotBrush="{DynamicResource AccentBrush}" IdleBrush="{DynamicResource TrackBrush}" LabelBrush="{DynamicResource MutedBrush}"/>
             </Grid>
@@ -329,8 +315,8 @@
             <Grid RowDefinitions="Auto,*">
               <Grid ColumnDefinitions="*,Auto" Margin="0,0,6,10">
                 <StackPanel Spacing="2">
-                  <TextBlock Classes="h3" Text="Usage by server"/>
-                  <TextBlock Classes="sub" Text="{Binding View.ServersCaption}"/>
+                  <TextBlock Classes="h3" Text="{l:T 'Usage by server'}"/>
+                  <TextBlock Classes="sub" Text="{Binding View.ServersCaption, Converter={x:Static conv:LocText.Instance}}"/>
                 </StackPanel>
               </Grid>
               <ScrollViewer Grid.Row="1" MaxHeight="300" Padding="0,0,6,0">
@@ -340,7 +326,7 @@
                       <Grid Classes="srv" Classes.dim="{Binding !HasTraffic}" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,12">
                         <Border Classes="flag">
                           <Panel>
-                            <TextBlock Text="{Binding Initials}"/>
+                            <TextBlock Text="{Binding Initials, Converter={x:Static conv:LocText.Instance}}"/>
                             <Image Source="{Binding FlagCode, Converter={x:Static conv:FlagConverter.Instance}}" RenderOptions.BitmapInterpolationMode="HighQuality"/>
                             <Border Classes="flag-edge"/>
                           </Panel>
@@ -348,23 +334,23 @@
                         <StackPanel Grid.Column="1" Margin="12,0,12,0" Spacing="4" VerticalAlignment="Center">
                           <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Orientation="Horizontal" Spacing="7">
-                              <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="260"/>
+                              <TextBlock Text="{Binding Name, Converter={x:Static conv:LocText.Instance}}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="260"/>
                               <Border Classes="pill good" Padding="7,1" IsVisible="{Binding IsActive}" VerticalAlignment="Center">
-                                <TextBlock Text="In use" FontSize="12"/>
+                                <TextBlock Text="{l:T 'In use'}" FontSize="12"/>
                               </Border>
                             </StackPanel>
-                            <TextBlock Grid.Column="1" Classes="num" Text="{Binding ShareText}" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+                            <TextBlock Grid.Column="1" Classes="num" Text="{Binding ShareText, Converter={x:Static conv:LocText.Instance}}" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
                           </Grid>
                           <ProgressBar Classes="meter usage" Maximum="100" Value="{Binding SharePercent}"/>
                           <TextBlock FontSize="12" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis">
-                            <Run Text="{Binding LastUsedText}"/><Run Text="  ·  "/><Run Text="{Binding Meta}"/>
+                            <Run Text="{Binding LastUsedText, Converter={x:Static conv:LocText.Instance}}"/><Run Text="  ·  "/><Run Text="{Binding Meta, Converter={x:Static conv:LocText.Instance}}"/>
                           </TextBlock>
                         </StackPanel>
                         <StackPanel Grid.Column="2" Spacing="1" VerticalAlignment="Center" MinWidth="86">
-                          <TextBlock Classes="num" Text="{Binding TotalText}" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                          <TextBlock Classes="num" Text="{Binding TotalText, Converter={x:Static conv:LocText.Instance}}" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Right"/>
                           <TextBlock Classes="num" FontSize="12" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Right"
                                      IsVisible="{Binding HasTraffic}">
-                            <Run Text="↓ "/><Run Text="{Binding DownText}"/><Run Text="  ↑ "/><Run Text="{Binding UpText}"/>
+                            <Run Text="↓ "/><Run Text="{Binding DownText, Converter={x:Static conv:LocText.Instance}}"/><Run Text="  ↑ "/><Run Text="{Binding UpText, Converter={x:Static conv:LocText.Instance}}"/>
                           </TextBlock>
                         </StackPanel>
                       </Grid>
@@ -378,8 +364,26 @@
 
         <!-- Where the numbers come from -->
         <TextBlock Classes="sub" Margin="4,0" Opacity="0.85"
-                   Text="Data left, time left and plan usage come from your provider and cover every device on the plan. Daily usage, activity and per-server numbers are what this PC sent through Neoray."/>
+                   Text="{l:T 'Data left, time left and plan usage come from your provider and cover every device on the plan. Daily usage, activity and per-server numbers are what this PC sent through Neoray.'}"/>
       </StackPanel>
     </ScrollViewer>
+    </Grid>
+
+    <!-- Nothing yet -->
+    <Border Classes="card" IsVisible="{Binding !HasUsageCards}">
+      <StackPanel Spacing="10" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="420">
+        <Path Classes="ic muted" Width="34" Height="34" Data="{StaticResource IcChart}" HorizontalAlignment="Center"/>
+        <TextBlock Classes="h2" Text="{l:T 'No subscriptions yet'}" HorizontalAlignment="Center"/>
+        <TextBlock Classes="sub" TextAlignment="Center" TextWrapping="Wrap"
+                   Text="{l:T 'Paste a subscription link. Its remaining data, days left and daily usage will show up here.'}"/>
+        <Button Classes="btn primary" HorizontalAlignment="Center" Margin="0,6,0,0" Command="{Binding PasteClipboardCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Path Classes="ic sm" Data="{StaticResource IcClipboard}"/>
+            <TextBlock Text="{l:T 'Paste from clipboard'}"/>
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </Border>
+
   </Grid>
 </UserControl>

@@ -39,9 +39,15 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import dev.neoproject.neoray.ui.common.Text
+import dev.neoproject.neoray.ui.common.Lang
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -94,10 +100,6 @@ internal fun ProtectionCard(s: UiState, onOpen: () -> Unit, onFixTimeZone: () ->
                         Text(it, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
-                val extra = listOfNotNull(exit?.isp?.ifBlank { null }, exit?.timeZone?.ifBlank { null }).joinToString("  ·  ")
-                if (extra.isNotEmpty()) {
-                    Text(extra, style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
                 Spacer(Modifier.height(6.dp))
                 Text(
                     if (g.has) g.grade else "Checking for leaks…",
@@ -108,25 +110,97 @@ internal fun ProtectionCard(s: UiState, onOpen: () -> Unit, onFixTimeZone: () ->
             }
         }
 
-        AnimatedVisibility(s.tz.mismatch, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-            // Card radius 28 minus its 20 padding: the panel's corners run parallel to the card's.
+        // Internet paused is serious enough for the full panel; a plain mismatch is a small yellow chip.
+        AnimatedVisibility(s.tz.blocked, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
             TimeZoneWarning(s.tz, onFixTimeZone, Modifier.padding(top = 16.dp), RoundedCornerShape(8.dp))
         }
 
+        var tzHelp by remember { mutableStateOf(false) }
         val problems = g.checks.filter { it.status == "warn" || it.status == "leak" }
-            // The time zone has its own panel above.
+            // The time zone has its own chip.
             .filterNot { it.title == "Time zone" && s.tz.mismatch }
-        AnimatedVisibility(g.has && g.checks.isNotEmpty(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+        val showTz = s.tz.mismatch && !s.tz.blocked
+        AnimatedVisibility(showTz || (g.has && g.checks.isNotEmpty()), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
             FlowRow(
-                Modifier.padding(top = 16.dp),
+                Modifier.padding(top = 14.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                if (showTz) ChipRow("Time zone", NeoIcons.Clock, c.warn, c.warnSoft, Modifier.clickable { tzHelp = true })
                 problems.forEach { CheckChip(it) }
                 val ok = g.checks.count { it.status == "pass" }
-                if (ok > 0) ChipRow(if (problems.isEmpty()) "All $ok checks passed" else "$ok passed", NeoIcons.Check, c.good, c.goodSoft)
+                if (g.has && ok > 0) ChipRow(if (problems.isEmpty() && !showTz) "All $ok checks passed" else "$ok passed", NeoIcons.Check, c.good, c.goodSoft)
             }
         }
+        if (tzHelp) TimeZoneSheet(s.tz, onDismiss = { tzHelp = false }, onFix = { tzHelp = false; onFixTimeZone() })
+    }
+}
+
+/** The full advice behind the small time zone chip: what to change, and where. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun TimeZoneSheet(tz: TimeZoneState, onDismiss: () -> Unit, onFix: () -> Unit) {
+    val c = Neo.colors
+    androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = if (c.isDark) Color(0xFF16161B) else Color(0xFFF7F5F1),
+        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+    ) {
+        Column(Modifier.navigationBarsPadding().padding(start = 24.dp, end = 24.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(36.dp).clip(CircleShape).background(c.warnSoft), contentAlignment = Alignment.Center) {
+                    Icon(NeoIcons.Clock, null, Modifier.size(18.dp), tint = c.warn)
+                }
+                Spacer(Modifier.width(12.dp))
+                Text(Lang.f("Set your time zone to {0}", zoneCity(tz.exit)), style = MaterialTheme.typography.titleLarge)
+            }
+            Text(
+                Lang.f("Websites compare your phone's clock with your IP address. Your IP is in {0}, but the phone says {1}: that difference can give away that you use a VPN.", zoneCity(tz.exit), zoneCity(tz.phone)),
+                style = MaterialTheme.typography.bodyMedium, color = c.muted,
+            )
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.warnSoft).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                TzLine("Phone now", tz.phone)
+                TzLine("Server", tz.exit)
+            }
+            Eyebrow("How to fix it")
+            Step(1, "Open Date & time with the button below.")
+            Step(2, "Turn off “Set time zone automatically”.")
+            Step(3, Lang.f("Choose {0} ({1}).", zoneCity(tz.exit), tz.exit))
+            Step(4, "Come back: Neoray checks again on its own.")
+            Text(
+                "Switch automatic time zone back on when you stop using this server.",
+                style = MaterialTheme.typography.bodySmall, color = c.muted,
+            )
+            Button(
+                onClick = onFix,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = c.warn, contentColor = if (c.isDark) Color(0xFF1A1206) else Color.White),
+                contentPadding = PaddingValues(vertical = 14.dp),
+            ) {
+                Icon(NeoIcons.Clock, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Open Date & time")
+            }
+        }
+    }
+}
+
+@Composable
+private fun TzLine(label: String, zone: String) {
+    Row {
+        Text(label, style = MaterialTheme.typography.bodySmall, color = Neo.colors.muted, modifier = Modifier.weight(1f))
+        Text(zone, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun Step(n: Int, text: String) {
+    Row(verticalAlignment = Alignment.Top) {
+        Box(Modifier.size(22.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
+            Text("$n", style = MaterialTheme.typography.labelSmall, color = Color.White, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.width(10.dp))
+        Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 1.dp))
     }
 }
 
@@ -188,9 +262,9 @@ private fun CheckChip(check: Check) {
 }
 
 @Composable
-private fun ChipRow(text: String, icon: ImageVector, fg: Color, bg: Color) {
+private fun ChipRow(text: String, icon: ImageVector, fg: Color, bg: Color, modifier: Modifier = Modifier) {
     Row(
-        Modifier.clip(CircleShape).background(bg).padding(start = 8.dp, end = 10.dp, top = 5.dp, bottom = 5.dp),
+        modifier.clip(CircleShape).background(bg).padding(start = 8.dp, end = 10.dp, top = 5.dp, bottom = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, null, Modifier.size(14.dp), tint = fg)

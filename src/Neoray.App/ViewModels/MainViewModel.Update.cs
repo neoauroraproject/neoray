@@ -25,6 +25,7 @@ public partial class MainViewModel
     [ObservableProperty] private bool _isUpdateReady;
     [ObservableProperty] private string _updateReadyVersion = "";
     private string? _updateInstallerPath;
+    private AppUpdateInfo? _pendingUpdate;
 
     // The "new version" popup: opens on its own when a newer release is found.
     [ObservableProperty] private bool _isUpdateSheetOpen;
@@ -41,8 +42,8 @@ public partial class MainViewModel
     public string AppVersionText => $"v{CurrentVersion.ToString(3)}";
 
     public string UpdateReadyText => $"Update to {UpdateReadyVersion}";
-    public string UpdateSheetTitle => $"Neoray {UpdateAvailableVersion} is available";
-    public string UpdateSheetSub => $"You have {AppVersionText}. The new version installs over it and keeps your servers and settings.";
+    public string UpdateSheetTitle => Loc.F("Neoray {0} is available", UpdateAvailableVersion);
+    public string UpdateSheetSub => Loc.F("You have {0}. The new version installs over it and keeps your servers and settings.", AppVersionText);
     public bool HasUpdateNotes => UpdateNotes.Count > 0;
     public bool HasUpdateError => !string.IsNullOrEmpty(UpdateError);
     public bool CanRetryUpdate => HasUpdateError && !IsUpdateDownloading && !IsUpdateReady;
@@ -62,11 +63,15 @@ public partial class MainViewModel
     partial void OnIsUpdateDownloadingChanged(bool value)
     {
         OnPropertyChanged(nameof(CanRetryUpdate));
+        OnPropertyChanged(nameof(ShowUpdateProgress));
+        OnPropertyChanged(nameof(CanUpdateNow));
         NotifyUpdateIcon();
     }
     partial void OnIsUpdateReadyChanged(bool value)
     {
         OnPropertyChanged(nameof(CanRetryUpdate));
+        OnPropertyChanged(nameof(ShowUpdateProgress));
+        OnPropertyChanged(nameof(CanUpdateNow));
         NotifyUpdateIcon();
     }
     partial void OnUpdateProgressChanged(double value)
@@ -82,10 +87,10 @@ public partial class MainViewModel
     public double UpdateSweep => Math.Clamp(UpdateProgress, 0, 100) * 3.6;
 
     public string UpdateIconTip =>
-        IsUpdateReady ? $"Neoray {UpdateReadyVersion} is ready: click to install"
-        : HasUpdateError ? $"Neoray {UpdateAvailableVersion}: the download stopped. Click to retry"
-        : IsUpdateDownloading ? $"Downloading Neoray {UpdateAvailableVersion}… {UpdateProgress:0}%"
-        : $"Neoray {UpdateAvailableVersion} is available";
+        IsUpdateReady ? Loc.F("Neoray {0} is ready: click to install", UpdateReadyVersion)
+        : HasUpdateError ? Loc.F("Neoray {0}: the download stopped. Click to retry", UpdateAvailableVersion)
+        : IsUpdateDownloading ? Loc.F("Downloading Neoray {0}… {1}%", UpdateAvailableVersion, UpdateProgress.ToString("0"))
+        : Loc.F("Neoray {0} is available: click to update", UpdateAvailableVersion);
 
     private void NotifyUpdateIcon()
     {
@@ -165,15 +170,17 @@ public partial class MainViewModel
             if (info is null || string.IsNullOrEmpty(info.AssetUrl) || !AppUpdateService.IsNewer(info.Version, CurrentVersion))
             {
                 FileLog.Write("update", $"up to date ({AppVersionText}, latest {info?.Version ?? "none"})");
-                return $"Up to date ({AppVersionText})";
+                return Loc.F("Up to date ({0})", AppVersionText);
             }
             if (!AppUpdateService.IsInstaller(info.AssetName))
                 return $"{info.Version} is out; download it from GitHub.";
 
-            FileLog.Write("update", $"{info.Version} found, downloading {info.AssetName}");
+            FileLog.Write("update", $"{info.Version} available");
             var notes = ParseReleaseNotes(info.Notes);
             Avalonia.Threading.Dispatcher.UIThread.Post(() =>
             {
+                _pendingUpdate = info;
+                OnPropertyChanged(nameof(CanUpdateNow));
                 UpdateAvailableVersion = info.Version;
                 UpdateNotes.Clear();
                 foreach (var n in notes)
@@ -181,60 +188,78 @@ public partial class MainViewModel
                 OnPropertyChanged(nameof(HasUpdateNotes));
                 UpdateError = "";
                 UpdateProgress = 0;
-                UpdateProgressText = "Starting download…";
-                IsUpdateDownloading = true;
-                // Pop up once per version per run, and always when asked from Settings.
+                UpdateProgressText = "";
+                // Nothing downloads until the user says so. Ask once per version per run, and always when asked from Settings.
                 if (manual || _updatePopupShownFor != info.Version)
                 {
                     _updatePopupShownFor = info.Version;
                     IsUpdateSheetOpen = true;
                 }
+                NotifyUpdateIcon();
             });
-
-            var progress = new Progress<AssetDownloadProgress>(p =>
-            {
-                UpdateProgress = p.TotalBytes is > 0 ? p.BytesReceived * 100.0 / p.TotalBytes.Value : 0;
-                UpdateProgressText = p.TotalBytes is > 0
-                    ? $"Downloading… {UpdateProgress:0}%  ·  {p.BytesReceived / 1048576.0:0.0} of {p.TotalBytes.Value / 1048576.0:0.0} MB"
-                    : $"Downloading… {p.BytesReceived / 1048576.0:0.0} MB";
-                if (manual)
-                    UpdateStatus = $"Downloading {info.Version}… {UpdateProgress:0}%";
-            });
-            var path = await _engine.Updates.DownloadInstallerAsync(info.AssetUrl, progress, default, info.ChecksumUrl, proxy);
-            FileLog.Write("update", $"{info.Version} downloaded to {path}");
-
-            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
-            {
-                _updateInstallerPath = path;
-                UpdateReadyVersion = info.Version;
-                IsUpdateDownloading = false;
-                UpdateProgress = 100;
-                UpdateProgressText = "Downloaded and verified. Ready to install.";
-                IsUpdateReady = true;
-                if (!IsUpdateSheetOpen)
-                    Toast($"Neoray {info.Version} is ready", "Click “Update” at the top to install it.");
-            });
-            return $"{info.Version} downloaded. Click Update at the top to install.";
-        }
-        catch (Exception ex)
-        {
-            _lastUpdateCheckFailed = true;
-            FileLog.Write("update", "download failed: " + ex.Message);
-            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
-            {
-                IsUpdateDownloading = false;
-                UpdateProgressText = "";
-                UpdateError = IsConnected
-                    ? "The download didn't finish. Try again, or get the installer from the website."
-                    : "The download didn't finish. GitHub may be blocked on your network: connect and try again, or get the installer from the website.";
-            });
-            return "Update download failed: " + ex.Message;
+            return Loc.F("{0} is available", info.Version);
         }
         finally
         {
             _updateGate.Release();
         }
     }
+
+    /// <summary>Downloads the offered version (after the user agreed), then installs it.</summary>
+    private async Task DownloadAndInstallUpdateAsync()
+    {
+        var info = _pendingUpdate;
+        if (info is null || IsUpdateDownloading)
+            return;
+        var s = await _engine.GetSettingsAsync();
+        IWebProxy? proxy = IsConnected ? new WebProxy($"http://127.0.0.1:{s.MixedPort}") : null;
+        UpdateError = "";
+        UpdateProgress = 0;
+        UpdateProgressText = Loc.T("Starting download…");
+        IsUpdateDownloading = true;
+        try
+        {
+            var progress = new Progress<AssetDownloadProgress>(p =>
+            {
+                UpdateProgress = p.TotalBytes is > 0 ? p.BytesReceived * 100.0 / p.TotalBytes.Value : 0;
+                UpdateProgressText = p.TotalBytes is > 0
+                    ? Loc.F("Downloading… {0}%  ·  {1} of {2} MB", UpdateProgress.ToString("0"),
+                        (p.BytesReceived / 1048576.0).ToString("0.0"), (p.TotalBytes.Value / 1048576.0).ToString("0.0"))
+                    : Loc.F("Downloading… {0} MB", (p.BytesReceived / 1048576.0).ToString("0.0"));
+            });
+            var path = await _engine.Updates.DownloadInstallerAsync(info.AssetUrl!, progress, default, info.ChecksumUrl, proxy);
+            FileLog.Write("update", $"{info.Version} downloaded");
+            _updateInstallerPath = path;
+            UpdateReadyVersion = info.Version;
+            IsUpdateDownloading = false;
+            UpdateProgress = 100;
+            UpdateProgressText = Loc.T("Downloaded and verified. Installing…");
+            IsUpdateReady = true;
+            await InstallUpdateAsync();
+        }
+        catch (Exception ex)
+        {
+            FileLog.Write("update", "download failed: " + ex.Message);
+            IsUpdateDownloading = false;
+            UpdateProgressText = "";
+            UpdateError = IsConnected
+                ? "The download didn't finish. Try again, or get the installer from the website."
+                : "The download didn't finish. GitHub may be blocked on your network: connect and try again, or get the installer from the website.";
+        }
+    }
+
+    /// <summary>The sheet's main button: install what is downloaded, or download and install the offered version.</summary>
+    [RelayCommand]
+    private async Task UpdateNowAsync()
+    {
+        if (IsUpdateReady)
+            await InstallUpdateAsync();
+        else
+            await DownloadAndInstallUpdateAsync();
+    }
+
+    public bool ShowUpdateProgress => IsUpdateDownloading || IsUpdateReady;
+    public bool CanUpdateNow => !IsUpdateDownloading && (_pendingUpdate is not null || IsUpdateReady);
 
     [RelayCommand]
     private void CloseUpdateSheet() => IsUpdateSheetOpen = false;
@@ -246,6 +271,11 @@ public partial class MainViewModel
     private async Task RetryUpdateAsync()
     {
         UpdateError = "";
+        if (_pendingUpdate is not null)
+        {
+            await DownloadAndInstallUpdateAsync();
+            return;
+        }
         var s = await _engine.GetSettingsAsync();
         UpdateStatus = await CheckAndDownloadUpdateAsync(s, manual: true);
     }

@@ -1,3 +1,4 @@
+using Neoray.App.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Neoray.Engine;
@@ -73,11 +74,11 @@ public partial class MainViewModel
         if (LockPolicy.IsLock(provider))
         {
             return LockPolicy.ExpiryOf(provider) is { } exp
-                ? exp <= DateTimeOffset.UtcNow ? "Locked · expired" : $"Locked · until {exp.ToLocalTime():d MMM yyyy}"
-                : "Locked";
+                ? exp <= DateTimeOffset.UtcNow ? Loc.T("Locked · expired") : Loc.F("Locked · until {0}", exp.ToLocalTime().ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture))
+                : Loc.T("Locked");
         }
         var name = _engine.Services.Providers.FirstOrDefault(p => p.Id == provider)?.Name ?? provider;
-        return $"Protected by {name}";
+        return Loc.F("Protected by {0}", name);
     }
 
     private async Task<bool> GuardProtectedProfileAsync(string? id)

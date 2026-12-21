@@ -57,7 +57,8 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Text
+import dev.neoproject.neoray.ui.common.Lang
+import dev.neoproject.neoray.ui.common.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -139,7 +140,10 @@ fun App(actions: Actions, addRequest: MutableStateFlow<String?>) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, e ->
-            if (e == Lifecycle.Event.ON_RESUME) scope.launch { Core.tryCall("tzCheck") }
+            if (e == Lifecycle.Event.ON_RESUME) {
+                scope.launch { Core.tryCall("tzCheck") }
+                dev.neoproject.neoray.ui.update.Updater.resumeInstall(context)
+            }
         }
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(c: Context?, i: Intent?) {
@@ -154,11 +158,24 @@ fun App(actions: Actions, addRequest: MutableStateFlow<String?>) {
         }
     }
 
+    // Updates: checked at launch (and every few hours); a check the network blocked runs again through the VPN.
+    val update by dev.neoproject.neoray.ui.update.Updater.state.collectAsStateWithLifecycle()
+    val updateSheet by dev.neoproject.neoray.ui.update.Updater.sheetOpen.collectAsStateWithLifecycle()
+    LaunchedEffect(s.ready) {
+        if (s.ready) { kotlinx.coroutines.delay(3000); dev.neoproject.neoray.ui.update.Updater.check(context) }
+    }
+    LaunchedEffect(s.conn.state) {
+        if (s.conn.state == ConnState.On && dev.neoproject.neoray.ui.update.Updater.lastCheckFailed) {
+            kotlinx.coroutines.delay(4000)
+            dev.neoproject.neoray.ui.update.Updater.check(context)
+        }
+    }
+
     LaunchedEffect(Unit) {
         Core.notices.collect { n ->
             snackbar.currentSnackbarData?.dismiss()
             snackbar.showSnackbar(
-                if (n.body.isBlank()) n.title else "${n.title}\n${n.body}",
+                if (n.body.isBlank()) Lang.t(n.title) else "${Lang.t(n.title)}\n${Lang.t(n.body)}",
                 duration = if (n.body.length > 60) SnackbarDuration.Long else SnackbarDuration.Short,
             )
         }
@@ -182,7 +199,7 @@ fun App(actions: Actions, addRequest: MutableStateFlow<String?>) {
     /** Hides, then deletes once the snackbar goes without Undo. Returns when it's settled. */
     suspend fun deleteWithUndo(ids: List<String>, label: String): Boolean {
         snackbar.currentSnackbarData?.dismiss()
-        val undone = snackbar.showSnackbar(label, actionLabel = "Undo", duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed
+        val undone = snackbar.showSnackbar(Lang.t(label), actionLabel = Lang.t("Undo"), duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed
         if (!undone) Core.tryCall("deleteMany", json("ids" to JSONArray(ids)))
         return !undone
     }
@@ -342,6 +359,15 @@ fun App(actions: Actions, addRequest: MutableStateFlow<String?>) {
                 onFile = actions.pickFile,
                 onManual = { page = Page.Manual },
                 onImport = { text, password, name -> import(text, password, name) },
+            )
+        }
+
+        if (updateSheet && update.available) {
+            dev.neoproject.neoray.ui.update.UpdateSheet(
+                update,
+                current = dev.neoproject.neoray.ui.update.Updater.currentVersion(context),
+                onUpdate = { scope.launch { dev.neoproject.neoray.ui.update.Updater.downloadAndInstall(context) } },
+                onDismiss = { dev.neoproject.neoray.ui.update.Updater.sheetOpen.value = false },
             )
         }
     }

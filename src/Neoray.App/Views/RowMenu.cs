@@ -39,7 +39,6 @@ public static class RowMenu
             null,
             new("IcActivity", "Ping · real delay", () => vm.TestProfilePingRealCommand.ExecuteAsync(row.Id)),
             new("IcActivity", "Ping · TCP", () => vm.TestProfilePingTcpCommand.ExecuteAsync(row.Id)),
-            new("IcBolt", "Speed test", () => vm.TestProfileSpeedCommand.ExecuteAsync(row.Id)),
             null,
             new("IcTrash", "Remove", () => vm.DeleteProfileCommand.ExecuteAsync(row.Id), Danger: true),
         };

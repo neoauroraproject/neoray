@@ -185,8 +185,9 @@ public sealed class SpeedTestService
     }
 
     /// <summary>
-    /// Real delay: the time one HTTP request to <see cref="AppSettings.PingTestUrl"/> takes through
-    /// the server, using a throwaway core. Null when the server does not answer.
+    /// Real delay through the server, the way other clients report it: one warm-up request opens the
+    /// path (server handshake, tunnel, TLS to the test site), then two more requests go over that same
+    /// connection and the faster one is the delay. Null when the server does not answer.
     /// </summary>
     public async Task<int?> MeasureRealDelayAsync(
         ProxyProfile profile,
@@ -202,20 +203,47 @@ public sealed class SpeedTestService
             : settings.PingTestUrl.Trim();
         try
         {
-            using var handler = new HttpClientHandler
+            using var handler = new SocketsHttpHandler
             {
                 Proxy = new WebProxy($"http://127.0.0.1:{core.Port}"),
                 UseProxy = true,
                 AllowAutoRedirect = false,
+                MaxConnectionsPerServer = 1, // every request rides the one warmed-up connection
+                PooledConnectionLifetime = TimeSpan.FromMinutes(1),
             };
             using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(8) };
             client.DefaultRequestHeaders.UserAgent.ParseAdd("Neoray");
+
+            if (await TimeRequestAsync(client, url, cancellationToken).ConfigureAwait(false) is null)
+                return null; // warm-up failed: the server doesn't pass traffic
+            int? best = null;
+            for (var i = 0; i < 2; i++)
+            {
+                var ms = await TimeRequestAsync(client, url, cancellationToken).ConfigureAwait(false);
+                if (ms is { } v && (best is null || v < best))
+                    best = v;
+            }
+            return best;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static async Task<int?> TimeRequestAsync(HttpClient client, string url, CancellationToken ct)
+    {
+        try
+        {
             var sw = Stopwatch.StartNew();
-            using var response = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
-                .ConfigureAwait(false);
+            using var response = await client.GetAsync(url, HttpCompletionOption.ResponseContentRead, ct).ConfigureAwait(false);
             sw.Stop();
             var code = (int)response.StatusCode;
             return code is >= 200 and < 400 ? (int)Math.Max(1, sw.ElapsedMilliseconds) : null;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
         }
         catch
         {

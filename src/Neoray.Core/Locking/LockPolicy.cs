@@ -28,11 +28,22 @@ public static class LockPolicy
     public static ClockGuard? Clock(PathsService paths) =>
         LocalSecret.IsAvailable ? new ClockGuard(Path.Combine(paths.Data, "lock.clock")) : null;
 
-    /// <summary>Throws with a plain reason when this server may not be used any more.</summary>
-    public static async Task EnsureUsableAsync(DatabaseService db, PathsService paths, string groupId, CancellationToken cancellationToken)
+    /// <summary>
+    /// Throws with a plain reason when this server may not be used any more. A server's own lock tag
+    /// (servers in the Locked group) wins over its group's.
+    /// </summary>
+    public static async Task EnsureUsableAsync(DatabaseService db, PathsService paths, string groupId, CancellationToken cancellationToken) =>
+        await EnsureUsableAsync(db, paths, groupId, null, cancellationToken).ConfigureAwait(false);
+
+    public static async Task EnsureUsableAsync(DatabaseService db, PathsService paths, string groupId, string? profileId, CancellationToken cancellationToken)
     {
         var services = await db.GetServiceGroupsAsync(cancellationToken).ConfigureAwait(false);
-        if (!services.TryGetValue(groupId, out var provider) || !IsLock(provider)) return;
+        string? provider = null;
+        if (profileId is not null && services.TryGetValue(profileId, out var own) && IsLock(own))
+            provider = own;
+        else if (services.TryGetValue(groupId, out var group) && IsLock(group))
+            provider = group;
+        if (provider is null) return;
 
         var now = DateTimeOffset.UtcNow;
         if (Clock(paths) is { } clock && !clock.Check(now))

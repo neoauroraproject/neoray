@@ -78,39 +78,14 @@ public sealed class AppEngine : IAsyncDisposable
     }
 
     /// <summary>
-    /// Adds a locked config: it lands in its own group, marked with its expiry, so connecting checks
-    /// the date and the PC clock every time and the server's details are never shown.
+    /// Adds a locked config to the one "Locked" group; each server keeps the lock's expiry, so
+    /// connecting checks the date and the PC clock every time and the server's details are never shown.
     /// </summary>
     public async Task<GroupEntity> ImportLockedAsync(Locking.LockedPayload payload, CancellationToken cancellationToken = default)
     {
         await EnsureInitAsync(cancellationToken).ConfigureAwait(false);
-        var group = new GroupEntity
-        {
-            Name = string.IsNullOrWhiteSpace(payload.Name) ? "Locked config" : payload.Name!,
-            Type = GroupType.Local,
-            Remark = "lock:" + payload.LockId,
-        };
-        await Database.UpsertGroupAsync(group, cancellationToken).ConfigureAwait(false);
-        await Database.MarkServiceGroupAsync(group.Id, Locking.LockPolicy.ProviderFor(payload.ExpiresUtc), cancellationToken).ConfigureAwait(false);
-        var added = await Subscriptions.ImportShareLinksAsync(payload.ShareLink, group.Id, cancellationToken).ConfigureAwait(false);
-        if (added.Count == 0)
-        {
-            await Database.DeleteGroupAsync(group.Id, cancellationToken).ConfigureAwait(false);
-            throw new InvalidOperationException("The locked config opened, but the server inside isn't supported.");
-        }
-        // Names come from the lock, never from the links inside (a link's own remark can carry an address).
-        // A group lock (0.2.3+) names each server; otherwise every server gets the lock's name.
-        var names = payload.Names is { Count: > 0 } list && list.Count == added.Count ? list : null;
-        for (var i = 0; i < added.Count; i++)
-        {
-            var name = names is not null && !string.IsNullOrWhiteSpace(names[i]) ? names[i].Trim()
-                : string.IsNullOrWhiteSpace(payload.Name) ? $"Locked server {i + 1}"
-                : added.Count == 1 ? payload.Name!.Trim()
-                : $"{payload.Name!.Trim()} {i + 1}";
-            added[i].Name = name;
-            await Database.UpsertProfileAsync(added[i], cancellationToken).ConfigureAwait(false);
-        }
-        return group;
+        await Locking.LockedGroup.ImportAsync(Database, Subscriptions, payload, cancellationToken).ConfigureAwait(false);
+        return await Locking.LockedGroup.GetOrCreateAsync(Database, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Group id → service id for every subscription added by code.</summary>
@@ -178,6 +153,8 @@ public sealed class AppEngine : IAsyncDisposable
         try { Safeguard.RecoverFromCrash(); } catch { /* best effort */ }
 
         await Database.InitializeAsync(cancellationToken).ConfigureAwait(false);
+        try { await Locking.LockedGroup.MergeOldGroupsAsync(Database, cancellationToken).ConfigureAwait(false); }
+        catch { /* best effort: old lock groups keep working as they are */ }
 
         try
         {

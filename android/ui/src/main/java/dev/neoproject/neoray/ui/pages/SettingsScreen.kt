@@ -51,10 +51,12 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
+import dev.neoproject.neoray.ui.common.Lang
+import dev.neoproject.neoray.ui.common.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -179,7 +181,27 @@ private fun General(
             icon = { if (it.first == "dark") MoreIcons.Moon else if (it.first == "light") NeoIcons.Sparkle else NeoIcons.Settings },
         )
     }
+    LanguageCard()
     AboutCard(s, onOpenLink)
+}
+
+/** English, Persian (right to left, Vazir), Russian, Chinese. Applying recreates the screen. */
+@Composable
+private fun LanguageCard() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    Card("Language") {
+        PillChoice(
+            Lang.all,
+            { it.first == Lang.code }, { it.second },
+            { (code, _) ->
+                if (code != Lang.code) {
+                    Lang.save(context, code)
+                    (context as? android.app.Activity)?.recreate()
+                }
+            },
+            scroll = true,
+        )
+    }
 }
 
 @Composable
@@ -227,6 +249,42 @@ private fun AboutCard(s: UiState, onOpenLink: (String) -> Unit) {
             }
             FilledTonalButton(onClick = { onOpenLink("https://t.me/neoaurora") }) {
                 Icon(NeoIcons.Send, null, Modifier.size(16.dp)); Spacer(Modifier.width(8.dp)); Text("Channel")
+            }
+        }
+        // Updates: checked on their own; this checks now and opens what's new.
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val scope = rememberCoroutineScope()
+        val update by dev.neoproject.neoray.ui.update.Updater.state.collectAsState()
+        var checking by remember { mutableStateOf(false) }
+        var result by remember { mutableStateOf("") }
+        Spacer(Modifier.height(14.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                when {
+                    update.available -> dev.neoproject.neoray.ui.common.Lang.f("Neoray {0} is available", update.version)
+                    result.isNotEmpty() -> result
+                    else -> "Updates are checked on their own"
+                },
+                style = MaterialTheme.typography.bodySmall, color = Neo.colors.muted, modifier = Modifier.weight(1f),
+            )
+            TextButton(
+                enabled = !checking,
+                onClick = {
+                    if (update.available) dev.neoproject.neoray.ui.update.Updater.sheetOpen.value = true
+                    else scope.launch {
+                        checking = true
+                        val u = dev.neoproject.neoray.ui.update.Updater.check(context, force = true)
+                        checking = false
+                        result = when {
+                            u.available -> ""
+                            dev.neoproject.neoray.ui.update.Updater.lastCheckFailed -> "Couldn't reach GitHub. Connect and try again."
+                            else -> "You have the latest version"
+                        }
+                    }
+                },
+            ) {
+                if (checking) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                else Text(if (update.available) "Update" else "Check for updates")
             }
         }
     }

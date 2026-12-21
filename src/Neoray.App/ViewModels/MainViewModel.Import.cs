@@ -1,3 +1,4 @@
+using Neoray.App.Services;
 using System.Collections.Specialized;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -27,7 +28,7 @@ public partial class MainViewModel
     public Func<Task<IReadOnlyList<string>>>? ReadClipboardFiles { get; set; }
 
     public bool HasProfiles => Profiles.Count > 0;
-    public string ServerCountText => Profiles.Count == 1 ? "1 server" : $"{Profiles.Count} servers";
+    public string ServerCountText => Profiles.Count == 1 ? Loc.T("1 server") : Loc.F("{0} servers", Profiles.Count);
 
     /// <summary>What the Add sheet will do with the text that is in it right now.</summary>
     public string ImportDetection

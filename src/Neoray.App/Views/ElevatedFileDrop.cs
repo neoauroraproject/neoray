@@ -17,7 +17,13 @@ internal static class ElevatedFileDrop
     private const uint WM_COPYGLOBALDATA = 0x0049;
     private const uint MSGFLT_ALLOW = 1;
 
-    /// <summary>Turns the classic file drop on for <paramref name="window"/> when this process is elevated.</summary>
+    private static bool _hooked;
+
+    /// <summary>
+    /// Turns the classic file drop on for <paramref name="window"/> when this process is elevated.
+    /// Safe to call again: Avalonia can register its own (blocked) OLE drop target after the window
+    /// shows, so the window calls this once it opens and once more a moment later.
+    /// </summary>
     public static bool TryEnable(Window window, Action<IReadOnlyList<string>> onFiles)
     {
         if (!OperatingSystem.IsWindows() || !Environment.IsPrivilegedProcess)
@@ -27,21 +33,26 @@ internal static class ElevatedFileDrop
 
         try
         {
-            RevokeDragDrop(hwnd);
+            var revoked = RevokeDragDrop(hwnd);
+            var allowed = 0;
             foreach (var msg in new[] { WM_DROPFILES, WM_COPYDATA, WM_COPYGLOBALDATA })
-                ChangeWindowMessageFilterEx(hwnd, msg, MSGFLT_ALLOW, IntPtr.Zero);
+                if (ChangeWindowMessageFilterEx(hwnd, msg, MSGFLT_ALLOW, IntPtr.Zero)) allowed++;
             DragAcceptFiles(hwnd, true);
 
-            Win32Properties.AddWndProcHookCallback(window, (IntPtr _, uint msg, IntPtr wParam, IntPtr _, ref bool handled) =>
+            if (!_hooked)
             {
-                if (msg != WM_DROPFILES)
+                _hooked = true;
+                Win32Properties.AddWndProcHookCallback(window, (IntPtr _, uint msg, IntPtr wParam, IntPtr _, ref bool handled) =>
+                {
+                    if (msg != WM_DROPFILES)
+                        return IntPtr.Zero;
+                    handled = true;
+                    var files = Read(wParam);
+                    if (files.Count > 0)
+                        onFiles(files);
                     return IntPtr.Zero;
-                handled = true;
-                var files = Read(wParam);
-                if (files.Count > 0)
-                    onFiles(files);
-                return IntPtr.Zero;
-            });
+                });
+            }
             return true;
         }
         catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException)

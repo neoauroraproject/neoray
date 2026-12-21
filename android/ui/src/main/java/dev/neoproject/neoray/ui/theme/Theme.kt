@@ -11,7 +11,13 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.unit.LayoutDirection
+import dev.neoproject.neoray.ui.R
+import dev.neoproject.neoray.ui.common.Lang
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -119,9 +125,15 @@ private val DarkScheme: ColorScheme = darkColorScheme(
 )
 
 // Android's own typeface (Roboto / Google Sans on Pixels) with the Windows scale: tight, confident headings.
-private val Sans = FontFamily.Default
+// Persian uses Vazir (bundled); Russian and Chinese use the system fonts, which cover them.
+private val Vazir = FontFamily(
+    Font(R.font.vazir_regular, FontWeight.Normal),
+    Font(R.font.vazir_medium, FontWeight.Medium),
+    Font(R.font.vazir_bold, FontWeight.SemiBold),
+    Font(R.font.vazir_bold, FontWeight.Bold),
+)
 
-private val NeoTypography = Typography(
+private fun neoTypography(Sans: FontFamily) = Typography(
     displayLarge = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 52.sp, lineHeight = 56.sp, letterSpacing = (-1.5).sp),
     displayMedium = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 40.sp, lineHeight = 46.sp, letterSpacing = (-1).sp),
     displaySmall = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 32.sp, lineHeight = 38.sp, letterSpacing = (-0.8).sp),
@@ -153,10 +165,16 @@ val LocalNeoColors = staticCompositionLocalOf { LightNeo }
 fun NeorayTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalNeoColors provides if (dark) DarkNeo else LightNeo) {
         val scheme = if (dark) DarkScheme else LightScheme
-        MaterialTheme(colorScheme = scheme, typography = NeoTypography, shapes = NeoShapes) {
+        val typography = remember(Lang.code) { neoTypography(if (Lang.isRtl) Vazir else FontFamily.Default) }
+        val direction = if (Lang.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+        MaterialTheme(colorScheme = scheme, typography = typography, shapes = NeoShapes) {
             // Pages sit on the glass backdrop, not on a Surface: give text and icons the
             // background's ink, or they fall back to black in dark mode.
-            CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides scheme.onBackground, content = content)
+            CompositionLocalProvider(
+                androidx.compose.material3.LocalContentColor provides scheme.onBackground,
+                LocalLayoutDirection provides direction,
+                content = content,
+            )
         }
     }
 }

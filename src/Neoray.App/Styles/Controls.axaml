@@ -9,6 +9,18 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
   <!-- Numbers and units ("12.4 MB/s", "0 B") read left to right even in the Persian (RTL) layout. -->
+  <!-- In the Persian layout, what is typed or copied (links, addresses, ports, keys, JSON) stays
+       left to right, as do server addresses and other monospace text. -->
+  <Style Selector="Window.rtl TextBox">
+    <Setter Property="FlowDirection" Value="LeftToRight"/>
+  </Style>
+  <Style Selector="Window.rtl SelectableTextBlock, Window.rtl TextBlock.mono, Window.rtl TextBlock.addr">
+    <Setter Property="FlowDirection" Value="LeftToRight"/>
+  </Style>
+  <!-- An address in a right-to-left page still reads left to right, but sits on the right like the text around it -->
+  <Style Selector="Window.rtl TextBlock.mono, Window.rtl TextBlock.addr">
+    <Setter Property="TextAlignment" Value="Right" />
+  </Style>
   <Style Selector="Window.rtl TextBlock.num">
     <Setter Property="FlowDirection" Value="LeftToRight"/>
     <Setter Property="TextAlignment" Value="Right"/>
@@ -662,6 +674,73 @@
     <Setter Property="Foreground" Value="{DynamicResource OnActiveMutedBrush}" />
   </Style>
 
+  <!-- Source dropdown (Servers page): the same icon + name + detail as a source, in a menu -->
+  <Style Selector="ComboBox.source-pick">
+    <Setter Property="Padding" Value="8,6,12,6" />
+    <Setter Property="MinHeight" Value="48" />
+  </Style>
+  <Style Selector="ComboBox.source-pick Border.source-icon, ComboBoxItem Border.source-icon">
+    <Setter Property="Width" Value="32" />
+    <Setter Property="Height" Value="32" />
+    <Setter Property="CornerRadius" Value="999" />
+    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+  </Style>
+  <Style Selector="ComboBox.source-pick Border.source-icon Path.ic, ComboBoxItem Border.source-icon Path.ic">
+    <Setter Property="Width" Value="15" />
+    <Setter Property="Height" Value="15" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
+  </Style>
+  <Style Selector="ComboBox.source-pick TextBlock.source-name, ComboBoxItem TextBlock.source-name">
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+  </Style>
+  <Style Selector="ComboBox.source-pick TextBlock.source-detail, ComboBoxItem TextBlock.source-detail">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+  </Style>
+  <Style Selector="ComboBox.source-pick TextBlock.source-detail.warn, ComboBoxItem TextBlock.source-detail.warn">
+    <Setter Property="Foreground" Value="{DynamicResource WarnBrush}" />
+  </Style>
+  <Style Selector="ComboBox.source-pick TextBlock.source-detail.bad, ComboBoxItem TextBlock.source-detail.bad">
+    <Setter Property="Foreground" Value="{DynamicResource BadBrush}" />
+  </Style>
+
+  <!-- Subscription card header in the Servers "All" list: the whole card is the open/close button -->
+  <Style Selector="Button.subhead">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Padding" Value="16,16,16,16" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.subhead /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SoftBrush}" />
+    <Setter Property="CornerRadius" Value="22" />
+    <Setter Property="Transitions">
+      <Transitions><BrushTransition Property="Background" Duration="0:0:0.14" /></Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Button.subhead:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource TileBrush}" />
+  </Style>
+  <Style Selector="Button.subhead:pressed">
+    <Setter Property="RenderTransform" Value="scale(0.995)" />
+  </Style>
+  <Style Selector="Button.subhead Path.chev">
+    <Setter Property="Transitions">
+      <Transitions><TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.16" /></Transitions>
+    </Setter>
+  </Style>
+
+  <!-- Routing page: one rule per row, hairline between rows -->
+  <Style Selector="Grid.rule-row">
+    <Setter Property="MinHeight" Value="52" />
+    <Setter Property="Margin" Value="0,2" />
+  </Style>
+
   <!-- Subscription / group card in the Servers "All" list (matches the Android card) -->
   <Style Selector="Border.subcard">
     <Setter Property="Background" Value="{DynamicResource SoftBrush}" />
@@ -755,6 +834,19 @@
   </Style>
   <Style Selector="ListBox.subcards ListBoxItem:selected TextBlock.sub">
     <Setter Property="Foreground" Value="{DynamicResource OnActiveMutedBrush}" />
+  </Style>
+  <Style Selector="ListBox.subcards.vertical ListBoxItem">
+    <Setter Property="Padding" Value="12,10" />
+    <Setter Property="Margin" Value="0" />
+  </Style>
+  <Style Selector="ListBox.subcards.vertical ListBoxItem /template/ ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="ListBox.subcards.vertical ListBoxItem:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SoftBrush}" />
+  </Style>
+  <Style Selector="ListBox.subcards.vertical ListBoxItem:selected /template/ ContentPresenter, ListBox.subcards.vertical ListBoxItem:selected:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ActiveBrush}" />
   </Style>
 
   <!-- ── Lists ────────────────────────────────────────────────────── -->
@@ -1314,8 +1406,10 @@
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="16" />
     <Setter Property="Padding" Value="6" />
-    <Setter Property="Margin" Value="0,6,0,0" />
-    <Setter Property="BoxShadow" Value="0 12 32 0 #1F000000" />
+    <!-- The menu opens in a window of its own, exactly its size: the margin leaves room inside that
+         window for the shadow, so it fades out round instead of being cut off square. -->
+    <Setter Property="Margin" Value="10,6,10,18" />
+    <Setter Property="BoxShadow" Value="0 8 16 -4 #26000000" />
   </Style>
   <Style Selector="ComboBoxItem">
     <Setter Property="MinHeight" Value="38" />
@@ -1376,11 +1470,17 @@
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="BoxShadow" Value="0 0 0 0 Transparent" />
   </Style>
+  <!-- The up/down arrows get a rounded hover inside the field, never a square that pokes past its corners. -->
   <Style Selector="ButtonSpinner RepeatButton">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
-    <Setter Property="MinWidth" Value="28" />
+    <Setter Property="MinWidth" Value="30" />
+    <Setter Property="Margin" Value="0,5,4,5" />
+    <Setter Property="CornerRadius" Value="8" />
+  </Style>
+  <Style Selector="ButtonSpinner RepeatButton /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="CornerRadius" Value="8" />
   </Style>
   <Style Selector="ButtonSpinner RepeatButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource TrackBrush}" />

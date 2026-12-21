@@ -53,7 +53,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Text
+import dev.neoproject.neoray.ui.common.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.ripple
@@ -160,7 +160,7 @@ fun HomeScreen(
             AnimatedVisibility(conn == ConnState.On, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Timer(s.conn.sinceMs)
-                    Verified(s.conn.stage, s.conn.verifyMs)
+                    if (s.conn.stage == "noNet") Verified(s.conn.stage, s.conn.verifyMs)
                 }
             }
         }
@@ -207,7 +207,7 @@ private fun subtitle(s: UiState) = when (s.conn.state) {
     ConnState.On -> when {
         s.conn.stage == "noNet" -> "This server lets nothing through. Try another one."
         s.tz.blocked -> "Internet paused until the time zone matches"
-        else -> s.exit?.where?.takeIf { it.isNotBlank() && it != "—" }?.let { "Websites see you in $it" } ?: "Finding where websites see you…"
+        else -> "Tap to disconnect"
     }
     ConnState.Connecting -> when (s.conn.stage) {
         "verify" -> "Making sure the internet works through it"
@@ -405,7 +405,6 @@ private fun RoutingChip(s: UiState, onClick: () -> Unit) {
                     Icon(NeoIcons.Route, null, Modifier.size(13.dp), tint = Neo.colors.muted)
                     Spacer(Modifier.width(4.dp))
                     Text(routingLabel(s), style = MaterialTheme.typography.bodySmall, color = Neo.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("  ·  ${s.routing.core}", style = MaterialTheme.typography.bodySmall, color = Neo.colors.faint, maxLines = 1)
                 }
             }
             Icon(NeoIcons.ChevronDown, null, Modifier.size(20.dp), tint = Neo.colors.muted)

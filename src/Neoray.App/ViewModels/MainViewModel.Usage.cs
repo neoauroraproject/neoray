@@ -176,16 +176,16 @@ public partial class MainViewModel
             {
                 var left = Math.Max(0, u.Total - u.Used);
                 dataPct = 100.0 * left / u.Total;
-                parts.Add($"{FormatBytes(left)} left of {FormatBytes(u.Total)}");
+                parts.Add(Loc.F("{0} left of {1}", FormatBytes(left), FormatBytes(u.Total)));
             }
             else
             {
-                parts.Add(u.Used > 0 ? $"Unlimited · {FormatBytes(u.Used)} used" : "Unlimited data");
+                parts.Add(u.Used > 0 ? Loc.F("Unlimited · {0} used", FormatBytes(u.Used)) : Loc.T("Unlimited data"));
             }
 
             double? days = u.Expire is { } exp ? (exp - now).TotalDays : null;
             if (days is { } d)
-                parts.Add(d <= 0 ? "expired" : d < 1 ? $"{Math.Max(1, (int)(d * 24))} h left" : $"{(int)Math.Floor(d)} days left");
+                parts.Add(d <= 0 ? Loc.T("expired") : d < 1 ? Loc.F("{0} h left", Math.Max(1, (int)(d * 24))) : Loc.F("{0} days left", (int)Math.Floor(d)));
 
             t.QuotaText = string.Join(" · ", parts);
             t.QuotaPercent = dataPct;
@@ -350,7 +350,7 @@ public sealed class UsageView
     public string? ProviderTitle { get; private init; }
     public bool IsSubscription { get; private init; }
     public int ServerCount { get; private init; }
-    public string ServerCountText => ServerCount == 1 ? "1 server" : $"{ServerCount} servers";
+    public string ServerCountText => ServerCount == 1 ? Loc.T("1 server") : Loc.F("{0} servers", ServerCount);
 
     // ── Quota (from the panel) ──
     public bool HasQuota { get; private init; }
@@ -446,7 +446,7 @@ public sealed class UsageView
         // ── Time ──
         double? daysLeft = latest?.Expire is { } exp ? (exp - now).TotalDays : null;
         var expired = daysLeft is <= 0;
-        string daysValue = "∞", daysUnit = "", expiryCaption = "No expiry date";
+        string daysValue = "∞", daysUnit = "", expiryCaption = Loc.T("No expiry date");
         double timeSweep = 360;
         if (daysLeft is { } dl)
         {
@@ -454,8 +454,8 @@ public sealed class UsageView
             if (dl <= 0)
             {
                 daysValue = "0";
-                daysUnit = "days";
-                expiryCaption = $"Expired {Ago(now - expLocal)} · {expLocal.ToString("d MMM yyyy", CultureInfo.InvariantCulture)}";
+                daysUnit = Loc.T("days");
+                expiryCaption = Loc.F("Expired {0} · {1}", Ago(now - expLocal), expLocal.ToString("d MMM yyyy", CultureInfo.InvariantCulture));
                 timeSweep = 0;
             }
             else
@@ -464,16 +464,16 @@ public sealed class UsageView
                 {
                     var h = Math.Max(1, (int)Math.Floor(dl * 24));
                     daysValue = h.ToString(CultureInfo.InvariantCulture);
-                    daysUnit = h == 1 ? "hour" : "hours";
+                    daysUnit = Loc.T(h == 1 ? "hour" : "hours");
                 }
                 else
                 {
                     var d = (int)Math.Floor(dl);
                     daysValue = d.ToString(CultureInfo.InvariantCulture);
-                    daysUnit = d == 1 ? "day" : "days";
+                    daysUnit = Loc.T(d == 1 ? "day" : "days");
                 }
 
-                expiryCaption = $"Ends {expLocal.ToString("ddd, d MMM yyyy · HH:mm", CultureInfo.InvariantCulture)}";
+                expiryCaption = Loc.F("Ends {0}", expLocal.ToString("d MMM yyyy, HH:mm", CultureInfo.InvariantCulture));
                 timeSweep = 360 * Math.Clamp(dl / PeriodDays(snapshots, latest, dl, now), 0.02, 1);
             }
         }
@@ -508,7 +508,7 @@ public sealed class UsageView
             .Select(d =>
             {
                 var v = Day(d);
-                return new UsageBar(d, v.Down, v.Up, d == today ? "Today" : d.ToString("d MMM", CultureInfo.InvariantCulture));
+                return new UsageBar(d, v.Down, v.Up, d == today ? Loc.T("Today") : d.ToString("d MMM", CultureInfo.InvariantCulture));
             })
             .ToList();
         var calendar = byDay.Where(kv => kv.Key >= today.AddDays(-100))
@@ -540,35 +540,35 @@ public sealed class UsageView
         if (hasLimit && !expired && rate is > 0)
         {
             var daysOfData = remaining / rate.Value;
-            var at = $"At about {MainViewModel.FormatBytes((long)rate.Value)} a day";
+            var at = Loc.F("At about {0} a day", MainViewModel.FormatBytes((long)rate.Value));
             if (remaining <= 0)
             {
-                forecast = "Your data is used up. Renew the plan or switch to another subscription.";
+                forecast = Loc.T("Your data is used up. Renew the plan or switch to another subscription.");
                 forecastWarn = true;
             }
             else if (daysLeft is { } d0 && daysOfData < d0)
             {
-                forecast = $"{at}, your data runs out in {Span(daysOfData)}, {Span(d0 - daysOfData)} before the plan ends.";
+                forecast = Loc.F("{0}, your data runs out in {1}, {2} before the plan ends.", at, Span(daysOfData), Span(d0 - daysOfData));
                 forecastWarn = true;
             }
             else if (daysLeft is { } d1)
             {
-                forecast = $"{at}, your data lasts until the plan ends in {Span(d1)} (about {Span(daysOfData)} of data left).";
+                forecast = Loc.F("{0}, your data lasts until the plan ends in {1} (about {2} of data left).", at, Span(d1), Span(daysOfData));
             }
             else
             {
-                forecast = $"{at}, your data lasts about {Span(daysOfData)}.";
+                forecast = Loc.F("{0}, your data lasts about {1}.", at, Span(daysOfData));
                 forecastWarn = daysOfData < 3;
             }
         }
         else if (hasLimit && remaining <= 0)
         {
-            forecast = "Your data is used up. Renew the plan or switch to another subscription.";
+            forecast = Loc.T("Your data is used up. Renew the plan or switch to another subscription.");
             forecastWarn = true;
         }
         else if (expired)
         {
-            forecast = "This plan has expired. Renew it with your provider, then press Check usage.";
+            forecast = Loc.T("This plan has expired. Renew it with your provider, then press Check usage.");
             forecastWarn = true;
         }
 
@@ -579,12 +579,12 @@ public sealed class UsageView
         var timeWarn = !timeBad && daysLeft is <= 5;
         var bad = expired || dataBad || timeBad || (hasLimit && remaining <= 0);
         var warn = !bad && (dataWarn || timeWarn || forecastWarn);
-        var status = !hasQuota ? (group.Type == GroupType.Subscription ? "No quota info" : "Local")
+        var status = Loc.T(!hasQuota ? (group.Type == GroupType.Subscription ? "No quota info" : "Local")
             : expired ? "Expired"
             : hasLimit && remaining <= 0 ? "Out of data"
             : dataBad || dataWarn ? "Low data"
             : timeBad || timeWarn ? "Ending soon"
-            : "Active";
+            : "Active");
 
         // ── Per server ──
         var byKey = traffic.GroupBy(t => t.ProfileKey).ToDictionary(g => g.Key, g => g.ToList());
@@ -642,8 +642,8 @@ public sealed class UsageView
         var trendCaption = snapshots.Count switch
         {
             0 => "",
-            1 => "One reading so far. The line grows as Neoray checks again (every 30 minutes).",
-            _ => $"{snapshots.Count} readings since {snapshots[0].TakenUtc.ToLocalTime().ToString("d MMM", CultureInfo.InvariantCulture)} · all devices on this plan",
+            1 => Loc.T("One reading so far. The line grows as Neoray checks again (every 30 minutes)."),
+            _ => Loc.F("{0} readings since {1} · all devices on this plan", snapshots.Count, snapshots[0].TakenUtc.ToLocalTime().ToString("d MMM", CultureInfo.InvariantCulture)),
         };
 
         var (remValue, remUnit) = hasQuota
@@ -664,23 +664,23 @@ public sealed class UsageView
             IsExpired = expired,
             RemainingValue = remValue,
             RemainingUnit = remUnit,
-            RemainingCaption = !hasQuota ? "Not reported by the provider"
-                : hasLimit ? $"of {MainViewModel.FormatBytes(latest!.Total)} · {MainViewModel.FormatBytes(latest.Used)} used"
-                : $"No data cap · {MainViewModel.FormatBytes(latest!.Used)} used",
+            RemainingCaption = !hasQuota ? Loc.T("Not reported by the provider")
+                : hasLimit ? Loc.F("of {0} · {1} used", MainViewModel.FormatBytes(latest!.Total), MainViewModel.FormatBytes(latest.Used))
+                : Loc.F("No data cap · {0} used", MainViewModel.FormatBytes(latest!.Used)),
             RemainingPercent = remainingPct,
             RemainingPercentText = hasLimit ? $"{remainingPct:0}%" : hasQuota ? "∞" : "—",
             DataSweep = hasQuota ? 360 * Math.Clamp(remainingPct / 100, hasLimit && remaining > 0 ? 0.015 : 0, 1) : 0,
 
             UsedText = hasQuota ? MainViewModel.FormatBytes(latest!.Used) : "—",
-            TotalText = hasLimit ? MainViewModel.FormatBytes(latest!.Total) : hasQuota ? "Unlimited" : "—",
+            TotalText = hasLimit ? MainViewModel.FormatBytes(latest!.Total) : hasQuota ? Loc.T("Unlimited") : "—",
             UploadText = hasQuota ? MainViewModel.FormatBytes(latest!.Upload) : "—",
             DownloadText = hasQuota ? MainViewModel.FormatBytes(latest!.Download) : "—",
             UsedPercent = usedPct,
-            UsedCaption = hasLimit ? $"{usedPct:0.#}% of the plan used" : hasQuota ? "No data cap" : "",
+            UsedCaption = hasLimit ? Loc.F("{0}% of the plan used", usedPct.ToString("0.#", CultureInfo.InvariantCulture)) : hasQuota ? Loc.T("No data cap") : "",
 
             DaysValue = hasQuota ? daysValue : "—",
             DaysUnit = hasQuota ? daysUnit : "",
-            ExpiryCaption = hasQuota ? expiryCaption : "Not reported by the provider",
+            ExpiryCaption = hasQuota ? expiryCaption : Loc.T("Not reported by the provider"),
             TimeSweep = hasQuota ? timeSweep : 0,
 
             StatusText = status,
@@ -692,43 +692,43 @@ public sealed class UsageView
             TimeBad = timeBad || expired,
             TimeWarn = timeWarn,
 
-            MiniPrimary = !hasQuota ? (month > 0 ? $"{MainViewModel.FormatBytes(month)} this month" : "No usage yet")
-                : hasLimit ? $"{MainViewModel.FormatBytes(remaining)} left" : "Unlimited data",
-            MiniSecondary = !hasQuota ? (group.Type == GroupType.Subscription ? "Quota not reported" : "Measured on this PC")
-                : daysLeft is null ? "No expiry"
-                : expired ? "Expired"
-                : $"{daysValue} {daysUnit} left",
+            MiniPrimary = !hasQuota ? (month > 0 ? Loc.F("{0} this month", MainViewModel.FormatBytes(month)) : Loc.T("No usage yet"))
+                : hasLimit ? Loc.F("{0} left", MainViewModel.FormatBytes(remaining)) : Loc.T("Unlimited data"),
+            MiniSecondary = !hasQuota ? Loc.T(group.Type == GroupType.Subscription ? "Quota not reported" : "Measured on this PC")
+                : daysLeft is null ? Loc.T("No expiry")
+                : expired ? Loc.T("Expired")
+                : Loc.F("{0} {1} left", daysValue, daysUnit),
 
             AvgDailyText = rate is > 0 ? MainViewModel.FormatBytes((long)rate.Value) : "—",
-            AvgDailyCaption = rate is null ? "Not enough data yet"
-                : rateFromProvider ? "a day · all devices, last 7 days" : "a day · this device, last 7 days",
+            AvgDailyCaption = Loc.T(rate is null ? "Not enough data yet"
+                : rateFromProvider ? "a day · all devices, last 7 days" : "a day · this device, last 7 days"),
             ForecastText = forecast,
             ForecastWarn = forecastWarn,
 
             HasLocalTraffic = traffic.Count > 0,
             TodayText = MainViewModel.FormatBytes(todayBytes),
-            TodayCaption = yesterday > 0 ? $"Yesterday {MainViewModel.FormatBytes(yesterday)}" : "Measured on this PC",
+            TodayCaption = yesterday > 0 ? Loc.F("Yesterday {0}", MainViewModel.FormatBytes(yesterday)) : Loc.T("Measured on this PC"),
             WeekText = MainViewModel.FormatBytes(week),
             MonthText = MainViewModel.FormatBytes(month),
-            Last30Caption = activeDays == 0 ? "No traffic through this group in the last 30 days"
-                : $"{MainViewModel.FormatBytes(month)} on {activeDays} day{(activeDays == 1 ? "" : "s")} · average {MainViewModel.FormatBytes(month / activeDays)} per active day",
+            Last30Caption = activeDays == 0 ? Loc.T("No traffic through this group in the last 30 days")
+                : Loc.F("{0} on {1} days · average {2} per active day", MainViewModel.FormatBytes(month), activeDays, MainViewModel.FormatBytes(month / activeDays)),
             DailyBars = bars,
             CalendarDays = calendar,
-            PeakDayText = peak is { Total: > 0 } ? $"Busiest: {peak.Day.ToString("d MMM", CultureInfo.InvariantCulture)} · {MainViewModel.FormatBytes(peak.Total)}" : "",
+            PeakDayText = peak is { Total: > 0 } ? Loc.F("Busiest: {0} · {1}", peak.Day.ToString("d MMM", CultureInfo.InvariantCulture), MainViewModel.FormatBytes(peak.Total)) : "",
 
             TrendPoints = trend,
             TrendLimit = latest?.Total ?? 0,
             TrendCaption = trendCaption,
 
             Servers = rows,
-            ServersCaption = rows.Count == 0 ? "No servers" : $"{used} of {rows.Count} used · measured on this PC",
+            ServersCaption = rows.Count == 0 ? Loc.T("No servers") : Loc.F("{0} of {1} used · measured on this PC", used, rows.Count),
 
             UpdatedText = latest is null
                 ? (group.Type == GroupType.Subscription
-                    ? "The provider hasn't sent usage info. Press Check usage; some panels don't share it."
-                    : "Servers you added by hand. Only what this PC used is shown.")
-                : $"Checked {Ago(now - latest.TakenUtc)}" +
-                  (group.LastUpdatedUtc is { } lu ? $" · servers updated {Ago(now - lu)}" : ""),
+                    ? Loc.T("The provider hasn't sent usage info. Press Check usage; some panels don't share it.")
+                    : Loc.T("Servers you added by hand. Only what this PC used is shown."))
+                : Loc.F("Checked {0}", Ago(now - latest.TakenUtc)) +
+                  (group.LastUpdatedUtc is { } lu ? " · " + Loc.F("servers updated {0}", Ago(now - lu)) : ""),
             WebPageUrl = meta?.WebPageUrl,
             SupportUrl = meta?.SupportUrl,
         };
@@ -759,23 +759,23 @@ public sealed class UsageView
         if (days < 1)
         {
             var h = Math.Max(1, (int)Math.Round(days * 24));
-            return h == 1 ? "1 hour" : $"{h} hours";
+            return h == 1 ? Loc.T("1 hour") : Loc.F("{0} hours", h);
         }
 
         // Whole days, rounded down like the Time left tile, so the two never disagree.
         var d = (int)Math.Floor(days);
-        return d == 1 ? "1 day" : $"{d} days";
+        return d == 1 ? Loc.T("1 day") : Loc.F("{0} days", d);
     }
 
     public static string Ago(TimeSpan span)
     {
         if (span.TotalMinutes < 1)
-            return "just now";
+            return Loc.T("just now");
         if (span.TotalMinutes < 60)
-            return $"{(int)span.TotalMinutes} min ago";
+            return Loc.F("{0} min ago", (int)span.TotalMinutes);
         if (span.TotalHours < 24)
-            return $"{(int)span.TotalHours} h ago";
+            return Loc.F("{0} h ago", (int)span.TotalHours);
         var d = (int)span.TotalDays;
-        return d == 1 ? "yesterday" : $"{d} days ago";
+        return d == 1 ? Loc.T("yesterday") : Loc.F("{0} days ago", d);
     }
 }

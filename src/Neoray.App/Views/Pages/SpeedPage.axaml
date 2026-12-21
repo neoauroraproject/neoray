@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+        xmlns:conv="using:Neoray.App.Converters"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:l="using:Neoray.App.Services"
              xmlns:vm="using:Neoray.App.ViewModels"
@@ -14,17 +15,17 @@
             <Path Classes="ic muted" Data="{StaticResource IcGlobe}" IsVisible="{Binding !IsVpn}" Margin="0,2,12,0" VerticalAlignment="Top"/>
             <Path Classes="ic accent" Data="{StaticResource IcShield}" IsVisible="{Binding IsVpn}" Margin="0,2,12,0" VerticalAlignment="Top"/>
             <StackPanel Grid.Column="1" Spacing="2">
-              <TextBlock Classes="h3" Text="{Binding Title}"/>
-              <TextBlock Classes="sub" Text="{Binding IspText}" TextTrimming="CharacterEllipsis"/>
+              <TextBlock Classes="h3" Text="{Binding Title, Converter={x:Static conv:LocText.Instance}}"/>
+              <TextBlock Classes="sub" Text="{Binding IspText, Converter={x:Static conv:LocText.Instance}}" TextTrimming="CharacterEllipsis"/>
             </StackPanel>
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
               <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsRunning}" VerticalAlignment="Center">
                 <Ellipse Classes="dot good pulse" Width="7" Height="7"/>
-                <TextBlock Classes="sub" Text="Testing"/>
+                <TextBlock Classes="sub" Text="{l:T 'Testing'}"/>
               </StackPanel>
-              <TextBlock Classes="sub num" Text="{Binding MeasuredText}" VerticalAlignment="Center"
+              <TextBlock Classes="sub num" Text="{Binding MeasuredText, Converter={x:Static conv:LocText.Instance}}" VerticalAlignment="Center"
                          IsVisible="{Binding !IsRunning}"/>
-              <Button Classes="btn ghost" Padding="10,6" ToolTip.Tip="Run this test again"
+              <Button Classes="btn ghost" Padding="10,6" ToolTip.Tip="{l:T 'Run this test again'}"
                       Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).RunSpeedKindCommand}"
                       CommandParameter="{Binding Kind}" IsEnabled="{Binding CanRun}">
                 <Path Classes="ic sm" Data="{StaticResource IcRefresh}"/>
@@ -37,28 +38,28 @@
             <StackPanel Spacing="2">
               <TextBlock Classes="eyebrow" Text="{l:T 'Download'}"/>
               <StackPanel Orientation="Horizontal" Spacing="4">
-                <TextBlock Classes="stat-value" Text="{Binding DownloadText}"/>
-                <TextBlock Classes="stat-unit" Text="Mbps"/>
+                <TextBlock Classes="stat-value" Text="{Binding DownloadText, Converter={x:Static conv:LocText.Instance}}"/>
+                <TextBlock Classes="stat-unit" Text="{l:T 'Mbps'}"/>
               </StackPanel>
             </StackPanel>
             <StackPanel Grid.Column="1" Spacing="2">
               <TextBlock Classes="eyebrow" Text="{l:T 'Upload'}"/>
               <StackPanel Orientation="Horizontal" Spacing="4">
-                <TextBlock Classes="stat-value" Text="{Binding UploadText}"/>
-                <TextBlock Classes="stat-unit" Text="Mbps"/>
+                <TextBlock Classes="stat-value" Text="{Binding UploadText, Converter={x:Static conv:LocText.Instance}}"/>
+                <TextBlock Classes="stat-unit" Text="{l:T 'Mbps'}"/>
               </StackPanel>
             </StackPanel>
             <StackPanel Grid.Column="2" Spacing="2">
               <TextBlock Classes="eyebrow" Text="{l:T 'Ping'}"/>
               <StackPanel Orientation="Horizontal" Spacing="4">
-                <TextBlock Classes="stat-value" Text="{Binding PingText}"/>
+                <TextBlock Classes="stat-value" Text="{Binding PingText, Converter={x:Static conv:LocText.Instance}}"/>
                 <TextBlock Classes="stat-unit" Text="ms"/>
               </StackPanel>
             </StackPanel>
             <StackPanel Grid.Column="3" Spacing="2">
-              <TextBlock Classes="eyebrow" Text="Jitter"/>
+              <TextBlock Classes="eyebrow" Text="{l:T 'Jitter'}"/>
               <StackPanel Orientation="Horizontal" Spacing="4">
-                <TextBlock Classes="stat-value" Text="{Binding JitterText}"/>
+                <TextBlock Classes="stat-value" Text="{Binding JitterText, Converter={x:Static conv:LocText.Instance}}"/>
                 <TextBlock Classes="stat-unit" Text="ms"/>
               </StackPanel>
             </StackPanel>
@@ -67,16 +68,16 @@
           <Border Grid.Row="1" Classes="panel" Margin="0,18,0,0" IsVisible="{Binding ShowNote}">
             <StackPanel Orientation="Horizontal" Spacing="10">
               <Path Classes="ic sm muted" Data="{StaticResource IcInfo}"/>
-              <TextBlock Classes="soft" FontSize="13" Text="{Binding Note}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+              <TextBlock Classes="soft" FontSize="13" Text="{Binding Note, Converter={x:Static conv:LocText.Instance}}" TextWrapping="Wrap" VerticalAlignment="Center"/>
             </StackPanel>
           </Border>
 
           <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto" Margin="0,16,0,0" IsVisible="{Binding HasAny}">
             <Path Classes="ic sm muted" Data="{StaticResource IcPin}" Margin="0,0,8,0"/>
-            <TextBlock Grid.Column="1" Classes="sub" Text="{Binding ServerText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="1" Classes="sub" Text="{Binding ServerText, Converter={x:Static conv:LocText.Instance}}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
             <Button Grid.Column="2" Classes="btn ghost" Padding="8,4" Tag="{Binding ResultUrl}" Click="OnOpenLink"
                     IsVisible="{Binding ResultUrl, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-              <TextBlock Text="View on speedtest.net" FontSize="12"/>
+              <TextBlock Text="{l:T 'View on speedtest.net'}" FontSize="12"/>
             </Button>
           </Grid>
         </Grid>
@@ -88,30 +89,30 @@
     <!-- ═════════ Gauge ═════════ -->
     <Border Classes="card">
       <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="16">
-        <TextBlock Classes="eyebrow" HorizontalAlignment="Center" Text="Speedtest by Ookla"/>
+        <TextBlock Classes="eyebrow" HorizontalAlignment="Center" Text="{l:T 'Speedtest by Ookla'}"/>
 
         <!-- 270° gauge, open at the bottom; scale steps up 100 → 250 → 500 → 1000 Mbps -->
         <Panel Width="260" Height="260" HorizontalAlignment="Center">
           <Arc StartAngle="135" SweepAngle="270" Stroke="{DynamicResource TrackBrush}" StrokeThickness="14" StrokeLineCap="Round"/>
           <Arc Classes="ring" StartAngle="135" SweepAngle="{Binding SpeedSweep}" StrokeThickness="14"/>
           <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-            <TextBlock Classes="eyebrow" Text="{Binding ActiveSpeedTitle}" HorizontalAlignment="Center" Margin="0,0,0,2"/>
-            <TextBlock Classes="num" Text="{Binding GaugeValueText}" FontSize="56" FontWeight="SemiBold"
+            <TextBlock Classes="eyebrow" Text="{Binding ActiveSpeedTitle, Converter={x:Static conv:LocText.Instance}}" HorizontalAlignment="Center" Margin="0,0,0,2"/>
+            <TextBlock Classes="num" Text="{Binding GaugeValueText, Converter={x:Static conv:LocText.Instance}}" FontSize="56" FontWeight="SemiBold"
                        HorizontalAlignment="Center" LetterSpacing="-1.5"/>
-            <TextBlock Classes="eyebrow" Text="{Binding GaugeUnitText}" HorizontalAlignment="Center"/>
+            <TextBlock Classes="eyebrow" Text="{Binding GaugeUnitText, Converter={x:Static conv:LocText.Instance}}" HorizontalAlignment="Center"/>
           </StackPanel>
           <TextBlock Classes="sub num" Text="0" VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="46,0,0,18"/>
-          <TextBlock Classes="sub num" Text="{Binding GaugeMaxText}" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,36,18"/>
+          <TextBlock Classes="sub num" Text="{Binding GaugeMaxText, Converter={x:Static conv:LocText.Instance}}" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,36,18"/>
         </Panel>
 
-        <TextBlock Classes="sub" HorizontalAlignment="Center" Text="{Binding SpeedPhaseText}" MinHeight="18"/>
+        <TextBlock Classes="sub" HorizontalAlignment="Center" Text="{Binding SpeedPhaseText, Converter={x:Static conv:LocText.Instance}}" MinHeight="18"/>
 
         <!-- Installed: run -->
         <Button Classes="btn primary lg" MinWidth="200" HorizontalAlignment="Center" IsVisible="{Binding OoklaInstalled}"
                 Command="{Binding RunSpeedKindCommand}" CommandParameter="auto" IsEnabled="{Binding CanRunSpeedTest}">
           <StackPanel Orientation="Horizontal" Spacing="8">
             <Path Classes="ic sm" Data="{StaticResource IcGauge}"/>
-            <TextBlock Text="{Binding StartSpeedText}" FontWeight="SemiBold"/>
+            <TextBlock Text="{Binding StartSpeedText, Converter={x:Static conv:LocText.Instance}}" FontWeight="SemiBold"/>
           </StackPanel>
         </Button>
 
@@ -121,19 +122,19 @@
                   Command="{Binding InstallOoklaCommand}" IsEnabled="{Binding !OoklaInstalling}">
             <StackPanel Orientation="Horizontal" Spacing="8">
               <Path Classes="ic sm" Data="{StaticResource IcDownload}"/>
-              <TextBlock Text="Get Speedtest by Ookla" FontWeight="SemiBold"/>
+              <TextBlock Text="{l:T 'Get Speedtest by Ookla'}" FontWeight="SemiBold"/>
             </StackPanel>
           </Button>
           <ProgressBar Classes="meter good" Maximum="100" Value="{Binding OoklaInstallPercent}" IsVisible="{Binding OoklaInstalling}"/>
           <TextBlock Classes="sub" TextAlignment="Center" TextWrapping="Wrap"
-                     Text="One-time download (about 1 MB) from speedtest.net. Downloading means you accept Ookla's license, terms and privacy policy."/>
+                     Text="{l:T 'One-time download (about 1 MB) from speedtest.net. Downloading means you accept Ookla’s license, terms and privacy policy.'}"/>
           <Button Classes="btn ghost" HorizontalAlignment="Center" Padding="8,4" Tag="{Binding OoklaEulaUrl}" Click="OnOpenLink">
-            <TextBlock Text="Read Ookla's license" FontSize="12"/>
+            <TextBlock Text="{l:T 'Read Ookla’s license'}" FontSize="12"/>
           </Button>
         </StackPanel>
 
         <TextBlock HorizontalAlignment="Center" TextAlignment="Center" MaxWidth="320" TextWrapping="Wrap" FontSize="13"
-                   Foreground="{DynamicResource BadBrush}" Text="{Binding SpeedError}"
+                   Foreground="{DynamicResource BadBrush}" Text="{Binding SpeedError, Converter={x:Static conv:LocText.Instance}}"
                    IsVisible="{Binding SpeedError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
       </StackPanel>
     </Border>
@@ -147,12 +148,12 @@
         <Border Classes="panel" IsVisible="{Binding SpeedComparisonText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
           <StackPanel Orientation="Horizontal" Spacing="10">
             <Path Classes="ic sm accent" Data="{StaticResource IcActivity}"/>
-            <TextBlock Classes="soft" FontSize="13" Text="{Binding SpeedComparisonText}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+            <TextBlock Classes="soft" FontSize="13" Text="{Binding SpeedComparisonText, Converter={x:Static conv:LocText.Instance}}" TextWrapping="Wrap" VerticalAlignment="Center"/>
           </StackPanel>
         </Border>
 
         <TextBlock Classes="sub" FontSize="12" TextWrapping="Wrap" Margin="4,0"
-                   Text="Disconnected, the test measures your line (Without VPN) and keeps it as your baseline. Connected in TUN, it measures the VPN. Results by Speedtest by Ookla."/>
+                   Text="{l:T 'Disconnected, the test measures your line (Without VPN) and keeps it as your baseline. Connected in TUN, it measures the VPN. Results by Speedtest by Ookla.'}"/>
       </StackPanel>
     </ScrollViewer>
   </Grid>

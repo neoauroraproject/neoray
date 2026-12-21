@@ -65,9 +65,12 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(ViewedConnectText));
     }
 
-    /// <summary>Opens a server in the details panel. Connects nothing and stays on the page.</summary>
+    /// <summary>
+    /// Opens a server in the details panel. While disconnected it also becomes the server Connect
+    /// uses (Home's button then connects to it); a live connection is never switched by a click.
+    /// </summary>
     [RelayCommand]
-    private void ViewProfile(string? id)
+    private async Task ViewProfile(string? id)
     {
         if (string.IsNullOrEmpty(id))
             return;
@@ -75,6 +78,8 @@ public partial class MainViewModel
             SyncRowStates();
         else
             ViewedProfileId = id;
+        if (!IsConnected && !IsBusy && id != SelectedProfileId)
+            await UseProfileAsync(id, goHome: false);
     }
 
     /// <summary>

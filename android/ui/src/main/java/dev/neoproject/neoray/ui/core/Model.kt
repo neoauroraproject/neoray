@@ -136,7 +136,7 @@ data class Region(val code: String, val name: String)
 
 @Immutable
 data class Routing(
-    val mode: String = "global", // global | smart
+    val mode: String = "smart", // global | smart
     val countries: List<String> = emptyList(),
     val regions: List<Region> = emptyList(),
     val rulesReady: Boolean = false,
@@ -261,7 +261,7 @@ data class UiState(
                 ),
                 routing = o.optJSONObject("routing")?.let { r ->
                     Routing(
-                        mode = r.optString("mode", "global"),
+                        mode = r.optString("mode", "smart"),
                         countries = r.optJSONArray("countries")?.let { a -> List(a.length()) { i -> a.optString(i) } } ?: emptyList(),
                         regions = r.optJSONArray("regions").map { Region(it.optString("code"), it.optString("name")) },
                         rulesReady = r.optBoolean("rulesReady"),

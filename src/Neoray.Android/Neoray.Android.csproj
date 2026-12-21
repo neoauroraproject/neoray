@@ -18,8 +18,8 @@
     <RootNamespace>Neoray.Android</RootNamespace>
     <ApplicationId>dev.neoproject.neoray</ApplicationId>
     <ApplicationTitle>Neoray</ApplicationTitle>
-    <ApplicationVersion>1</ApplicationVersion>
-    <ApplicationDisplayVersion>1.0.0</ApplicationDisplayVersion>
+    <ApplicationVersion>2</ApplicationVersion>
+    <ApplicationDisplayVersion>1.1.0</ApplicationDisplayVersion>
     <Version>1.0.0</Version>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
     <!-- -p:NeorayAbis=android-arm64 builds one ABI (a release APK per ABI); default is phones + emulator. -->

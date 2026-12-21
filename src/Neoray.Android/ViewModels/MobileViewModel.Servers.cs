@@ -1,3 +1,4 @@
+using AddressFamily = System.Net.Sockets.AddressFamily;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using Socket = System.Net.Sockets.Socket;
@@ -313,16 +314,33 @@ public sealed partial class MobileViewModel
         OnPropertyChanged(nameof(HasPing));
     }
 
+    /// <summary>
+    /// TCP connect time: the address is resolved first (DNS is not the server's latency), then the
+    /// best of two connects, as other clients measure it.
+    /// </summary>
     private static async Task<int> TcpPingAsync(string host, int port)
     {
         if (string.IsNullOrWhiteSpace(host) || port <= 0) return -1;
         try
         {
-            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(4));
-            using var socket = new Socket(SocketType.Stream, System.Net.Sockets.ProtocolType.Tcp);
-            var sw = Stopwatch.StartNew();
-            await socket.ConnectAsync(host, port, cts.Token);
-            return Math.Max(1, (int)sw.ElapsedMilliseconds);
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            var ip = System.Net.IPAddress.TryParse(host, out var literal)
+                ? literal
+                : (await System.Net.Dns.GetHostAddressesAsync(host, cts.Token))
+                    .OrderBy(a => a.AddressFamily == AddressFamily.InterNetwork ? 0 : 1).First();
+            var best = int.MaxValue;
+            for (var i = 0; i < 2; i++)
+            {
+                try
+                {
+                    using var socket = new Socket(ip.AddressFamily, SocketType.Stream, System.Net.Sockets.ProtocolType.Tcp) { NoDelay = true };
+                    var sw = Stopwatch.StartNew();
+                    await socket.ConnectAsync(new System.Net.IPEndPoint(ip, port), cts.Token);
+                    best = Math.Min(best, (int)sw.ElapsedMilliseconds);
+                }
+                catch when (best != int.MaxValue) { break; }
+            }
+            return best == int.MaxValue ? -1 : Math.Max(1, best);
         }
         catch
         {
@@ -410,11 +428,10 @@ public sealed partial class MobileViewModel
         string? firstId;
         if (peek.Kind == "locked")
         {
-            var group = await ImportLockedAsync(text, password);
-            var list = await _db.ListProfilesAsync(group.Id);
+            var list = await ImportLockedAsync(text, password);
             firstId = list.FirstOrDefault()?.Id;
             count = list.Count;
-            title = $"Added {group.Name}";
+            title = count == 1 ? $"Added {list[0].Name}" : $"Added {count} servers";
         }
         else if (peek.Kind == "subscription")
         {
@@ -464,8 +481,8 @@ public sealed partial class MobileViewModel
         return group.Id;
     }
 
-    /// <summary>Same as AppEngine.ImportLockedAsync on Windows: its own group, marked with the expiry.</summary>
-    private async Task<GroupEntity> ImportLockedAsync(string link, string? password)
+    /// <summary>Same as AppEngine.ImportLockedAsync on Windows: into the one "Locked" group, each server with the lock's expiry.</summary>
+    private async Task<IReadOnlyList<ProfileEntity>> ImportLockedAsync(string link, string? password)
     {
         if (LockPolicy.Clock(_paths) is { } clock && !clock.Check(DateTimeOffset.UtcNow))
             throw new InvalidOperationException("This device's clock was turned back, so locked configs are paused. Set the correct time and try again.");
@@ -479,29 +496,6 @@ public sealed partial class MobileViewModel
                 _ => "This locked config can't be opened.",
             });
 
-        var group = new GroupEntity
-        {
-            Name = string.IsNullOrWhiteSpace(payload.Name) ? "Locked config" : payload.Name!,
-            Type = GroupType.Local,
-            Remark = "lock:" + payload.LockId,
-        };
-        await _db.UpsertGroupAsync(group);
-        await _db.MarkServiceGroupAsync(group.Id, LockPolicy.ProviderFor(payload.ExpiresUtc));
-        var added = await _subs.ImportShareLinksAsync(payload.ShareLink, group.Id);
-        if (added.Count == 0)
-        {
-            await _db.DeleteGroupAsync(group.Id);
-            throw new InvalidOperationException("The locked config opened, but the server inside isn't supported.");
-        }
-        var names = payload.Names is { Count: > 0 } list && list.Count == added.Count ? list : null;
-        for (var i = 0; i < added.Count; i++)
-        {
-            added[i].Name = names is not null && !string.IsNullOrWhiteSpace(names[i]) ? names[i].Trim()
-                : string.IsNullOrWhiteSpace(payload.Name) ? $"Locked server {i + 1}"
-                : added.Count == 1 ? payload.Name!.Trim()
-                : $"{payload.Name!.Trim()} {i + 1}";
-            await _db.UpsertProfileAsync(added[i]);
-        }
-        return group;
+        return await LockedGroup.ImportAsync(_db, _subs, payload);
     }
 }

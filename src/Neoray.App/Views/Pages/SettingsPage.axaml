@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+        xmlns:conv="using:Neoray.App.Converters"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:l="using:Neoray.App.Services"
              xmlns:vm="using:Neoray.App.ViewModels"
@@ -32,7 +33,7 @@
                  SelectionChanged="OnCategoryChanged">
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="vm:SettingsCategoryItem">
-              <TextBlock Text="{Binding Label}" FontSize="14" FontWeight="SemiBold"/>
+              <TextBlock Text="{Binding Label, Converter={x:Static conv:LocText.Instance}}" FontSize="14" FontWeight="SemiBold"/>
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
@@ -57,8 +58,8 @@
 
     <Grid Grid.Column="2" RowDefinitions="Auto,*,Auto">
       <StackPanel Spacing="2" Margin="4,4,0,16">
-        <TextBlock Classes="h1" Text="{Binding SettingsCategoryTitle}"/>
-        <TextBlock Classes="sub" Text="{Binding SettingsCategoryDescription}"/>
+        <TextBlock Classes="h1" Text="{Binding SettingsCategoryTitle, Converter={x:Static conv:LocText.Instance}}"/>
+        <TextBlock Classes="sub" Text="{Binding SettingsCategoryDescription, Converter={x:Static conv:LocText.Instance}}"/>
       </StackPanel>
 
       <ScrollViewer x:Name="Scroller" Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
@@ -73,7 +74,7 @@
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
                   <StackPanel Spacing="2" Margin="0,0,16,0">
                     <TextBlock Classes="h3" Text="{l:T 'Default ping'}"/>
-                    <TextBlock Classes="sub" Text="Real delay sends one real request through the server, so a dead server can't look fast. TCP only checks that its port answers. Right-click a server to use the other one."/>
+                    <TextBlock Classes="sub" Text="{l:T 'Real delay sends one real request through the server, so a dead server can’t look fast. TCP only checks that its port answers. Right-click a server to use the other one.'}"/>
                   </StackPanel>
                   <ComboBox Grid.Column="1" ItemsSource="{Binding PingMethodOptions}" SelectedItem="{Binding PingMethodDisplay}"/>
                 </Grid>
@@ -81,38 +82,19 @@
                 <StackPanel Classes="setting" Spacing="8">
                   <StackPanel Spacing="2">
                     <TextBlock Classes="h3" Text="{l:T 'Real delay test address'}"/>
-                    <TextBlock Classes="sub" Text="Fetched through each server. Any small page that answers quickly works."/>
+                    <TextBlock Classes="sub" Text="{l:T 'Fetched through each server. Any small page that answers quickly works.'}"/>
                   </StackPanel>
-                  <TextBox Classes="field mono" Text="{Binding PingTestUrl}" Watermark="https://www.gstatic.com/generate_204"/>
+                  <ComboBox ItemsSource="{Binding PingUrlOptions}" SelectedItem="{Binding PingUrlChoice}" HorizontalAlignment="Stretch"/>
+                  <TextBox Classes="field mono" Text="{Binding PingTestUrl}" Watermark="https://www.gstatic.com/generate_204"
+                           IsVisible="{Binding IsPingUrlCustom}"/>
                 </StackPanel>
                 <Border Classes="divider"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
                   <StackPanel Spacing="2" Margin="0,0,16,0">
                     <TextBlock Classes="h3" Text="{l:T 'Servers tested at once'}"/>
-                    <TextBlock Classes="sub" Text="Test all pings this many servers at the same time."/>
+                    <TextBlock Classes="sub" Text="{l:T 'Test all pings this many servers at the same time.'}"/>
                   </StackPanel>
                   <NumericUpDown Grid.Column="1" Value="{Binding PingConcurrency}" Minimum="1" Maximum="64" Increment="1" FormatString="0"/>
-                </Grid>
-              </StackPanel>
-            </Border>
-
-            <Border Classes="card">
-              <StackPanel>
-                <TextBlock Classes="eyebrow" Text="{l:T 'Speed test'}"/>
-                <StackPanel Classes="setting" Spacing="8">
-                  <StackPanel Spacing="2">
-                    <TextBlock Classes="h3" Text="{l:T 'Download file'}"/>
-                    <TextBlock Classes="sub" Text="A large file streamed through the server. Nothing is saved: only the speed is kept."/>
-                  </StackPanel>
-                  <TextBox Classes="field mono" Text="{Binding SpeedTestUrl}" Watermark="https://speed.cloudflare.com/__down?bytes=1000000000"/>
-                </StackPanel>
-                <Border Classes="divider"/>
-                <Grid Classes="setting" ColumnDefinitions="*,Auto">
-                  <StackPanel Spacing="2" Margin="0,0,16,0">
-                    <TextBlock Classes="h3" Text="{l:T 'Test length (seconds)'}"/>
-                    <TextBlock Classes="sub" Text="The download stops after this long."/>
-                  </StackPanel>
-                  <NumericUpDown Grid.Column="1" Value="{Binding SpeedTestSeconds}" Minimum="5" Maximum="120" Increment="5" FormatString="0"/>
                 </Grid>
               </StackPanel>
             </Border>
@@ -123,7 +105,7 @@
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
                   <StackPanel Spacing="2" Margin="0,0,16,0">
                     <TextBlock Classes="h3" Text="{l:T 'Update when Neoray starts'}"/>
-                    <TextBlock Classes="sub" Text="Fetch every subscription each launch. Each one also has its own update timer: Edit subscription → Update every."/>
+                    <TextBlock Classes="sub" Text="{l:T 'Fetch every subscription each launch. Each one also has its own update timer: Edit subscription → Update every.'}"/>
                   </StackPanel>
                   <ToggleSwitch Grid.Column="1" Classes="sw" IsChecked="{Binding UpdateSubscriptionsOnStart}"/>
                 </Grid>
@@ -139,7 +121,7 @@
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
                   <StackPanel Spacing="2" Margin="0,0,16,0">
                     <TextBlock Classes="h3" Text="{l:T 'Connection mode'}"/>
-                    <TextBlock Classes="sub" Text="Proxy: apps that honor the Windows proxy. TUN: every app and game on this PC (needs administrator)."/>
+                    <TextBlock Classes="sub" Text="{l:T 'Proxy: apps that honor the Windows proxy. TUN: every app and game on this PC (needs administrator).'}"/>
                   </StackPanel>
                   <Border Grid.Column="1" Classes="seg">
                     <Panel>
@@ -166,7 +148,7 @@
                   <Border Classes="pill"><TextBlock Text="{l:T 'Leak protection'}"/></Border>
                 </StackPanel>
                 <TextBlock Classes="sub" Margin="0,8,0,0"
-                           Text="After connecting, Neoray finds where your traffic really exits, makes Windows match that place, and tests for leaks. Everything is restored when you disconnect."/>
+                           Text="{l:T 'After connecting, Neoray finds where your traffic really exits, makes Windows match that place, and tests for leaks. Everything is restored when you disconnect.'}"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
                   <TextBlock Classes="h3" Text="{l:T 'Enable Safeguard'}" VerticalAlignment="Center"/>
                   <ToggleSwitch Grid.Column="1" Classes="sw" IsChecked="{Binding SafeguardEnabled}"/>
@@ -175,37 +157,37 @@
                   <Border Classes="divider"/>
                   <Grid Classes="setting" ColumnDefinitions="*,Auto">
                     <StackPanel Spacing="2"><TextBlock Classes="h3" Text="{l:T 'Kill switch'}"/>
-                      <TextBlock Classes="sub" Text="TUN mode: block all internet if the tunnel drops, so your real IP never leaks."/></StackPanel>
+                      <TextBlock Classes="sub" Text="{l:T 'TUN mode: block all internet if the tunnel drops, so your real IP never leaks.'}"/></StackPanel>
                     <ToggleSwitch Grid.Column="1" Classes="sw" IsChecked="{Binding SafeguardKillSwitch}"/>
                   </Grid>
                   <Border Classes="divider"/>
                   <Grid Classes="setting" ColumnDefinitions="*,Auto">
                     <StackPanel Spacing="2"><TextBlock Classes="h3" Text="{l:T 'Match time zone'}"/>
-                      <TextBlock Classes="sub" Text="Set the Windows clock's time zone to the VPN country."/></StackPanel>
+                      <TextBlock Classes="sub" Text="{l:T 'Set the Windows clock’s time zone to the VPN country.'}"/></StackPanel>
                     <ToggleSwitch Grid.Column="1" Classes="sw" IsChecked="{Binding SafeguardSyncTimezone}"/>
                   </Grid>
                   <Border Classes="divider"/>
                   <Grid Classes="setting" ColumnDefinitions="*,Auto">
                     <StackPanel Spacing="2"><TextBlock Classes="h3" Text="{l:T 'Match region'}"/>
-                      <TextBlock Classes="sub" Text="Set the Windows region to the VPN country."/></StackPanel>
+                      <TextBlock Classes="sub" Text="{l:T 'Set the Windows region to the VPN country.'}"/></StackPanel>
                     <ToggleSwitch Grid.Column="1" Classes="sw" IsChecked="{Binding SafeguardSyncRegion}"/>
                   </Grid>
                   <Border Classes="divider"/>
                   <Grid Classes="setting" ColumnDefinitions="*,Auto">
                     <StackPanel Spacing="2"><TextBlock Classes="h3" Text="{l:T 'Hide physical location'}"/>
-                      <TextBlock Classes="sub" Text="Turn off Windows Location Services while connected."/></StackPanel>
+                      <TextBlock Classes="sub" Text="{l:T 'Turn off Windows Location Services while connected.'}"/></StackPanel>
                     <ToggleSwitch Grid.Column="1" Classes="sw" IsChecked="{Binding SafeguardBlockLocation}"/>
                   </Grid>
                   <Border Classes="divider"/>
                   <Grid Classes="setting" ColumnDefinitions="*,Auto">
                     <StackPanel Spacing="2"><TextBlock Classes="h3" Text="{l:T 'DNS leak test'}"/>
-                      <TextBlock Classes="sub" Text="Checks which DNS servers answer, through the tunnel (bash.ws)."/></StackPanel>
+                      <TextBlock Classes="sub" Text="{l:T 'Checks which DNS servers answer, through the tunnel (bash.ws).'}"/></StackPanel>
                     <ToggleSwitch Grid.Column="1" Classes="sw" IsChecked="{Binding SafeguardDnsLeakTest}"/>
                   </Grid>
                   <Border Classes="divider"/>
                   <Grid Classes="setting" ColumnDefinitions="*,Auto">
-                    <StackPanel Spacing="2"><TextBlock Classes="h3" Text="Re-check the exit every"/>
-                      <TextBlock Classes="sub" Text="Seconds; 0 turns monitoring off."/></StackPanel>
+                    <StackPanel Spacing="2"><TextBlock Classes="h3" Text="{l:T 'Re-check the exit every'}"/>
+                      <TextBlock Classes="sub" Text="{l:T 'Seconds; 0 turns monitoring off.'}"/></StackPanel>
                     <NumericUpDown Grid.Column="1" Value="{Binding SafeguardMonitorSeconds}" Minimum="0" Maximum="3600" Increment="30" FormatString="0"/>
                   </Grid>
                 </StackPanel>
@@ -217,18 +199,18 @@
                 <TextBlock Classes="eyebrow" Text="{l:T 'System proxy'}"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
                   <StackPanel Spacing="2" Margin="0,0,16,0"><TextBlock Classes="h3" Text="{l:T 'Windows proxy'}"/>
-                    <TextBlock Classes="sub" Text="How Neoray sets the Windows proxy in Proxy mode."/></StackPanel>
+                    <TextBlock Classes="sub" Text="{l:T 'How Neoray sets the Windows proxy in Proxy mode.'}"/></StackPanel>
                   <ComboBox Grid.Column="1" ItemsSource="{Binding ProxyModeOptions}" SelectedItem="{Binding SystemProxyMode}"/>
                 </Grid>
                 <Border Classes="divider"/>
                 <StackPanel Spacing="6" Margin="0,10">
-                  <TextBlock Classes="h3" Text="Never proxy these hosts"/>
+                  <TextBlock Classes="h3" Text="{l:T 'Never proxy these hosts'}"/>
                   <TextBox Classes="field area" Height="70" Text="{Binding ProxyBypass}"/>
-                  <TextBlock Classes="sub" Text="Separate with semicolons."/>
+                  <TextBlock Classes="sub" Text="{l:T 'Separate with semicolons.'}"/>
                 </StackPanel>
                 <StackPanel Spacing="6" Margin="0,4,0,0">
-                  <TextBlock Classes="h3" Text="PAC file (optional)"/>
-                  <TextBox Classes="field" Text="{Binding PacPath}" Watermark="C:\path\to\proxy.pac"/>
+                  <TextBlock Classes="h3" Text="{l:T 'PAC file (optional)'}"/>
+                  <TextBox Classes="field" Text="{Binding PacPath}" Watermark="{l:T 'C:\path\to\proxy.pac'}"/>
                 </StackPanel>
               </StackPanel>
             </Border>
@@ -240,41 +222,41 @@
                   <Border Classes="pill"><TextBlock Text="{l:T 'Advanced'}"/></Border>
                 </StackPanel>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
-                  <StackPanel Spacing="2" Margin="0,0,16,0"><TextBlock Classes="h3" Text="Network stack"/>
-                    <TextBlock Classes="sub" Text="mixed is the safest default; gvisor is slower but more compatible."/></StackPanel>
+                  <StackPanel Spacing="2" Margin="0,0,16,0"><TextBlock Classes="h3" Text="{l:T 'Network stack'}"/>
+                    <TextBlock Classes="sub" Text="{l:T 'mixed is the safest default; gvisor is slower but more compatible.'}"/></StackPanel>
                   <ComboBox Grid.Column="1" ItemsSource="{Binding TunStackOptions}" SelectedItem="{Binding TunStack}"/>
                 </Grid>
                 <Border Classes="divider"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
-                  <TextBlock Classes="h3" Text="Adapter name" VerticalAlignment="Center"/>
+                  <TextBlock Classes="h3" Text="{l:T 'Adapter name'}" VerticalAlignment="Center"/>
                   <TextBox Grid.Column="1" Classes="field" Width="220" Text="{Binding TunInterfaceName}"/>
                 </Grid>
                 <Border Classes="divider"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
-                  <TextBlock Classes="h3" Text="MTU" VerticalAlignment="Center"/>
+                  <TextBlock Classes="h3" Text="{l:T 'MTU'}" VerticalAlignment="Center"/>
                   <NumericUpDown Grid.Column="1" Value="{Binding TunMtu}" Minimum="1280" Maximum="9000" FormatString="0"/>
                 </Grid>
                 <Border Classes="divider"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
-                  <TextBlock Classes="h3" Text="Tunnel address (CIDR)" VerticalAlignment="Center"/>
+                  <TextBlock Classes="h3" Text="{l:T 'Tunnel address (CIDR)'}" VerticalAlignment="Center"/>
                   <TextBox Grid.Column="1" Classes="field" Width="220" Text="{Binding TunAddress}"/>
                 </Grid>
                 <Border Classes="divider"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
-                  <StackPanel Spacing="2"><TextBlock Classes="h3" Text="Strict route"/>
-                    <TextBlock Classes="sub" Text="Block traffic that tries to escape the tunnel."/></StackPanel>
+                  <StackPanel Spacing="2"><TextBlock Classes="h3" Text="{l:T 'Strict route'}"/>
+                    <TextBlock Classes="sub" Text="{l:T 'Block traffic that tries to escape the tunnel.'}"/></StackPanel>
                   <ToggleSwitch Grid.Column="1" Classes="sw" IsChecked="{Binding TunStrictRoute}"/>
                 </Grid>
                 <Border Classes="divider"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
-                  <StackPanel Spacing="2"><TextBlock Classes="h3" Text="IPv6 inside the tunnel"/>
-                    <TextBlock Classes="sub" Text="Off blocks IPv6 entirely, which prevents IPv6 leaks."/></StackPanel>
+                  <StackPanel Spacing="2"><TextBlock Classes="h3" Text="{l:T 'IPv6 inside the tunnel'}"/>
+                    <TextBlock Classes="sub" Text="{l:T 'Off blocks IPv6 entirely, which prevents IPv6 leaks.'}"/></StackPanel>
                   <ToggleSwitch Grid.Column="1" Classes="sw" IsChecked="{Binding TunIpv6}"/>
                 </Grid>
                 <Border Classes="divider"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
-                  <StackPanel Spacing="2"><TextBlock Classes="h3" Text="Tunnel local network too"/>
-                    <TextBlock Classes="sub" Foreground="{DynamicResource BadBrush}" Text="Breaks printers, NAS and remote desktop on your LAN."/></StackPanel>
+                  <StackPanel Spacing="2"><TextBlock Classes="h3" Text="{l:T 'Tunnel local network too'}"/>
+                    <TextBlock Classes="sub" Foreground="{DynamicResource BadBrush}" Text="{l:T 'Breaks printers, NAS and remote desktop on your LAN.'}"/></StackPanel>
                   <ToggleSwitch Grid.Column="1" Classes="sw" IsChecked="{Binding TunDisablePrivateBypass}"/>
                 </Grid>
               </StackPanel>
@@ -287,35 +269,35 @@
               <StackPanel>
                 <TextBlock Classes="eyebrow" Text="{l:T 'Local ports'}"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
-                  <StackPanel Spacing="2"><TextBlock Classes="h3" Text="Mixed port"/>
-                    <TextBlock Classes="sub" Text="Used by the system proxy, IP check and speed test."/></StackPanel>
+                  <StackPanel Spacing="2"><TextBlock Classes="h3" Text="{l:T 'Mixed port'}"/>
+                    <TextBlock Classes="sub" Text="{l:T 'Used by the system proxy, IP check and speed test.'}"/></StackPanel>
                   <NumericUpDown Grid.Column="1" Value="{Binding MixedPort}" Minimum="1024" Maximum="65535" FormatString="0"/>
                 </Grid>
                 <Border Classes="divider"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
-                  <TextBlock Classes="h3" Text="HTTP port" VerticalAlignment="Center"/>
+                  <TextBlock Classes="h3" Text="{l:T 'HTTP port'}" VerticalAlignment="Center"/>
                   <NumericUpDown Grid.Column="1" Value="{Binding HttpPort}" Minimum="1024" Maximum="65535" FormatString="0"/>
                 </Grid>
                 <Border Classes="divider"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
-                  <TextBlock Classes="h3" Text="SOCKS port" VerticalAlignment="Center"/>
+                  <TextBlock Classes="h3" Text="{l:T 'SOCKS port'}" VerticalAlignment="Center"/>
                   <NumericUpDown Grid.Column="1" Value="{Binding SocksPort}" Minimum="1024" Maximum="65535" FormatString="0"/>
                 </Grid>
                 <Border Classes="divider"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
-                  <StackPanel Spacing="2"><TextBlock Classes="h3" Text="Sniff destination"/>
-                    <TextBlock Classes="sub" Text="Read the real host name from traffic for better routing."/></StackPanel>
+                  <StackPanel Spacing="2"><TextBlock Classes="h3" Text="{l:T 'Sniff destination'}"/>
+                    <TextBlock Classes="sub" Text="{l:T 'Read the real host name from traffic for better routing.'}"/></StackPanel>
                   <ToggleSwitch Grid.Column="1" Classes="sw" IsChecked="{Binding SniffingEnabled}"/>
                 </Grid>
                 <Border Classes="divider"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
-                  <StackPanel Spacing="2"><TextBlock Classes="h3" Text="Share with my local network"/>
-                    <TextBlock Classes="sub" Text="Let phones and other PCs use these ports. Set a password below."/></StackPanel>
+                  <StackPanel Spacing="2"><TextBlock Classes="h3" Text="{l:T 'Share with my local network'}"/>
+                    <TextBlock Classes="sub" Text="{l:T 'Let phones and other PCs use these ports. Set a password below.'}"/></StackPanel>
                   <ToggleSwitch Grid.Column="1" Classes="sw" IsChecked="{Binding AllowLan}"/>
                 </Grid>
                 <Border Classes="divider"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto,10,Auto">
-                  <TextBlock Classes="h3" Text="Port login" VerticalAlignment="Center"/>
+                  <TextBlock Classes="h3" Text="{l:T 'Port login'}" VerticalAlignment="Center"/>
                   <TextBox Grid.Column="1" Classes="field" Width="150" Watermark="{l:T 'Username'}" Text="{Binding InboundUser}"/>
                   <TextBox Grid.Column="3" Classes="field" Width="150" Watermark="{l:T 'Password'}" PasswordChar="•" Text="{Binding InboundPass}"/>
                 </Grid>
@@ -326,32 +308,32 @@
               <StackPanel>
                 <TextBlock Classes="eyebrow" Text="DNS"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
-                  <StackPanel Spacing="2"><TextBlock Classes="h3" Text="Remote DNS"/>
-                    <TextBlock Classes="sub" Text="Resolves sites that go through the VPN."/></StackPanel>
+                  <StackPanel Spacing="2"><TextBlock Classes="h3" Text="{l:T 'Remote DNS'}"/>
+                    <TextBlock Classes="sub" Text="{l:T 'Resolves sites that go through the VPN.'}"/></StackPanel>
                   <TextBox Grid.Column="1" Classes="field" Width="260" Text="{Binding SettingsDnsRemote}"/>
                 </Grid>
                 <Border Classes="divider"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
-                  <StackPanel Spacing="2"><TextBlock Classes="h3" Text="Direct DNS"/>
-                    <TextBlock Classes="sub" Text="Resolves sites that go direct."/></StackPanel>
+                  <StackPanel Spacing="2"><TextBlock Classes="h3" Text="{l:T 'Direct DNS'}"/>
+                    <TextBlock Classes="sub" Text="{l:T 'Resolves sites that go direct.'}"/></StackPanel>
                   <TextBox Grid.Column="1" Classes="field" Width="260" Text="{Binding SettingsDnsDirect}"/>
                 </Grid>
                 <Border Classes="divider"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
-                  <TextBlock Classes="h3" Text="Resolution strategy" VerticalAlignment="Center"/>
+                  <TextBlock Classes="h3" Text="{l:T 'Resolution strategy'}" VerticalAlignment="Center"/>
                   <ComboBox Grid.Column="1" ItemsSource="{Binding DnsStrategyOptions}" SelectedItem="{Binding DnsStrategy}"/>
                 </Grid>
                 <Border Classes="divider"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
-                  <StackPanel Spacing="2"><TextBlock Classes="h3" Text="FakeIP"/>
-                    <TextBlock Classes="sub" Text="Faster first connection; some apps that inspect DNS may misbehave."/></StackPanel>
+                  <StackPanel Spacing="2"><TextBlock Classes="h3" Text="{l:T 'FakeIP'}"/>
+                    <TextBlock Classes="sub" Text="{l:T 'Faster first connection; some apps that inspect DNS may misbehave.'}"/></StackPanel>
                   <ToggleSwitch Grid.Column="1" Classes="sw" IsChecked="{Binding FakeDns}"/>
                 </Grid>
                 <Border Classes="divider"/>
                 <StackPanel Spacing="6" Margin="0,10,0,0">
-                  <TextBlock Classes="h3" Text="Custom DNS JSON (advanced)"/>
+                  <TextBlock Classes="h3" Text="{l:T 'Custom DNS JSON (advanced)'}"/>
                   <TextBox Classes="field area mono" Height="90" Text="{Binding CustomDnsJson}"
-                           Watermark="Replaces the generated dns object entirely"/>
+                           Watermark="{l:T 'Replaces the generated dns object entirely'}"/>
                 </StackPanel>
               </StackPanel>
             </Border>
@@ -360,8 +342,8 @@
               <StackPanel>
                 <TextBlock Classes="eyebrow" Text="{l:T 'Geo data'}"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
-                  <StackPanel Spacing="2" Margin="0,0,16,0"><TextBlock Classes="h3" Text="Geo data source"/>
-                    <TextBlock Classes="sub" Text="Used the next time geoip and geosite are downloaded. Routing presets are on the Routing page."/></StackPanel>
+                  <StackPanel Spacing="2" Margin="0,0,16,0"><TextBlock Classes="h3" Text="{l:T 'Geo data source'}"/>
+                    <TextBlock Classes="sub" Text="{l:T 'Used the next time geoip and geosite are downloaded. Routing presets are on the Routing page.'}"/></StackPanel>
                   <ComboBox Grid.Column="1" ItemsSource="{Binding GeoSourceOptions}" SelectedItem="{Binding GeoSource}"/>
                 </Grid>
               </StackPanel>
@@ -375,24 +357,24 @@
                 <TextBlock Classes="eyebrow" Text="{l:T 'Core'}"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
                   <StackPanel Spacing="2" Margin="0,0,16,0"><TextBlock Classes="h3" Text="{l:T 'Preferred core'}"/>
-                    <TextBlock Classes="sub" Text="Hysteria, TUIC, AnyTLS and WireGuard always use sing-box."/></StackPanel>
+                    <TextBlock Classes="sub" Text="{l:T 'Hysteria, TUIC, AnyTLS and WireGuard always use sing-box.'}"/></StackPanel>
                   <ComboBox Grid.Column="1" ItemsSource="{Binding CorePreferenceOptions}" SelectedItem="{Binding CorePreference}"/>
                 </Grid>
                 <Border Classes="divider"/>
                 <StackPanel Spacing="6" Margin="0,10,0,0">
-                  <TextBlock Classes="h3" Text="Custom core location (optional)"/>
-                  <TextBox Classes="field" Text="{Binding ExtraCorePath}" Watermark="Folder or full path to sing-box.exe / xray.exe"/>
+                  <TextBlock Classes="h3" Text="{l:T 'Custom core location (optional)'}"/>
+                  <TextBox Classes="field" Text="{Binding ExtraCorePath}" Watermark="{l:T 'Folder or full path to sing-box.exe / xray.exe'}"/>
                 </StackPanel>
                 <Border Classes="divider" Margin="0,14,0,0"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
-                  <StackPanel Spacing="2"><TextBlock Classes="h3" Text="Multiplex (mux)"/>
-                    <TextBlock Classes="sub" Text="Fewer handshakes on VLESS/VMess/Trojan/SS."/></StackPanel>
+                  <StackPanel Spacing="2"><TextBlock Classes="h3" Text="{l:T 'Multiplex (mux)'}"/>
+                    <TextBlock Classes="sub" Text="{l:T 'Fewer handshakes on VLESS/VMess/Trojan/SS.'}"/></StackPanel>
                   <ToggleSwitch Grid.Column="1" Classes="sw" IsChecked="{Binding MuxEnabled}"/>
                 </Grid>
                 <Border Classes="divider"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
-                  <StackPanel Spacing="2"><TextBlock Classes="h3" Text="Fragment TLS hello"/>
-                    <TextBlock Classes="sub" Text="Helps against SNI-based blocking on some networks."/></StackPanel>
+                  <StackPanel Spacing="2"><TextBlock Classes="h3" Text="{l:T 'Fragment TLS hello'}"/>
+                    <TextBlock Classes="sub" Text="{l:T 'Helps against SNI-based blocking on some networks.'}"/></StackPanel>
                   <ToggleSwitch Grid.Column="1" Classes="sw" IsChecked="{Binding FragmentEnabled}"/>
                 </Grid>
               </StackPanel>
@@ -403,10 +385,10 @@
                 <TextBlock Classes="eyebrow" Text="{l:T 'Components'}"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
                   <StackPanel Spacing="2" Margin="0,0,16,0">
-                    <TextBlock Classes="h3" Text="{Binding CoreStatusLine}"/>
-                    <TextBlock Classes="sub" Text="{Binding AssetStatus}"/>
+                    <TextBlock Classes="h3" Text="{Binding CoreStatusLine, Converter={x:Static conv:LocText.Instance}}"/>
+                    <TextBlock Classes="sub" Text="{Binding AssetStatus, Converter={x:Static conv:LocText.Instance}}"/>
                   </StackPanel>
-                  <Button Grid.Column="1" Classes="btn soft" Content="Download / update"
+                  <Button Grid.Column="1" Classes="btn soft" Content="{l:T 'Download / update'}"
                           Command="{Binding DownloadAssetsCommand}" IsEnabled="{Binding !IsAssetsBusy}"/>
                 </Grid>
               </StackPanel>
@@ -416,12 +398,12 @@
               <StackPanel>
                 <TextBlock Classes="eyebrow" Text="{l:T 'App updates'}"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
-                  <TextBlock Classes="h3" Text="Channel" VerticalAlignment="Center"/>
+                  <TextBlock Classes="h3" Text="{l:T 'Channel'}" VerticalAlignment="Center"/>
                   <ComboBox Grid.Column="1" ItemsSource="{Binding UpdateChannelOptions}" SelectedItem="{Binding UpdateChannel}"/>
                 </Grid>
                 <Border Classes="divider"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
-                  <TextBlock Classes="h3" Text="Repository (owner/name)" VerticalAlignment="Center"/>
+                  <TextBlock Classes="h3" Text="{l:T 'Repository (owner/name)'}" VerticalAlignment="Center"/>
                   <TextBox Grid.Column="1" Classes="field" Width="220" Text="{Binding UpdateRepo}"/>
                 </Grid>
                 <Border Classes="divider"/>
@@ -431,7 +413,7 @@
                 </Grid>
                 <Border Classes="divider"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
-                  <TextBlock Classes="sub" Text="{Binding UpdateStatus}" VerticalAlignment="Center"/>
+                  <TextBlock Classes="sub" Text="{Binding UpdateStatus, Converter={x:Static conv:LocText.Instance}}" VerticalAlignment="Center"/>
                   <Button Grid.Column="1" Classes="btn" Content="{l:T 'Check now'}" Command="{Binding CheckUpdateCommand}"/>
                 </Grid>
               </StackPanel>
@@ -450,35 +432,35 @@
                     <StackPanel Orientation="Horizontal" Spacing="10">
                       <TextBlock Classes="h2" Text="Neoray"/>
                       <Border Classes="chip" Padding="9,3" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding AppVersionText}" FontSize="12" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding AppVersionText, Converter={x:Static conv:LocText.Instance}}" FontSize="12" FontWeight="SemiBold"/>
                       </Border>
                     </StackPanel>
                     <TextBlock Classes="sub" TextWrapping="Wrap"
-                               Text="Part of NeoProject: tools, panels and apps for people who run their own servers. News and new versions come out on the channel first."/>
+                               Text="{l:T 'Part of NeoProject: tools, panels and apps for people who run their own servers. News and new versions come out on the channel first.'}"/>
                   </StackPanel>
                   <WrapPanel>
                     <Button Classes="btn" Margin="0,0,8,8" Command="{Binding OpenLinkCommand}" CommandParameter="https://neoproject.dev">
                       <StackPanel Orientation="Horizontal" Spacing="7">
-                        <Path Classes="ic sm" Data="{StaticResource IcGlobe}"/><TextBlock Text="neoproject.dev" FontWeight="SemiBold"/>
+                        <Path Classes="ic sm" Data="{StaticResource IcGlobe}"/><TextBlock Text="{l:T 'neoproject.dev'}" FontWeight="SemiBold"/>
                       </StackPanel>
                     </Button>
                     <Button Classes="btn" Margin="0,0,8,8" Command="{Binding OpenLinkCommand}" CommandParameter="https://t.me/neoaurora">
                       <StackPanel Orientation="Horizontal" Spacing="7">
-                        <Path Classes="ic sm" Data="{StaticResource IcSend}"/><TextBlock Text="Channel @neoaurora" FontWeight="SemiBold"/>
+                        <Path Classes="ic sm" Data="{StaticResource IcSend}"/><TextBlock Text="{l:T 'Channel @neoaurora'}" FontWeight="SemiBold"/>
                       </StackPanel>
                     </Button>
                     <Button Classes="btn" Margin="0,0,8,8" Command="{Binding OpenLinkCommand}" CommandParameter="https://github.com/neoauroraproject/neoray/releases">
                       <StackPanel Orientation="Horizontal" Spacing="7">
-                        <Path Classes="ic sm" Data="{StaticResource IcDownload}"/><TextBlock Text="Releases" FontWeight="SemiBold"/>
+                        <Path Classes="ic sm" Data="{StaticResource IcDownload}"/><TextBlock Text="{l:T 'Releases'}" FontWeight="SemiBold"/>
                       </StackPanel>
                     </Button>
                     <Button Classes="btn primary" Margin="0,0,8,8" Command="{Binding OpenLinkCommand}" CommandParameter="https://neoproject.dev/donate">
                       <StackPanel Orientation="Horizontal" Spacing="7">
-                        <Path Classes="ic sm" Data="{StaticResource IcHeart}"/><TextBlock Text="Donate" FontWeight="SemiBold"/>
+                        <Path Classes="ic sm" Data="{StaticResource IcHeart}"/><TextBlock Text="{l:T 'Donate'}" FontWeight="SemiBold"/>
                       </StackPanel>
                     </Button>
                   </WrapPanel>
-                  <TextBlock Classes="sub" Text="Donations: USDT · TON · TRON · Telegram Stars" FontSize="12"/>
+                  <TextBlock Classes="sub" Text="{l:T 'Donations: USDT · TON · TRON · Telegram Stars'}" FontSize="12"/>
                 </StackPanel>
               </Grid>
             </Border>
@@ -519,7 +501,7 @@
                 <Border Classes="divider"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
                   <StackPanel Spacing="2"><TextBlock Classes="h3" Text="{l:T 'Animations'}"/>
-                    <TextBlock Classes="sub" Text="Turn off for the snappiest response on slow PCs."/></StackPanel>
+                    <TextBlock Classes="sub" Text="{l:T 'Turn off for the snappiest response on slow PCs.'}"/></StackPanel>
                   <ToggleSwitch Grid.Column="1" Classes="sw" IsChecked="{Binding MotionEnabled}"/>
                 </Grid>
               </StackPanel>
@@ -542,7 +524,7 @@
                   <TextBlock Classes="h3" Text="{l:T 'Switch to TUN'}" VerticalAlignment="Center"/>
                   <TextBox Grid.Column="1" Classes="field" Width="220" Text="{Binding HotkeyToggleTun}"/>
                 </Grid>
-                <TextBlock Classes="sub" Text="Shortcuts work while the Neoray window is focused. Ctrl+V always adds servers."/>
+                <TextBlock Classes="sub" Text="{l:T 'Shortcuts work while the Neoray window is focused. Ctrl+V always adds servers.'}"/>
               </StackPanel>
             </Border>
 
@@ -555,15 +537,15 @@
                   </StackPanel>
                 </Button>
                 <Grid ColumnDefinitions="*,10,Auto">
-                  <TextBox Classes="field" Text="{Binding ImportBackupPath}" Watermark="Backup file (empty = newest backup)"/>
+                  <TextBox Classes="field" Text="{Binding ImportBackupPath}" Watermark="{l:T 'Backup file (empty = newest backup)'}"/>
                   <Button Grid.Column="2" Classes="btn" Content="{l:T 'Restore'}" Command="{Binding ImportConfigCommand}"/>
                 </Grid>
-                <TextBlock Classes="sub" Text="{Binding BackupStatus}"/>
+                <TextBlock Classes="sub" Text="{Binding BackupStatus, Converter={x:Static conv:LocText.Instance}}"/>
                 <Border Classes="divider"/>
-                <TextBlock Classes="h3" Text="WebDAV (optional)"/>
+                <TextBlock Classes="h3" Text="{l:T 'WebDAV (optional)'}"/>
                 <TextBox Classes="field" Text="{Binding WebDavUrl}" Watermark="https://dav.example.com/neoray"/>
                 <Grid ColumnDefinitions="*,10,*">
-                  <TextBox Classes="field" Watermark="User" Text="{Binding WebDavUser}"/>
+                  <TextBox Classes="field" Watermark="{l:T 'User'}" Text="{Binding WebDavUser}"/>
                   <TextBox Grid.Column="2" Classes="field" Watermark="{l:T 'Password'}" PasswordChar="•" Text="{Binding WebDavPass}"/>
                 </Grid>
               </StackPanel>
@@ -587,10 +569,10 @@
 
             <Border Classes="card">
               <Grid ColumnDefinitions="Auto,*">
-                <views:BrandMark Width="52" Height="52"/>
+                <views:BrandMark FlowDirection="LeftToRight" Width="52" Height="52"/>
                 <StackPanel Grid.Column="1" Margin="14,0" VerticalAlignment="Center" Spacing="2">
-                  <TextBlock Classes="h3" Text="Neoray 0.1.0"/>
-                  <TextBlock Classes="sub" Text="A safe, leak-proof VPN client for Windows · Non-commercial license"/>
+                  <TextBlock Classes="h3" Text="{l:T 'Neoray 0.1.0'}"/>
+                  <TextBlock Classes="sub" Text="{l:T 'A safe, leak-proof VPN client for Windows · Non-commercial license'}"/>
                 </StackPanel>
               </Grid>
             </Border>
@@ -610,7 +592,7 @@
               <TextBlock Classes="sub" Text="{l:T 'All changes saved'}" VerticalAlignment="Center"/>
             </StackPanel>
           </Panel>
-          <TextBlock Grid.Column="1" Classes="sub" Margin="12,0" VerticalAlignment="Center" Text="{Binding SettingsApplyStatus}"/>
+          <TextBlock Grid.Column="1" Classes="sub" Margin="12,0" VerticalAlignment="Center" Text="{Binding SettingsApplyStatus, Converter={x:Static conv:LocText.Instance}}"/>
           <Button Grid.Column="2" Classes="btn ghost" Content="{l:T 'Discard'}" Command="{Binding DiscardSettingsCommand}"
                   IsEnabled="{Binding HasPendingSettings}"/>
           <Button Grid.Column="4" Classes="btn primary" Content="{l:T 'Apply'}" Command="{Binding ApplySettingsCommand}"

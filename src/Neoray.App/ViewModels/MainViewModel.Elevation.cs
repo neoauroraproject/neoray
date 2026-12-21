@@ -29,4 +29,31 @@ public partial class MainViewModel
         }
         App.Quit();
     }
+
+    /// <summary>
+    /// A new language is read at startup: start a fresh copy (it waits for this one to exit) and
+    /// quit. A live connection is resumed by the new copy.
+    /// </summary>
+    private void RestartForLanguage()
+    {
+        var exe = Environment.ProcessPath;
+        if (string.IsNullOrEmpty(exe))
+            return;
+        var args = App.RestartArg + (IsConnected ? " " + App.ResumeTunArg : "");
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, args)
+            {
+                UseShellExecute = true,
+                WorkingDirectory = AppContext.BaseDirectory,
+            });
+        }
+        catch (Exception ex)
+        {
+            FileLog.Write("restart", ex.Message);
+            SettingsApplyStatus = Loc.T("Applies after Neoray restarts.");
+            return;
+        }
+        App.Quit();
+    }
 }

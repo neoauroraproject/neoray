@@ -27,6 +27,12 @@ internal static class Program
         {
             first = false; // created by an elevated copy we may not open
         }
+        if (!first && _instance is not null && args.Contains(App.RestartArg))
+        {
+            // Restarting itself: the old copy is shutting down; take over once it has.
+            try { first = _instance.WaitOne(TimeSpan.FromSeconds(15)); }
+            catch (AbandonedMutexException) { first = true; }
+        }
         if (!first && Environment.GetEnvironmentVariable("NEORAY_HOME") is null)
         {
             // Opened with a .neoray file or a neoray:// link while Neoray runs: hand it over.

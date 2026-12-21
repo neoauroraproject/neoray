@@ -1,3 +1,4 @@
+using Neoray.Engine.Locking;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using Neoray.Android.Host;
@@ -66,6 +67,7 @@ public sealed partial class MobileViewModel : ObservableObject
         {
             _paths.EnsureDirectories();
             await _db.InitializeAsync();
+            try { await LockedGroup.MergeOldGroupsAsync(_db); } catch { /* old lock groups keep working */ }
             _settings = await _db.GetSettingsAsync();
             ApplyAndroidDefaults(_settings);
             LoadSettingsIntoVm();
@@ -223,7 +225,7 @@ public sealed partial class MobileViewModel : ObservableObject
             }
 
             var entity = await _db.GetProfileAsync(profileId) ?? throw new InvalidOperationException("That server is gone.");
-            await Engine.Locking.LockPolicy.EnsureUsableAsync(_db, _paths, entity.GroupId, CancellationToken.None);
+            await Engine.Locking.LockPolicy.EnsureUsableAsync(_db, _paths, entity.GroupId, entity.Id, CancellationToken.None);
 
             // The screens ask for the VPN permission before calling connect; this only double-checks.
             if (global::Android.Net.VpnService.Prepare(_context) is not null)

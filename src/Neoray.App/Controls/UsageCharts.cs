@@ -253,7 +253,7 @@ public sealed class UsageTrendChart : Control
         {
             var y = plot.Bottom - plot.Height * Limit / max;
             ctx.DrawLine(new Pen(LimitBrush, 1.2, new DashStyle([4, 4], 0)), new Point(plot.Left, y), new Point(plot.Right, y));
-            var t = ChartText.Make($"Limit {ChartText.Bytes(Limit)}", 10.5, LimitBrush ?? label, FontWeight.SemiBold);
+            var t = ChartText.Make(Services.Loc.F("Limit {0}", ChartText.Bytes(Limit)), 10.5, LimitBrush ?? label, FontWeight.SemiBold);
             ctx.DrawText(t, new Point(plot.Right - t.Width, Math.Max(0, y - t.Height - 2)));
         }
 

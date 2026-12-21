@@ -104,9 +104,9 @@
       <StaticResource x:Key="MenuFlyoutPresenterBackground" ResourceKey="SurfaceBrush" />
       <StaticResource x:Key="MenuFlyoutPresenterBorderBrush" ResourceKey="LineBrush" />
       <StaticResource x:Key="ScrollBarThumbFill" ResourceKey="ToggleOffBrush" />
-      <StaticResource x:Key="ToolTipBackground" ResourceKey="ActiveBrush" />
-      <StaticResource x:Key="ToolTipForeground" ResourceKey="OnActiveBrush" />
-      <StaticResource x:Key="ToolTipBorderBrush" ResourceKey="ActiveBrush" />
+      <StaticResource x:Key="ToolTipBackground" ResourceKey="SurfaceBrush" />
+      <StaticResource x:Key="ToolTipForeground" ResourceKey="InkBrush" />
+      <StaticResource x:Key="ToolTipBorderBrush" ResourceKey="LineBrush" />
     </ResourceDictionary>
     <ResourceDictionary x:Key="Dark">
       <Color x:Key="CanvasColor">#111111</Color>
@@ -206,9 +206,9 @@
       <StaticResource x:Key="MenuFlyoutPresenterBackground" ResourceKey="SurfaceBrush" />
       <StaticResource x:Key="MenuFlyoutPresenterBorderBrush" ResourceKey="LineBrush" />
       <StaticResource x:Key="ScrollBarThumbFill" ResourceKey="ToggleOffBrush" />
-      <StaticResource x:Key="ToolTipBackground" ResourceKey="ActiveBrush" />
-      <StaticResource x:Key="ToolTipForeground" ResourceKey="OnActiveBrush" />
-      <StaticResource x:Key="ToolTipBorderBrush" ResourceKey="ActiveBrush" />
+      <StaticResource x:Key="ToolTipBackground" ResourceKey="SurfaceBrush" />
+      <StaticResource x:Key="ToolTipForeground" ResourceKey="InkBrush" />
+      <StaticResource x:Key="ToolTipBorderBrush" ResourceKey="LineBrush" />
     </ResourceDictionary>
   </ResourceDictionary.ThemeDictionaries>
 
