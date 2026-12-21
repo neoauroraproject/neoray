@@ -149,7 +149,7 @@ public sealed partial class DatabaseService : IAsyncDisposable, IDisposable
     /// <summary>One-time move of rows saved by older versions to encrypted storage.</summary>
     private async Task SealPlainProfilesCoreAsync(CancellationToken cancellationToken)
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!Locking.LocalSecret.IsAvailable) return;
         var plain = new List<(string Id, string Address, string Json, string? Raw)>();
         await using (var read = Conn().CreateCommand())
         {
@@ -708,19 +708,19 @@ public sealed partial class DatabaseService : IAsyncDisposable, IDisposable
         await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    // Server addresses, configs and links are kept encrypted for this Windows user (DPAPI), so the
+    // Server addresses, configs and links are kept encrypted for this user and device (LocalSecret), so the
     // database file alone reveals no server. Rows written by older versions are still read as-is.
     private const string SealedPrefix = "enc1:";
 
     private static string Seal(string value) =>
-        OperatingSystem.IsWindows() && value.Length > 0 && !value.StartsWith(SealedPrefix, StringComparison.Ordinal)
+        Locking.LocalSecret.IsAvailable && value.Length > 0 && !value.StartsWith(SealedPrefix, StringComparison.Ordinal)
             ? SealedPrefix + Locking.LocalSecret.ProtectString(value, "profile")
             : value;
 
     private static string Unseal(string value)
     {
         if (!value.StartsWith(SealedPrefix, StringComparison.Ordinal)) return value;
-        return OperatingSystem.IsWindows()
+        return Locking.LocalSecret.IsAvailable
             ? Locking.LocalSecret.UnprotectString(value[SealedPrefix.Length..], "profile") ?? ""
             : "";
     }

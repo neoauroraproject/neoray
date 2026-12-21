@@ -151,6 +151,9 @@ public sealed class AppEngine : IAsyncDisposable
 
         Paths.EnsureDirectories();
 
+        // The installer ships the cores: put them in place before anything looks for them.
+        try { Assets.InstallBundled(); } catch { /* best effort: the download fallback still works */ }
+
         // A previous session that crashed may have left the time zone / region / location
         // switched, or the system proxy pointing at a core that no longer runs.
         try { Safeguard.RecoverFromCrash(); } catch { /* best effort */ }

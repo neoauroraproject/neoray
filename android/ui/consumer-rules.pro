@@ -1,0 +1,2 @@
+-keep class dev.neoproject.neoray.bridge.** { *; }
+-keep class dev.neoproject.neoray.ui.MainActivity { *; }

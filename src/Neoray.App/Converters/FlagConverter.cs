@@ -11,6 +11,9 @@ public sealed class FlagConverter : IValueConverter
 {
     public static readonly FlagConverter Instance = new();
 
+    // "Neoray" on Windows, "Neoray.Android" on Android: both apps embed the same flags.
+    private static readonly string Assembly = typeof(FlagConverter).Assembly.GetName().Name!;
+
     private static readonly ConcurrentDictionary<string, Bitmap?> Cache = new(StringComparer.OrdinalIgnoreCase);
 
     public static Bitmap? Load(string? code)
@@ -22,7 +25,7 @@ public sealed class FlagConverter : IValueConverter
         {
             try
             {
-                var uri = new Uri($"avares://Neoray/Assets/Flags/{cc}.png");
+                var uri = new Uri($"avares://{Assembly}/Assets/Flags/{cc}.png");
                 return AssetLoader.Exists(uri) ? new Bitmap(AssetLoader.Open(uri)) : null;
             }
             catch

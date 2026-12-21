@@ -5,18 +5,19 @@
 
 <h1>Neoray</h1>
 
-<p><b>کلاینت ویندوزی V2Ray و sing-box با حالت هوشمند، محافظ نشت و تست دسترسی هوش مصنوعی</b><br>
-<sub>A Windows V2Ray / sing-box client with Smart failover, leak protection and an AI access check</sub></p>
+<p><b>کلاینت V2Ray و sing-box برای ویندوز و اندروید، با حالت هوشمند، محافظ نشت و تست دسترسی هوش مصنوعی</b><br>
+<sub>A V2Ray / sing-box client for Windows and Android with Smart failover, leak protection and an AI access check</sub></p>
 
 <p>
   <a href="https://github.com/neoauroraproject/neoray/releases/latest"><img src="https://img.shields.io/github/v/release/neoauroraproject/neoray?style=for-the-badge&label=version&color=5b5cf6" alt="Version"></a>
   <a href="https://github.com/neoauroraproject/neoray/stargazers"><img src="https://img.shields.io/github/stars/neoauroraproject/neoray?style=for-the-badge&color=f59e0b" alt="Stars"></a>
   <img src="https://img.shields.io/badge/Windows-10_%2F_11_x64-111827?style=for-the-badge" alt="Windows">
+  <img src="https://img.shields.io/badge/Android-7.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android 7.0+">
   <img src="https://api.visitorbadge.io/api/visitors?path=neoauroraproject.neoray&countColor=%23263759&style=flat" alt="Visitors" height="28">
 </p>
 
 <p>
-  <a href="#نصب"><img src="https://img.shields.io/badge/Install-Windows_installer-16a34a?style=for-the-badge&logo=windows&logoColor=white" alt="Install"></a>
+  <a href="#دانلود"><img src="https://img.shields.io/badge/Install-Windows_%26_Android-16a34a?style=for-the-badge&logo=windows&logoColor=white" alt="Install"></a>
   <a href="https://t.me/neoaurora"><img src="https://img.shields.io/badge/Channel-%40neoaurora-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram channel"></a>
 </p>
 
@@ -26,7 +27,7 @@
 
 <p><a href="#فارسی"><b>فارسی</b></a> &nbsp;·&nbsp; <a href="#english"><b>English</b></a></p>
 
-<img src="docs/screenshots/connect.png" alt="Neoray" width="900">
+<img src="docs/screenshots/windows-home.png" alt="Neoray for Windows" width="900">
 
 </div>
 <!-- neo:header:end -->
@@ -40,13 +41,17 @@
 <td align="center">
 <br>
 <a href="https://github.com/neoauroraproject/neoray/releases/latest/download/Neoray-Setup.exe"><img src="https://img.shields.io/badge/Download_for_Windows-Neoray_Setup-16a34a?style=for-the-badge&logo=windows&logoColor=white" alt="Download Neoray for Windows" height="46"></a>
+&nbsp;
+<a href="https://github.com/neoauroraproject/neoray/releases/download/android-v1.0.0/Neoray-Android-1.0.0.apk"><img src="https://img.shields.io/badge/Download_for_Android-APK_1.0.0-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Download Neoray for Android" height="46"></a>
 <br><br>
-<b dir="rtl">دانلود مستقیم آخرین نسخه برای ویندوز</b><br>
+<b dir="rtl">دانلود مستقیم آخرین نسخه برای ویندوز و اندروید</b><br>
 <sub>
 <img src="https://img.shields.io/github/v/release/neoauroraproject/neoray?style=flat-square&label=version&color=5b5cf6" alt="Version">
 <img src="https://img.shields.io/badge/Windows-10_%2F_11_·_64--bit-111827?style=flat-square" alt="Windows 10 / 11, 64-bit">
 <img src="https://img.shields.io/badge/size-~39_MB-64748b?style=flat-square" alt="About 39 MB">
-<img src="https://img.shields.io/github/downloads/neoauroraproject/neoray/total?style=flat-square&label=downloads&color=0ea5e9" alt="Downloads">
+<img src="https://img.shields.io/github/downloads/neoauroraproject/neoray/total?style=flat-square&label=total%20downloads&color=0ea5e9" alt="Total downloads">
+<img src="https://img.shields.io/github/downloads/neoauroraproject/neoray/latest/total?style=flat-square&label=Windows%20downloads&logo=windows&color=0ea5e9" alt="Windows downloads">
+<img src="https://img.shields.io/github/downloads/neoauroraproject/neoray/android-v1.0.0/total?style=flat-square&label=Android%20downloads&logo=android&logoColor=white&color=3DDC84" alt="Android downloads">
 </sub>
 <br><br>
 <table dir="rtl">
@@ -118,8 +123,27 @@
 </div>
 
 <p align="center">
-<img src="docs/screenshots/profiles.png" alt="Connection profiles" width="49%">
-<img src="docs/screenshots/safeguard-ai.png" alt="AI services check" width="49%">
+<img src="docs/screenshots/windows-servers.png" alt="Servers and subscriptions" width="49%">
+<img src="docs/screenshots/windows-settings.png" alt="Settings and Safeguard" width="49%">
+</p>
+
+<div dir="rtl">
+
+## اندروید
+
+نسخه‌ی ۱ اندروید آمد: همان موتور نسخه‌ی ویندوز با رابط بومی اندروید (Jetpack Compose)، روشن و تیره.
+
+- **[دانلود APK نسخه‌ی 1.0.0](https://github.com/neoauroraproject/neoray/releases/download/android-v1.0.0/Neoray-Android-1.0.0.apk)**، اندروید ۷ به بعد، گوشی‌های ۶۴ بیتی؛ هسته‌ی sing-box داخل خود فایل است
+- افزودن سرور با Paste، لینک اشتراک، اسکن QR (دوربین یا عکس گالری)، فایل `.conf` و `.neoray`، یا فرم دستی
+- اشتراک‌ها در تب جدا، با حجم باقی‌مانده و روزهای مانده
+- Safeguard: نمره‌ی محافظت بعد از اتصال، تست نشت DNS و WebRTC، و هشدار منطقه‌ی زمانی
+- مسیر ترافیک ساده: همه از VPN، یا سایت‌های داخلی مستقیم
+
+</div>
+
+<p align="center">
+<img src="docs/screenshots/android-1.png" alt="Neoray for Android: home, servers, subscriptions, settings" width="100%">
+<img src="docs/screenshots/android-2.png" alt="Neoray for Android: routing, add servers, dark mode" width="100%">
 </p>
 
 <div dir="rtl">
@@ -191,6 +215,16 @@ Neoray is a Windows client for V2Ray / Xray / sing-box configs, built for people
 - **Protocols**: VLESS, VMess, Trojan, Shadowsocks, Hysteria / Hysteria2, TUIC, AnyTLS, WireGuard, Naive, SOCKS and HTTP. Single links or subscriptions with auto-update.
 - **Cores**: sing-box and Xray, picked per protocol and downloaded from their official releases on first run.
 - **Locked configs (`.neoray` files)**: lock any server (V2Ray/Xray, WireGuard, OpenVPN, Windows VPNs) or a whole group into a file only Neoray opens, with an optional password and expiry. The address, UUID, port and settings stay hidden and can't be edited or re-shared. Double-click to open. Format: [docs/LOCKED-FILE.md](docs/LOCKED-FILE.md).
+
+### Android
+
+Version 1 for Android: the same engine as on Windows, with a native Jetpack Compose interface in light and dark.
+
+- **[Download the 1.0.0 APK](https://github.com/neoauroraproject/neoray/releases/download/android-v1.0.0/Neoray-Android-1.0.0.apk)**: Android 7.0+, 64-bit phones; the sing-box core is inside the APK
+- Add servers by pasting, by subscription URL, by scanning a QR code (camera or a gallery photo), from a `.conf` or `.neoray` file, or by hand
+- Subscriptions on their own tab, with data and days left
+- Safeguard: a protection score after you connect, DNS and WebRTC leak tests and a time-zone warning
+- Simple routing: everything through the VPN, or local sites direct
 
 ### Install
 

@@ -44,3 +44,6 @@ Run-Neoray.bat
 docs/app.old.ico
 docs/MainWindow.template.axaml
 public/
+
+# Android build dependencies (sing-box source, built libbox.aar)
+android/.deps/

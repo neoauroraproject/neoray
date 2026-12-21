@@ -7,14 +7,14 @@ namespace Neoray.Engine.Locking;
 
 /// <summary>
 /// Windows DPAPI for this user: what it protects can only be read back by the same Windows account
-/// on the same PC. Locked configs are stored this way, never as plain text in the database.
+/// on the same PC. The default <see cref="LocalSecret.Store"/> on Windows.
 /// </summary>
 [SupportedOSPlatform("windows")]
-public static class LocalSecret
+public sealed class DpapiSecretStore : ISecretStore
 {
     private const int CryptProtectUiForbidden = 0x1;
 
-    public static byte[] Protect(byte[] plain, string purpose)
+    public byte[] Protect(byte[] plain, string purpose)
     {
         var entropy = Entropy(purpose);
         var input = Pin(plain);
@@ -33,7 +33,7 @@ public static class LocalSecret
     }
 
     /// <summary>Null when the data was made by another user or PC, or was edited.</summary>
-    public static byte[]? Unprotect(byte[] protectedData, string purpose)
+    public byte[]? Unprotect(byte[] protectedData, string purpose)
     {
         var entropy = Entropy(purpose);
         var input = Pin(protectedData);
@@ -48,22 +48,6 @@ public static class LocalSecret
         {
             input.Handle.Free();
             extra.Handle.Free();
-        }
-    }
-
-    public static string ProtectString(string text, string purpose) =>
-        Convert.ToBase64String(Protect(Encoding.UTF8.GetBytes(text), purpose));
-
-    public static string? UnprotectString(string base64, string purpose)
-    {
-        try
-        {
-            var plain = Unprotect(Convert.FromBase64String(base64), purpose);
-            return plain is null ? null : Encoding.UTF8.GetString(plain);
-        }
-        catch (FormatException)
-        {
-            return null;
         }
     }
 

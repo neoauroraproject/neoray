@@ -42,6 +42,9 @@ installer registers `.neoray`, `neoray://` and `hmray://`), a running Neoray tak
 
 ## 2. Android
 
+The full three-phase plan (features, screens, acceptance criteria, risks) is in
+[ANDROID-ROADMAP.md](ANDROID-ROADMAP.md).
+
 Recommended: **Avalonia for Android + sing-box's `libbox`**.
 
 - The screens and view-models are already Avalonia/MVVM, so most of `Neoray.App` is shared.

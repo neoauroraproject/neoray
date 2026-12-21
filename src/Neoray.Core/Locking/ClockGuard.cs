@@ -1,15 +1,13 @@
 using System.Buffers.Binary;
-using System.Runtime.Versioning;
 
 namespace Neoray.Engine.Locking;
 
 /// <summary>
 /// Expiry only means something if the clock cannot simply be turned back. This keeps the latest time
-/// this PC has seen (DPAPI-protected, so it cannot be edited by hand) and refuses times well before it.
+/// this device has seen (sealed by LocalSecret, so it cannot be edited by hand) and refuses times well before it.
 /// Deleting the file resets it, so this stops a casual clock change, not a determined user; a
 /// server-backed lock is the strong answer to expiry.
 /// </summary>
-[SupportedOSPlatform("windows")]
 public sealed class ClockGuard
 {
     /// <summary>Normal clock drift and time-zone sync must never lock anyone out.</summary>
@@ -38,7 +36,7 @@ public sealed class ClockGuard
         {
             if (!File.Exists(_path)) return null;
             var plain = LocalSecret.Unprotect(File.ReadAllBytes(_path), "clock");
-            if (plain is null || plain.Length != 8) return null; // unreadable (other PC, edited): start over
+            if (plain is null || plain.Length != 8) return null; // unreadable (other device, edited): start over
             return DateTimeOffset.FromUnixTimeSeconds(BinaryPrimitives.ReadInt64BigEndian(plain));
         }
         catch (IOException)

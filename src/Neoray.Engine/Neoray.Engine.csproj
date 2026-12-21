@@ -1,4 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Windows half of the engine: running the cores as processes, system proxy, TUN, the WFP kill
+       switch, OpenVPN and Windows VPN carriers, Ookla, updates. Everything shared with Android lives in
+       Neoray.Core. -->
   <PropertyGroup>
     <TargetFramework>net9.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -7,14 +10,12 @@
     <Version>0.1.0</Version>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.Data.Sqlite" Version="9.0.0" />
     <PackageReference Include="Microsoft.Win32.Registry" Version="5.0.0" />
-    <PackageReference Include="System.Text.Json" Version="9.0.0" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Neoray.Engine.Tests" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\Neoray.Protocols\Neoray.Protocols.csproj" />
+    <ProjectReference Include="..\Neoray.Core\Neoray.Core.csproj" />
   </ItemGroup>
 </Project>

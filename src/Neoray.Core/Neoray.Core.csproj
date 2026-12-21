@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The platform-neutral half of the engine: database, subscriptions, locks, service codes, config
+    builders, leak tests and AI checks. Shared by Windows (Neoray.Engine) and Android, so nothing here
+    may need Windows: no registry, no WFP, no netsh/rasdial, no Windows-only P/Invoke on a code path
+    Android reaches. Namespaces stay Neoray.Engine.* so callers did not change when this was split out.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Neoray.Engine</RootNamespace>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="9.0.0" />
+    <PackageReference Include="System.Text.Json" Version="9.0.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Neoray.Engine" />
+    <InternalsVisibleTo Include="Neoray.Engine.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Neoray.Protocols\Neoray.Protocols.csproj" />
+  </ItemGroup>
+</Project>

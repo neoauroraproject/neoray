@@ -78,6 +78,8 @@ jobs:
       - name: Installer
         if: github.event_name != 'pull_request' && github.ref != 'refs/heads/main'
         shell: powershell
+        env:
+          GITHUB_TOKEN: ${{ github.token }}   # fetch-cores.ps1 reads release info from the GitHub API
         run: .\build\release.ps1 -Version ${{ steps.version.outputs.version }}
 
       - name: Attest build provenance

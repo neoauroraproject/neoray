@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.CAMERA" />
+  <uses-feature android:name="android.hardware.camera" android:required="false" />
+
+  <application>
+    <activity
+        android:name="dev.neoproject.neoray.ui.MainActivity"
+        android:exported="true"
+        android:launchMode="singleTask"
+        android:windowSoftInputMode="adjustResize"
+        android:theme="@style/Theme.Neoray"
+        android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode|keyboardHidden">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <!-- Share a link or a text from Telegram or the browser straight into Neoray. -->
+      <intent-filter>
+        <action android:name="android.intent.action.SEND" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <data android:mimeType="text/plain" />
+      </intent-filter>
+      <!-- Open a server link (vless://, vmess://, …) or a .conf / .neoray file. -->
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="vless" />
+        <data android:scheme="vmess" />
+        <data android:scheme="trojan" />
+        <data android:scheme="ss" />
+        <data android:scheme="hysteria2" />
+        <data android:scheme="hy2" />
+        <data android:scheme="tuic" />
+        <data android:scheme="wireguard" />
+        <data android:scheme="neoray" />
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>

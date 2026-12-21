@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Only the window: Compose draws everything else. Edge to edge from the first frame, canvas colour
+       behind the splash so launch never flashes white. -->
+  <style name="Theme.Neoray" parent="android:Theme.Material.Light.NoActionBar">
+    <item name="android:windowBackground">@color/neoray_canvas</item>
+    <item name="android:statusBarColor">@android:color/transparent</item>
+    <item name="android:navigationBarColor">@android:color/transparent</item>
+    <item name="android:windowLightStatusBar">true</item>
+  </style>
+  <color name="neoray_canvas">#EFECE6</color>
+</resources>

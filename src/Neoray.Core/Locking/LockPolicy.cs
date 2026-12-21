@@ -26,7 +26,7 @@ public static class LockPolicy
         provider is not null && provider.StartsWith(LockProvider + ":", StringComparison.Ordinal);
 
     public static ClockGuard? Clock(PathsService paths) =>
-        OperatingSystem.IsWindows() ? new ClockGuard(Path.Combine(paths.Data, "lock.clock")) : null;
+        LocalSecret.IsAvailable ? new ClockGuard(Path.Combine(paths.Data, "lock.clock")) : null;
 
     /// <summary>Throws with a plain reason when this server may not be used any more.</summary>
     public static async Task EnsureUsableAsync(DatabaseService db, PathsService paths, string groupId, CancellationToken cancellationToken)
@@ -35,8 +35,8 @@ public static class LockPolicy
         if (!services.TryGetValue(groupId, out var provider) || !IsLock(provider)) return;
 
         var now = DateTimeOffset.UtcNow;
-        if (OperatingSystem.IsWindows() && Clock(paths) is { } clock && !clock.Check(now))
-            throw new InvalidOperationException("This PC's clock was turned back, so locked configs are paused. Set the correct time and try again.");
+        if (Clock(paths) is { } clock && !clock.Check(now))
+            throw new InvalidOperationException("This device's clock was turned back, so locked configs are paused. Set the correct time and try again.");
         if (ExpiryOf(provider) is { } expires && now >= expires)
             throw new InvalidOperationException($"This locked config expired on {expires.ToLocalTime():d MMM yyyy}. Ask whoever shared it for a new one.");
     }

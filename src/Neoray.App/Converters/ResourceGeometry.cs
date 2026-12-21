@@ -12,7 +12,7 @@ public sealed class ResourceGeometry : IValueConverter
     public static readonly ResourceGeometry Instance = new();
 
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        value is string key && Application.Current?.TryGetResource(key, null, out var res) == true && res is Geometry g
+        value is string key && Avalonia.Application.Current?.TryGetResource(key, null, out var res) == true && res is Geometry g
             ? g
             : null;
 

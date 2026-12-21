@@ -95,6 +95,12 @@ dotnet publish $project -c Release -r $Runtime --self-contained true `
     -o $publish
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed" }
 
+# ── 1b. bundle the cores (sing-box, Xray, WinTun, geo) so a new install downloads nothing ──
+Write-Host "==> Bundling cores" -ForegroundColor Cyan
+& (Join-Path $PSScriptRoot "fetch-cores.ps1") -Out (Join-Path $root "dist\cores")
+Copy-Item (Join-Path $root "dist\cores") (Join-Path $publish "cores") -Recurse -Force
+Remove-Item (Join-Path $publish "cores\.download") -Recurse -Force -ErrorAction SilentlyContinue
+
 # ── 2. sign our own binaries (third-party/runtime DLLs keep their vendors' signatures) ──
 $own = Get-ChildItem $publish -File | Where-Object { $_.Name -like "Neoray*.exe" -or $_.Name -like "Neoray*.dll" } |
     ForEach-Object FullName

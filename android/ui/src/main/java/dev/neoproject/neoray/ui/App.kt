@@ -1,0 +1,433 @@
+package dev.neoproject.neoray.ui
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.neoproject.neoray.ui.add.AddSheet
+import dev.neoproject.neoray.ui.add.EditTarget
+import dev.neoproject.neoray.ui.add.ManualScreen
+import dev.neoproject.neoray.ui.add.ScannerScreen
+import dev.neoproject.neoray.ui.common.PressSpec
+import dev.neoproject.neoray.ui.common.PressScale
+import dev.neoproject.neoray.ui.common.LocalNavInset
+import dev.neoproject.neoray.ui.core.ConnState
+import dev.neoproject.neoray.ui.core.Core
+import dev.neoproject.neoray.ui.core.json
+import dev.neoproject.neoray.ui.home.HomeScreen
+import dev.neoproject.neoray.ui.pages.SettingsScreen
+import dev.neoproject.neoray.ui.pages.ShieldScreen
+import dev.neoproject.neoray.ui.pages.UsageScreen
+import dev.neoproject.neoray.ui.servers.ServersScreen
+import dev.neoproject.neoray.ui.theme.Backdrop
+import dev.neoproject.neoray.ui.theme.BrandMark
+import dev.neoproject.neoray.ui.theme.Neo
+import dev.neoproject.neoray.ui.theme.NeoIcons
+import dev.neoproject.neoray.ui.theme.glass
+import dev.neoproject.neoray.ui.theme.glassAccent
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import org.json.JSONArray
+
+private enum class Tab(val title: String, val icon: ImageVector) {
+    Home("Connect", NeoIcons.Power),
+    Servers("Servers", NeoIcons.Layers),
+    Usage("Usage", NeoIcons.Gauge),
+    Settings("Settings", NeoIcons.Settings),
+}
+
+/** Full-screen pages that sit on top of the tabs. */
+private enum class Page { None, Safeguard, Manual, Editor, Scanner }
+
+private val BarHeight = 68.dp
+
+@Composable
+fun App(actions: Actions, addRequest: MutableStateFlow<String?>) {
+    val s by Core.state.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    val snackbar = remember { SnackbarHostState() }
+    var tab by rememberSaveable { mutableStateOf(Tab.Home) }
+    var page by rememberSaveable { mutableStateOf(Page.None) }
+    var settingsSection by rememberSaveable { mutableStateOf("general") }
+    var editing by remember { mutableStateOf<EditTarget?>(null) }
+    val addText by addRequest.collectAsState()
+    val context = LocalContext.current
+
+    // Android lets only system apps set the time zone: open Date & time settings for the person.
+    val fixTimeZone: () -> Unit = {
+        runCatching { context.startActivity(Intent(android.provider.Settings.ACTION_DATE_SETTINGS)) }
+            .onFailure { runCatching { context.startActivity(Intent(android.provider.Settings.ACTION_SETTINGS)) } }
+    }
+    // Back from those settings, or the zone changed while Neoray is open: grade it again.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, e ->
+            if (e == Lifecycle.Event.ON_RESUME) scope.launch { Core.tryCall("tzCheck") }
+        }
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(c: Context?, i: Intent?) {
+                scope.launch { Core.tryCall("tzCheck") }
+            }
+        }
+        lifecycle.addObserver(observer)
+        ContextCompat.registerReceiver(context, receiver, IntentFilter(Intent.ACTION_TIMEZONE_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
+        onDispose {
+            lifecycle.removeObserver(observer)
+            runCatching { context.unregisterReceiver(receiver) }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        Core.notices.collect { n ->
+            snackbar.currentSnackbarData?.dismiss()
+            snackbar.showSnackbar(
+                if (n.body.isBlank()) n.title else "${n.title}\n${n.body}",
+                duration = if (n.body.length > 60) SnackbarDuration.Long else SnackbarDuration.Short,
+            )
+        }
+    }
+
+    BackHandler(enabled = page != Page.None || tab != Tab.Home) {
+        if (page != Page.None) page = Page.None else tab = Tab.Home
+    }
+    if (page == Page.Editor && editing == null) page = Page.None
+
+    val openAdd = { addRequest.value = "" }
+    suspend fun import(text: String, password: String? = null, name: String? = null): Boolean =
+        actions.importText(text, password, name).await()
+
+    fun edit(id: String) = scope.launch {
+        val r = Core.tryCall("edit", json("id" to id)) ?: return@launch
+        editing = EditTarget(id, r.optString("text"), r.optString("name"), r.optBoolean("fromSubscription"))
+        page = Page.Editor
+    }
+
+    /** Hides, then deletes once the snackbar goes without Undo. Returns when it's settled. */
+    suspend fun deleteWithUndo(ids: List<String>, label: String): Boolean {
+        snackbar.currentSnackbarData?.dismiss()
+        val undone = snackbar.showSnackbar(label, actionLabel = "Undo", duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed
+        if (!undone) Core.tryCall("deleteMany", json("ids" to JSONArray(ids)))
+        return !undone
+    }
+
+    if (!s.ready) {
+        Splash()
+        return
+    }
+
+    val navBottom = with(LocalDensity.current) { WindowInsets.navigationBars.getBottom(this).toDp() }
+    val navInset = BarHeight + 22.dp + navBottom
+
+    Box(Modifier.fillMaxSize()) {
+        Backdrop(glow = if (s.conn.state == ConnState.On) 1f else 0f)
+
+        CompositionLocalProvider(LocalNavInset provides navInset) {
+            AnimatedContent(
+                targetState = tab,
+                transitionSpec = {
+                    val forward = targetState.ordinal > initialState.ordinal
+                    (fadeIn(tween(260, 40)) + slideInHorizontally(tween(320)) { if (forward) it / 8 else -it / 8 }) togetherWith
+                        (fadeOut(tween(140)) + slideOutHorizontally(tween(320)) { if (forward) -it / 8 else it / 8 })
+                },
+                label = "tabs",
+            ) { t ->
+                when (t) {
+                    Tab.Home -> HomeScreen(
+                        s,
+                        onConnect = { actions.connect(null) },
+                        onServers = { tab = Tab.Servers },
+                        onMode = { m -> scope.launch { Core.tryCall("mode", json("id" to m)) } },
+                        onLocation = { c -> scope.launch { Core.tryCall("location", json("code" to c)) } },
+                        onRouting = { mode -> scope.launch { Core.tryCall("setting", json("key" to "routing", "value" to mode)) } },
+                        onRoutingSettings = { settingsSection = "routing"; tab = Tab.Settings },
+                        onPaste = actions.paste,
+                        onAdd = openAdd,
+                        onSafeguard = { page = Page.Safeguard },
+                        onFixTimeZone = fixTimeZone,
+                    )
+                    Tab.Servers -> ServersScreen(
+                        s,
+                        onSelect = { id -> scope.launch { Core.tryCall("select", json("id" to id)) } },
+                        onConnect = { id -> actions.connect(id) },
+                        onEdit = { id -> edit(id) },
+                        onPing = { ids -> Core.tryCall("ping", json("ids" to JSONArray(ids))) },
+                        onPingAll = { groupId -> Core.tryCall("ping", json("groupId" to groupId)) },
+                        onRefreshGroup = { groupId -> Core.tryCall("refresh", json("groupId" to groupId)) },
+                        onDelete = { ids, label -> deleteWithUndo(ids, label) },
+                        onShare = { ids ->
+                            scope.launch {
+                                val links = ids.mapNotNull { id -> runCatching { Core.call("link", json("id" to id)).optString("link") }.getOrNull()?.takeIf { it.isNotBlank() } }
+                                if (links.isEmpty()) Core.notify("Nothing to share", "Locked servers can't be shared.")
+                                else actions.share(links.joinToString("\n"))
+                            }
+                        },
+                        onCall = { method, args -> Core.tryCall(method, args) },
+                        onCopy = actions.copy,
+                        onImport = { text -> import(text) },
+                        onAdd = openAdd,
+                        onPaste = actions.paste,
+                        onScan = { page = Page.Scanner },
+                    )
+                    Tab.Usage -> UsageScreen(s, onRefresh = { Core.tryCall("refreshUsage") }, onPaste = actions.paste)
+                    Tab.Settings -> SettingsScreen(
+                        s,
+                        section = settingsSection,
+                        onSection = { settingsSection = it },
+                        onSetting = { k, v -> scope.launch { Core.tryCall("setting", json("key" to k, "value" to v)) } },
+                        onCall = { method, args -> Core.tryCall(method, args) },
+                        onKillSwitch = actions.killSwitch,
+                        onOpenLink = actions.openLink,
+                        onSafeguard = { page = Page.Safeguard },
+                    )
+                }
+            }
+        }
+
+        GlassTabBar(
+            current = tab,
+            onSelect = { t -> if (t == tab && t == Tab.Settings) settingsSection = "general"; tab = t },
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
+
+        SnackbarHost(
+            snackbar,
+            Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = navInset - 8.dp)
+                .padding(horizontal = 8.dp),
+        ) { data ->
+            Snackbar(data, shape = RoundedCornerShape(20.dp), actionColor = MaterialTheme.colorScheme.inversePrimary)
+        }
+
+        // Pages over the tabs: they slide in from the side, the scanner rises.
+        AnimatedContent(
+            targetState = page,
+            transitionSpec = {
+                if (targetState == Page.Scanner || initialState == Page.Scanner)
+                    (fadeIn() + scaleIn(initialScale = 0.96f)) togetherWith (fadeOut() + scaleOut(targetScale = 0.96f))
+                else if (targetState != Page.None)
+                    slideInHorizontally(tween(320)) { it } togetherWith fadeOut(tween(200))
+                else
+                    fadeIn(tween(1)) togetherWith slideOutHorizontally(tween(280)) { it }
+            },
+            label = "pages",
+        ) { p ->
+            when (p) {
+                Page.None -> Box(Modifier)
+                Page.Safeguard -> PageFrame {
+                    ShieldScreen(
+                        s,
+                        onBack = { page = Page.None },
+                        onRecheck = { scope.launch { Core.tryCall("recheck") } },
+                        onCheckAi = { scope.launch { Core.tryCall("checkAi") } },
+                        onKillSwitch = actions.killSwitch,
+                        onFixTimeZone = fixTimeZone,
+                    )
+                }
+                Page.Manual -> PageFrame {
+                    ManualScreen(onBack = { page = Page.None }, onSave = { text, _ -> import(text) })
+                }
+                Page.Editor -> PageFrame {
+                    val target = editing
+                    if (target != null) ManualScreen(
+                        onBack = { page = Page.None; editing = null },
+                        edit = target,
+                        onSave = { text, name ->
+                            Core.tryCall("update", json("id" to target.id, "text" to text, "name" to name)) != null
+                        },
+                        onDelete = {
+                            page = Page.None
+                            editing = null
+                            scope.launch { deleteWithUndo(listOf(target.id), "Server removed") }
+                        },
+                        onShare = { scope.launch { Core.tryCall("link", json("id" to target.id))?.optString("link")?.takeIf { it.isNotEmpty() }?.let(actions.share) } },
+                        onCopy = { scope.launch { Core.tryCall("link", json("id" to target.id))?.optString("link")?.takeIf { it.isNotEmpty() }?.let(actions.copy) } },
+                    )
+                }
+                Page.Scanner -> ScannerScreen(
+                    onResult = { text ->
+                        page = Page.None
+                        scope.launch { import(text) }
+                    },
+                    onPhoto = { page = Page.None; actions.pickPhoto() },
+                    onClose = { page = Page.None },
+                )
+            }
+        }
+
+        addText?.let { initial ->
+            AddSheet(
+                initialText = initial,
+                onDismiss = { addRequest.value = null },
+                onPaste = actions.paste,
+                onScan = { page = Page.Scanner },
+                onPhoto = actions.pickPhoto,
+                onFile = actions.pickFile,
+                onManual = { page = Page.Manual },
+                onImport = { text, password, name -> import(text, password, name) },
+            )
+        }
+    }
+}
+
+/** A page over the tabs paints its own backdrop, so the tabs don't show through. */
+@Composable
+private fun PageFrame(content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxSize()) {
+        Backdrop()
+        CompositionLocalProvider(LocalNavInset provides 0.dp) { content() }
+    }
+}
+
+/**
+ * The floating tab bar: frosted glass, a lit pill that slides to the chosen tab on a spring,
+ * and the whole width of each tab is the button (not just its icon).
+ */
+@Composable
+private fun GlassTabBar(current: Tab, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
+    val haptics = LocalHapticFeedback.current
+    BoxWithConstraints(
+        modifier
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+            .fillMaxWidth()
+            .height(BarHeight)
+            .glass(RoundedCornerShape(28.dp), strong = true),
+    ) {
+        val tabs = Tab.entries
+        val itemWidth = maxWidth / tabs.size
+        val x by animateDpAsState(
+            itemWidth * current.ordinal,
+            spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
+            label = "indicator",
+        )
+        Box(
+            Modifier
+                .offset(x = x)
+                .width(itemWidth)
+                .fillMaxHeight()
+                .padding(6.dp)
+                .clip(RoundedCornerShape(22.dp))
+                .background(Neo.colors.glassAccent),
+        )
+        Row(Modifier.fillMaxSize()) {
+            tabs.forEach { t ->
+                TabItem(t, t == current, Modifier.weight(1f).fillMaxHeight()) {
+                    if (t != current) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onSelect(t)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TabItem(t: Tab, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val press by animateFloatAsState(if (pressed) PressScale else 1f, PressSpec, label = "press")
+    // Switching tabs is frequent: colours fade in 150 ms; the sliding pill carries the motion.
+    val tint by animateColorAsState(if (selected) MaterialTheme.colorScheme.primary else Neo.colors.muted, tween(150), label = "tint")
+    val text by animateColorAsState(if (selected) MaterialTheme.colorScheme.onSurface else Neo.colors.muted, tween(150), label = "text")
+
+    Column(
+        modifier
+            .clickable(interaction, indication = null, role = Role.Tab, onClick = onClick)
+            .scale(press),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(t.icon, null, Modifier.size(23.dp), tint = tint)
+        Spacer(Modifier.height(3.dp))
+        Text(
+            t.title, style = MaterialTheme.typography.labelSmall, color = text,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+        )
+    }
+}
+
+@Composable
+private fun Splash() {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Backdrop()
+        BrandMark(72.dp)
+        CircularProgressIndicator(Modifier.align(Alignment.BottomCenter).padding(bottom = 96.dp).size(24.dp), strokeWidth = 2.dp)
+    }
+}

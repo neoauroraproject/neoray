@@ -1,0 +1,75 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Neoray for Android.
+      • Screens: Kotlin + Jetpack Compose (Material 3), the Gradle project in android/ui, built into
+        neoray-ui.aar by the NeorayUi target below. Its runtime libraries (Compose, CameraX, ML Kit)
+        are exported next to it and packaged as they are.
+      • Core: this project (C#): Neoray.Core for servers, subscriptions, sing-box configs, locks and
+        leak tests. Host/ registers it with the bridge (Java/…/bridge, JSON strings both ways).
+      • Tunnel: sing-box's libbox inside a VpnService written in Java (Java/…/tunnel).
+    libbox.aar is built by build\android\build-libbox.ps1 into android\.deps\libbox.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Neoray.Android</RootNamespace>
+    <ApplicationId>dev.neoproject.neoray</ApplicationId>
+    <ApplicationTitle>Neoray</ApplicationTitle>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>1.0.0</ApplicationDisplayVersion>
+    <Version>1.0.0</Version>
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <!-- -p:NeorayAbis=android-arm64 builds one ABI (a release APK per ABI); default is phones + emulator. -->
+    <NeorayAbis Condition="'$(NeorayAbis)' == ''">android-arm64;android-x64</NeorayAbis>
+    <RuntimeIdentifiers>$(NeorayAbis)</RuntimeIdentifiers>
+    <NeorayAndroidDir>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\android'))\</NeorayAndroidDir>
+    <LibboxAar>$(NeorayAndroidDir).deps\libbox\libbox.aar</LibboxAar>
+    <NeorayUiDeps>$(NeorayAndroidDir)ui\build\deps\</NeorayUiDeps>
+    <!-- Gradle's ui-release.aar, renamed (Compose ships a ui-release.aar of its own). -->
+    <NeorayUiAar>$(NeorayUiDeps)neoray-ui.aar</NeorayUiAar>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Neoray.Core\Neoray.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Packaged as-is (its classes and the Go .so files); only the Java service talks to it. -->
+    <AndroidLibrary Include="$(LibboxAar)" Bind="false" />
+    <!-- Bound so Host/ can implement the bridge's BridgeHost (the tunnel needs no binding but gets
+         one: mixing bound and unbound sources compiles the unbound ones twice). -->
+    <AndroidJavaSource Include="Java\**\*.java" Bind="true" />
+  </ItemGroup>
+
+  <!-- The Compose screens: Gradle builds them when their sources change (needs JDK 17+). -->
+  <ItemGroup>
+    <NeorayUiInput Include="$(NeorayAndroidDir)ui\src\**\*;$(NeorayAndroidDir)ui\build.gradle.kts;$(NeorayAndroidDir)*.gradle.kts;$(NeorayAndroidDir)gradle.properties;Java\dev\neoproject\neoray\bridge\*.java" />
+  </ItemGroup>
+
+  <Target Name="NeorayUiGradle" Inputs="@(NeorayUiInput)" Outputs="$(NeorayUiAar)" Condition="'$(NeoraySkipGradle)' != 'true'">
+    <PropertyGroup>
+      <_NeorayGradlew Condition="'$(OS)' == 'Windows_NT'">"$(NeorayAndroidDir)gradlew.bat"</_NeorayGradlew>
+      <_NeorayGradlew Condition="'$(OS)' != 'Windows_NT'">"$(NeorayAndroidDir)gradlew"</_NeorayGradlew>
+      <_NeorayJavaHome Condition="'$(JavaSdkDirectory)' != ''">JAVA_HOME=$(JavaSdkDirectory)</_NeorayJavaHome>
+    </PropertyGroup>
+    <Exec Command="$(_NeorayGradlew) :ui:assembleRelease --console=plain -q" WorkingDirectory="$(NeorayAndroidDir)"
+          EnvironmentVariables="$(_NeorayJavaHome)" />
+    <Touch Files="$(NeorayUiAar)" />
+  </Target>
+
+  <!-- Added inside a target: the .aar and its dependencies exist only once Gradle has run. -->
+  <Target Name="NeorayUi" BeforeTargets="_CategorizeAndroidLibraries" DependsOnTargets="NeorayUiGradle">
+    <Error Condition="!Exists('$(LibboxAar)')" Text="libbox.aar is missing. Run build\android\build-libbox.ps1 first." />
+    <Error Condition="!Exists('$(NeorayUiAar)')" Text="neoray-ui.aar is missing: the Gradle build in android\ did not produce it." />
+    <ItemGroup>
+      <AndroidLibrary Include="$(NeorayUiDeps)*.aar;$(NeorayUiDeps)*.jar" Bind="false" />
+    </ItemGroup>
+  </Target>
+</Project>

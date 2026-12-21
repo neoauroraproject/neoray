@@ -180,6 +180,75 @@ public sealed class AssetDownloader : IDisposable
 
     public bool HasXray() => File.Exists(_paths.XrayExe);
 
+    /// <summary>The cores the installer ships (build/fetch-cores.ps1), next to Neoray.exe.</summary>
+    public static string BundleDir => Path.Combine(AppContext.BaseDirectory, "cores");
+
+    private string BundleStamp => Path.Combine(_paths.Bin, "bundle.id");
+
+    /// <summary>
+    /// Copies the cores that came with the installer into the data folder, so a new install connects
+    /// without downloading anything. Runs again only when a newer installer brings a different bundle;
+    /// cores downloaded later (Settings, "Download / update") are kept until then.
+    /// Returns how many files were copied.
+    /// </summary>
+    public int InstallBundled(string? bundleDir = null)
+    {
+        bundleDir ??= BundleDir;
+        var manifest = Path.Combine(bundleDir, "bundle.json");
+        if (!File.Exists(manifest))
+            return 0; // a developer build: the old first-run download still covers it
+
+        string id;
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(manifest));
+            id = doc.RootElement.TryGetProperty("id", out var v) ? v.GetString() ?? "" : "";
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return 0;
+        }
+
+        _paths.EnsureDirectories();
+        var sameBundle = File.Exists(BundleStamp) && File.ReadAllText(BundleStamp).Trim() == id;
+        var copied = 0;
+        var failed = false;
+        foreach (var (sub, dest) in new[] { ("bin", _paths.Bin), ("geo", _paths.Geo) })
+        {
+            var from = Path.Combine(bundleDir, sub);
+            if (!Directory.Exists(from))
+                continue;
+            foreach (var src in Directory.GetFiles(from))
+            {
+                var dst = Path.Combine(dest, Path.GetFileName(src));
+                // Same bundle as last time: only fill in what's missing, keep updates.
+                if (sameBundle && File.Exists(dst))
+                    continue;
+                try
+                {
+                    File.Copy(src, dst, overwrite: true);
+                    copied++;
+                }
+                catch (IOException)
+                {
+                    failed = true; // in use (a core still running): try again next start
+                }
+                catch (UnauthorizedAccessException)
+                {
+                    failed = true;
+                }
+            }
+        }
+
+        // Xray looks for geo files next to itself.
+        TryCopy(_paths.GeoIpDat, Path.Combine(_paths.Bin, "geoip.dat"));
+        TryCopy(_paths.GeoSiteDat, Path.Combine(_paths.Bin, "geosite.dat"));
+
+        if (!failed)
+            File.WriteAllText(BundleStamp, id);
+        return copied;
+    }
+
     private async Task<string> ResolveGithubAssetAsync(
         string repo,
         Func<string, bool> assetPredicate,
