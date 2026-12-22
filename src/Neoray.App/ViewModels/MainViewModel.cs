@@ -461,6 +461,8 @@ public partial class MainViewModel : ObservableObject
         get
         {
             ConnectionState connectionState = ConnectionState;
+            if (IsReconnecting)
+                return "Cancel";
             string result = connectionState switch
             {
                 ConnectionState.Connected => "Disconnect", 
@@ -666,8 +668,8 @@ public partial class MainViewModel : ObservableObject
     private void SyncConnectButtonClasses()
     {
         ConnectButtonConnected = ConnectionState == ConnectionState.Connected;
-        ConnectButtonConnecting = ConnectionState == ConnectionState.Connecting;
-        ConnectButtonError = ConnectionState == ConnectionState.Error;
+        ConnectButtonConnecting = ConnectionState == ConnectionState.Connecting || IsReconnecting;
+        ConnectButtonError = ConnectionState == ConnectionState.Error && !IsReconnecting;
     }
 
     private async Task LoadAsync()
@@ -1177,9 +1179,9 @@ public partial class MainViewModel : ObservableObject
     {
         try
         {
-            if (IsConnected || IsBusy)
+            if (IsConnected || IsBusy || IsReconnecting)
             {
-                StopWatchdog();
+                StopStayingConnected();
                 await _engine.DisconnectAsync();
                 ClearSafeguardReport();
                 StatusMessage = "Disconnected";

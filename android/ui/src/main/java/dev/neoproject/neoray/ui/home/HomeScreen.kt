@@ -53,6 +53,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import dev.neoproject.neoray.ui.common.Lang
 import dev.neoproject.neoray.ui.common.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -154,7 +155,7 @@ fun HomeScreen(
                     maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
             }
-            AnimatedVisibility(conn == ConnState.Connecting, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+            AnimatedVisibility(conn == ConnState.Connecting && s.conn.stage != "reconnect", enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
                 Stages(s.conn.stage)
             }
             AnimatedVisibility(conn == ConnState.On, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
@@ -198,7 +199,7 @@ private fun title(s: UiState) = when (s.conn.state) {
         s.safeguard.score >= 90 -> "You're protected"
         else -> "Connected · ${s.safeguard.grade.lowercase()}"
     }
-    ConnState.Connecting -> "Connecting…"
+    ConnState.Connecting -> if (s.conn.stage == "reconnect") "Reconnecting…" else "Connecting…"
     ConnState.Error -> "Couldn't connect"
     ConnState.Off -> "Not connected"
 }
@@ -210,6 +211,11 @@ private fun subtitle(s: UiState) = when (s.conn.state) {
         else -> "Tap to disconnect"
     }
     ConnState.Connecting -> when (s.conn.stage) {
+        "reconnect" -> when {
+            s.conn.retryIn > 0 -> Lang.f("{0}. Trying again in {1} s…", Lang.t(s.conn.message), s.conn.retryIn)
+            s.conn.attempt > 0 -> Lang.f("Reconnecting… (try {0})", s.conn.attempt)
+            else -> s.conn.message
+        }
         "verify" -> "Making sure the internet works through it"
         "tunnel" -> "Starting the secure tunnel"
         else -> "Getting the server ready"

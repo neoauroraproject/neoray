@@ -303,6 +303,14 @@ internal object LangTables {
         arrayOf("Switch automatic time zone back on when you stop using this server.", "وقتی دیگر از این سرور استفاده نمی‌کنی، منطقه زمانی خودکار را دوباره روشن کن.", "Когда перестанете пользоваться этим сервером, снова включите автоматический пояс.", "不再使用此服务器时，请重新开启自动时区。"),
         arrayOf("Open Date & time", "باز کردن تاریخ و زمان", "Открыть «Дата и время»", "打开日期和时间"),
         arrayOf("Tap to disconnect", "برای قطع اتصال بزن", "Нажмите, чтобы отключиться", "点按断开连接"),
+        arrayOf("Reconnecting…", "در حال اتصال دوباره…", "Переподключение…", "正在重新连接…"),
+        arrayOf("Reconnecting… (try {0})", "در حال اتصال دوباره… (تلاش {0})", "Переподключение… (попытка {0})", "正在重新连接…（第 {0} 次）"),
+        arrayOf("{0}. Trying again in {1} s…", "{0}. تلاش دوباره تا {1} ثانیه دیگر…", "{0}. Повтор через {1} с…", "{0}。{1} 秒后重试…"),
+        arrayOf("The connection dropped", "اتصال قطع شد", "Соединение прервалось", "连接已断开"),
+        arrayOf("Server stopped responding", "سرور دیگر جواب نمی‌دهد", "Сервер перестал отвечать", "服务器无响应"),
+        arrayOf("Waiting for the network…", "منتظر برگشتن اینترنت…", "Ждём сеть…", "正在等待网络…"),
+        arrayOf("Reconnected", "دوباره وصل شد", "Переподключено", "已重新连接"),
+        arrayOf("Your connection is back.", "اتصالت برگشت.", "Соединение восстановлено.", "连接已恢复。"),
     )
 
     val fa: Map<String, String> = rows.associate { it[0] to it[1] }

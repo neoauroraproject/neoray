@@ -175,15 +175,17 @@ public sealed partial class MobileViewModel
     public string WriteState() => Json(w =>
     {
         w.WriteStartObject("conn");
-        w.WriteString("state", ConnectionState switch
+        w.WriteString("state", IsReconnecting ? "connecting" : ConnectionState switch
         {
             ConnectionState.Connected => "on",
             ConnectionState.Connecting => "connecting",
             ConnectionState.Error => "error",
             _ => "off",
         });
-        w.WriteString("message", StatusMessage);
-        w.WriteString("stage", _stage);
+        w.WriteString("message", IsReconnecting ? _reconnectWhy : StatusMessage);
+        w.WriteNumber("retryIn", IsReconnecting ? _reconnectIn : 0);
+        w.WriteNumber("attempt", IsReconnecting ? _reconnectTry : 0);
+        w.WriteString("stage", IsReconnecting ? "reconnect" : _stage);
         w.WriteNumber("verifyMs", _verifyMs);
         w.WriteNumber("since", _connectedSince?.ToUnixTimeMilliseconds() ?? 0);
         if (_liveProfileId is { } live && ConnectionState is ConnectionState.Connected or ConnectionState.Connecting)

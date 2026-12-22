@@ -682,7 +682,15 @@ public sealed partial class DatabaseService : IAsyncDisposable, IDisposable
         var result = await cmd.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
         if (result is not string json || string.IsNullOrWhiteSpace(json))
             return null;
-        return JsonSerializer.Deserialize<AppSettings>(json, JsonDefaults.Options) ?? new AppSettings();
+        var settings = JsonSerializer.Deserialize<AppSettings>(json, JsonDefaults.Options) ?? new AppSettings();
+        if (settings.DefaultsRevision < 1)
+        {
+            // Older versions turned the kill switch on for everyone; most never chose it.
+            settings.SafeguardKillSwitch = false;
+            settings.DefaultsRevision = 1;
+            await SaveSettingsCoreAsync(settings, cancellationToken).ConfigureAwait(false);
+        }
+        return settings;
     }
 
     private async Task SaveSettingsCoreAsync(AppSettings settings, CancellationToken cancellationToken)

@@ -21,9 +21,9 @@ public partial class MainViewModel
     public bool IsSettingsAreaVisible =>
         SelectedTab is AppTab.Settings or AppTab.Routes or AppTab.Tools;
 
-    public bool IsConnecting => ConnectionState == ConnectionState.Connecting;
+    public bool IsConnecting => ConnectionState == ConnectionState.Connecting || IsReconnecting;
 
-    public string HomeTitle => ConnectionState switch
+    public string HomeTitle => IsReconnecting ? "Reconnecting…" : ConnectionState switch
     {
         ConnectionState.Connected => "You're protected",
         ConnectionState.Connecting => "Connecting…",
@@ -31,7 +31,7 @@ public partial class MainViewModel
         _ => "Not connected",
     };
 
-    public string HomeSubtitle => ConnectionState switch
+    public string HomeSubtitle => IsReconnecting ? ReconnectText : ConnectionState switch
     {
         ConnectionState.Connected => HasExitCountry
             ? Loc.F("Websites see you in {0}", ExitCountry)
@@ -41,7 +41,7 @@ public partial class MainViewModel
         _ => "Press the button to connect",
     };
 
-    public string BadgeText => ConnectionState switch
+    public string BadgeText => IsReconnecting ? "Reconnecting" : ConnectionState switch
     {
         ConnectionState.Connected => "Protected",
         ConnectionState.Connecting => "Connecting",

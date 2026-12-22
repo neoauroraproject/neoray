@@ -258,6 +258,7 @@ public sealed partial class MobileViewModel : ObservableObject
 
     private async Task DisconnectAsync(bool waitStopped = false)
     {
+        StopStayingConnected();
         _tunnel.Stop();
         if (!waitStopped) return;
         for (var i = 0; i < 50 && _tunnel.State != TunnelState.Stopped; i++)
@@ -331,6 +332,7 @@ public sealed partial class MobileViewModel : ObservableObject
                     ConnectionState = ConnectionState.Disconnected;
                 }
                 if (_home is null) _ = DetectHomeAsync();
+                OnTunnelStoppedForReconnect();
                 break;
         }
         MarkLive();
@@ -418,10 +420,13 @@ public sealed partial class MobileViewModel : ObservableObject
     }
 
     /// <summary>Smart and Gaming: ping the candidates, take the fastest that answered.</summary>
-    private async Task<string?> PickFastestAsync()
+    private async Task<string?> PickFastestAsync(string? exclude = null)
     {
         var candidates = _allRows.Where(r => string.IsNullOrEmpty(SmartLocation) ||
                                              string.Equals(r.FlagCode, SmartLocation, StringComparison.OrdinalIgnoreCase)).ToList();
+        // Skip the server that just failed, unless it is the only one there is.
+        if (exclude is not null && candidates.Count > 1)
+            candidates.RemoveAll(r => r.Id == exclude);
         if (candidates.Count == 0) return null;
         await PingRowsAsync(candidates);
         return candidates.Where(r => r.LatencyMs is > 0).OrderBy(r => r.LatencyMs).FirstOrDefault()?.Id

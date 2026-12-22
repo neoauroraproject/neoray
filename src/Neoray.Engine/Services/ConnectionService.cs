@@ -65,7 +65,36 @@ public sealed class ConnectionService : IAsyncDisposable
         _core.Exited += OnCoreExited;
         _chain.Exited += OnCoreExited;
         _chain.Output += (s, line) => _core.RaiseOutput("[xray] " + line);
+        _core.Output += (_, line) => RememberOutput(line);
     }
+
+    // The core's last lines, so a crash can say why it happened.
+    private readonly Queue<string> _recentOutput = new();
+
+    private void RememberOutput(string line)
+    {
+        lock (_recentOutput)
+        {
+            _recentOutput.Enqueue(line);
+            while (_recentOutput.Count > 12)
+                _recentOutput.Dequeue();
+        }
+    }
+
+    private string RecentOutput()
+    {
+        lock (_recentOutput)
+            return string.Join(Environment.NewLine, _recentOutput);
+    }
+
+    /// <summary>
+    /// The connection fell over on its own (core exit, carrier drop), not because the app stopped it.
+    /// Carries the reason with the core's last output lines. Raised after State becomes Error.
+    /// </summary>
+    public event EventHandler<string>? Dropped;
+
+    /// <summary>True while a connect or disconnect holds the gate: a core exiting then was asked to.</summary>
+    private bool Busy => _gate.CurrentCount == 0;
 
     public ConnectionState State
     {
@@ -373,7 +402,7 @@ public sealed class ConnectionService : IAsyncDisposable
     /// <summary>OpenVPN or the Windows VPN went down: same as the core crashing.</summary>
     private void OnCarrierDropped(object? sender, string message)
     {
-        if (State is ConnectionState.Disconnected or ConnectionState.Connecting)
+        if (State is ConnectionState.Disconnected or ConnectionState.Connecting || Busy)
             return;
         _ = Task.Run(async () =>
         {
@@ -386,6 +415,7 @@ public sealed class ConnectionService : IAsyncDisposable
             _lastError = message;
             _activeCore = null;
             State = ConnectionState.Error;
+            Dropped?.Invoke(this, message);
         });
     }
 
@@ -438,7 +468,8 @@ public sealed class ConnectionService : IAsyncDisposable
 
     private void OnCoreExited(object? sender, int? exitCode)
     {
-        if (State is ConnectionState.Disconnected or ConnectionState.Connecting)
+        // A disconnect or a server switch stops the core on purpose: that is not a crash.
+        if (State is ConnectionState.Disconnected or ConnectionState.Connecting || Busy)
             return;
 
         _proxy.TryRevert();
@@ -450,6 +481,8 @@ public sealed class ConnectionService : IAsyncDisposable
         _lastError = $"Core exited unexpectedly (code={exitCode}).";
         _activeCore = null;
         State = ConnectionState.Error;
+        var tail = RecentOutput();
+        Dropped?.Invoke(this, string.IsNullOrEmpty(tail) ? _lastError : _lastError + Environment.NewLine + tail);
     }
 
     public async ValueTask DisposeAsync()

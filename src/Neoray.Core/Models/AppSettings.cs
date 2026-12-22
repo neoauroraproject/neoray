@@ -150,8 +150,17 @@ public sealed class AppSettings
     /// <summary>Deny Windows Location Services to apps while connected (restored on disconnect).</summary>
     public bool SafeguardBlockLocation { get; set; } = true;
 
-    /// <summary>TUN only: block all traffic outside the tunnel, including after a core crash.</summary>
-    public bool SafeguardKillSwitch { get; set; } = true;
+    /// <summary>
+    /// TUN only: block all traffic outside the tunnel, including after a core crash. Off by default:
+    /// while the app reconnects it would leave the user with no internet at all.
+    /// </summary>
+    public bool SafeguardKillSwitch { get; set; }
+
+    /// <summary>
+    /// Which one-time default changes were applied to settings saved by older versions.
+    /// 1: the kill switch became off by default (0.3.4).
+    /// </summary>
+    public int DefaultsRevision { get; set; }
 
     /// <summary>Run the DNS leak test (uses the public bash.ws leak-test service through the tunnel).</summary>
     public bool SafeguardDnsLeakTest { get; set; } = true;

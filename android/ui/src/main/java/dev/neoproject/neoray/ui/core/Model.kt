@@ -15,9 +15,12 @@ data class Connection(
     val message: String,
     val sinceMs: Long,
     val liveId: String?,
-    /** prepare | tunnel | verify while connecting; ready | noNet once on; "" otherwise. */
+    /** prepare | tunnel | verify | reconnect while connecting; ready | noNet once on; "" otherwise. */
     val stage: String = "",
     val verifyMs: Int = 0,
+    /** Reconnecting: seconds until the next try (0 = trying now) and which try this is. */
+    val retryIn: Int = 0,
+    val attempt: Int = 0,
 )
 
 @Immutable
@@ -202,6 +205,8 @@ data class UiState(
                     liveId = c.optStr("liveId"),
                     stage = c.optString("stage"),
                     verifyMs = c.optInt("verifyMs"),
+                    retryIn = c.optInt("retryIn"),
+                    attempt = c.optInt("attempt"),
                 ),
                 traffic = Traffic(t.optLong("down"), t.optLong("up"), t.optLong("downTotal"), t.optLong("upTotal")),
                 selectedId = o.optStr("selectedId"),

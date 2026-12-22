@@ -56,7 +56,8 @@ public sealed partial class MobileViewModel
         _clock.Start();
         MarkLive();
         _ = RunSafeguardAsync();
-        if (!ok)
+        OnVerified(ok);
+        if (!ok && !IsReconnecting)
             Notify("Connected, but nothing gets through", "This server didn't answer a test request. Try another one.");
     }
 

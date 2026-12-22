@@ -57,7 +57,6 @@ public partial class MainViewModel
     [ObservableProperty] private string _connectProfileId = "Manual";
     [ObservableProperty] private string _smartLocation = "";
 
-    private CancellationTokenSource? _watchdogCts;
 
     public ConnectProfileOption CurrentConnectProfile =>
         ConnectProfiles.FirstOrDefault(p => p.Id == ConnectProfileId) ?? ConnectProfiles[0];
@@ -82,8 +81,6 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(CurrentConnectProfile));
         OnPropertyChanged(nameof(UsesAutoServer));
         OnPropertyChanged(nameof(ConnectTargetText));
-        if (!UsesAutoServer)
-            StopWatchdog();
         _autoPickedId = null;
         SyncRowStates();
     }
@@ -181,7 +178,6 @@ public partial class MainViewModel
         }
 
         await ConnectBestAsync(exclude: null);
-        StartWatchdog();
         return true;
     }
 
@@ -203,65 +199,5 @@ public partial class MainViewModel
         var row = Profiles.FirstOrDefault(r => r.Id == best.Profile.Id);
         if (row is not null)
             row.LatencyMs = best.LatencyMs;
-    }
-
-    // ── Watchdog: Smart/Gaming switch servers when the active one stops carrying traffic ──
-
-    private void StartWatchdog()
-    {
-        StopWatchdog();
-        var cts = new CancellationTokenSource();
-        _watchdogCts = cts;
-        _ = WatchdogLoopAsync(cts.Token);
-    }
-
-    private void StopWatchdog()
-    {
-        _watchdogCts?.Cancel();
-        _watchdogCts = null;
-    }
-
-    private async Task WatchdogLoopAsync(CancellationToken ct)
-    {
-        var failures = 0;
-        try
-        {
-            while (!ct.IsCancellationRequested)
-            {
-                await Task.Delay(TimeSpan.FromSeconds(30), ct);
-                if (!IsConnected || !UsesAutoServer)
-                    return;
-
-                var settings = await _engine.GetSettingsAsync(ct);
-                var probe = await _engine.Connectivity.ProbeEgressAsync(settings, ct);
-                failures = probe.Success ? 0 : failures + 1;
-                if (failures < 2)
-                    continue;
-
-                // Two misses in a row (a minute): move to the next fastest server.
-                var failed = SelectedProfileId;
-                await Dispatcher.UIThread.InvokeAsync(async () =>
-                {
-                    Toast("Server stopped responding", "Switching to the next fastest server…");
-                    ClearSafeguardReport();
-                    await _engine.DisconnectAsync();
-                    try
-                    {
-                        await ConnectBestAsync(failed is null ? null : new HashSet<string> { failed });
-                        StatusMessage = "Switched to " + SelectedServerDisplay;
-                    }
-                    catch (Exception ex)
-                    {
-                        ShowNotice("Couldn't switch servers", ConnectivityService.Unwrap(ex).Message, canDownload: false);
-                    }
-                    SyncConnectButtonClasses();
-                });
-                failures = 0;
-            }
-        }
-        catch (OperationCanceledException)
-        {
-            // stopped
-        }
     }
 }

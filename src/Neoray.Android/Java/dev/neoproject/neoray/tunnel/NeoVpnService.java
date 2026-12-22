@@ -109,7 +109,9 @@ public final class NeoVpnService extends VpnService implements PlatformInterface
                     startTunnel(configPath);
                 }
             }, "neoray-start").start();
-            return START_NOT_STICKY;
+            // If Android kills the service (memory, battery savers), it starts it again with this
+            // same intent, so the VPN comes back by itself instead of staying off.
+            return START_REDELIVER_INTENT;
         }
         // Started by the system (always-on VPN) without our extras: nothing to run yet.
         if (state == TunnelContract.STATE_STOPPED) stopSelf();

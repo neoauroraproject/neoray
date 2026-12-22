@@ -56,7 +56,7 @@ public partial class MainViewModel
     public string CurrentIspText => HasExit ? ExitIsp : IsConnected ? "" : HomeIsp;
     public string CurrentLocationCaption => IsConnected ? "Protected location" : "Your real location";
 
-    public string StatusText => ConnectionState switch
+    public string StatusText => IsReconnecting ? "Reconnecting…" : ConnectionState switch
     {
         ConnectionState.Connected => "Connected",
         ConnectionState.Connecting => "Connecting…",
@@ -64,8 +64,8 @@ public partial class MainViewModel
         _ => "Not protected",
     };
 
-    public bool IsErrorState => ConnectionState == ConnectionState.Error;
-    public bool IsIdle => ConnectionState is ConnectionState.Disconnected or ConnectionState.Error;
+    public bool IsErrorState => ConnectionState == ConnectionState.Error && !IsReconnecting;
+    public bool IsIdle => ConnectionState is ConnectionState.Disconnected or ConnectionState.Error && !IsReconnecting;
 
     /// <summary>0..360 for the score ring.</summary>
     public double ScoreSweep => HasSafeguardReport ? SafeguardScore * 3.6 : IsConnected ? 0 : 0;
@@ -108,6 +108,7 @@ public partial class MainViewModel
     {
         if (value == ConnectionState.Connected)
         {
+            OnConnectedForReconnect();
             StartClock();
             QueueHomePing();
         }
@@ -180,6 +181,7 @@ public partial class MainViewModel
         InitSpeed();
         InitProfiles();
         InitUsage();
+        InitReconnect();
         _engine.Traffic.Sample += (up, down, totalUp, totalDown) => Dispatcher.UIThread.Post(() =>
         {
             UpRateText = FormatRate(up);

@@ -1,6 +1,7 @@
 package dev.neoproject.neoray.ui
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -8,6 +9,7 @@ import android.net.Uri
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.provider.Settings
 import android.util.Base64
 import androidx.activity.ComponentActivity
@@ -135,12 +137,14 @@ class MainActivity : ComponentActivity() {
             addRequest.value = ""
             return
         }
-        askNotificationsOnce()
+        val askedNotifications = askNotificationsOnce()
         val prepare = runCatching { VpnService.prepare(this) }.getOrNull()
         if (prepare != null) {
             pendingConnectId = id
             vpnPermission.launch(prepare)
         } else {
+            // One system dialog at a time: not on the first connect, which asks for the VPN.
+            if (!askedNotifications) askBatteryOnce()
             startConnect(id)
         }
     }
@@ -149,13 +153,31 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch { Core.tryCall("connect", json("id" to id)) }
     }
 
-    private fun askNotificationsOnce() {
-        if (Build.VERSION.SDK_INT < 33) return
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return
+    /** True when Android's notification prompt was shown now (then the battery one waits for next time). */
+    private fun askNotificationsOnce(): Boolean {
+        if (Build.VERSION.SDK_INT < 33) return false
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return false
         val prefs = getSharedPreferences("ui", MODE_PRIVATE)
-        if (prefs.getBoolean("askedNotifications", false)) return
+        if (prefs.getBoolean("askedNotifications", false)) return false
         prefs.edit().putBoolean("askedNotifications", true).apply()
         notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        return true
+    }
+
+    /**
+     * Battery savers stop background apps after a few minutes, and with them the VPN. Ask once
+     * to be left out of that; Android shows its own yes/no dialog.
+     */
+    @SuppressLint("BatteryLife")
+    private fun askBatteryOnce() {
+        val prefs = getSharedPreferences("ui", MODE_PRIVATE)
+        if (prefs.getBoolean("askedBattery", false)) return
+        val power = getSystemService(POWER_SERVICE) as? PowerManager ?: return
+        if (power.isIgnoringBatteryOptimizations(packageName)) return
+        prefs.edit().putBoolean("askedBattery", true).apply()
+        runCatching {
+            startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
+        }
     }
 
     private fun openVpnSettings() {

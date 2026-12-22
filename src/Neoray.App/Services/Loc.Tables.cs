@@ -825,6 +825,15 @@ public static partial class Loc
         ["{0} last picked"] = "Последний выбор {0}:",
         ["Show"] = "Показать",
         ["Fastest in {0}"] = "Самый быстрый: {0}",
+        ["The connection dropped"] = "Соединение прервалось",
+        ["Network changed"] = "Сеть изменилась",
+        ["Waiting for the network…"] = "Ждём сеть…",
+        ["Reconnecting… (try {0})"] = "Переподключение… (попытка {0})",
+        ["{0}. Trying again in {1} s…"] = "{0}. Повтор через {1} с…",
+        ["Reconnected"] = "Переподключено",
+        ["Your connection is back."] = "Соединение восстановлено.",
+        ["Reconnecting…"] = "Переподключение…",
+        ["Reconnecting"] = "Переподключение",
     };
 
     private static readonly Dictionary<string, string> Zh = new(StringComparer.Ordinal)
@@ -1649,5 +1658,14 @@ public static partial class Loc
         ["{0} last picked"] = "{0} 上次选择：",
         ["Show"] = "显示",
         ["Fastest in {0}"] = "{0} 最快",
+        ["The connection dropped"] = "连接已断开",
+        ["Network changed"] = "网络已变化",
+        ["Waiting for the network…"] = "正在等待网络…",
+        ["Reconnecting… (try {0})"] = "正在重新连接…（第 {0} 次）",
+        ["{0}. Trying again in {1} s…"] = "{0}。{1} 秒后重试…",
+        ["Reconnected"] = "已重新连接",
+        ["Your connection is back."] = "连接已恢复。",
+        ["Reconnecting…"] = "正在重新连接…",
+        ["Reconnecting"] = "重新连接",
     };
 }

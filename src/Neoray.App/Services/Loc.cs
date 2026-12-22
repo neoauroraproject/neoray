@@ -918,6 +918,15 @@ public static partial class Loc
         ["{0} last picked"] = "آخرین انتخاب {0}:",
         ["Show"] = "نمایش",
         ["Fastest in {0}"] = "سریع‌ترین در {0}",
+        ["The connection dropped"] = "اتصال قطع شد",
+        ["Network changed"] = "شبکه عوض شد",
+        ["Waiting for the network…"] = "منتظر برگشتن اینترنت…",
+        ["Reconnecting… (try {0})"] = "در حال اتصال دوباره… (تلاش {0})",
+        ["{0}. Trying again in {1} s…"] = "{0}. تلاش دوباره تا {1} ثانیه دیگر…",
+        ["Reconnected"] = "دوباره وصل شد",
+        ["Your connection is back."] = "اتصالت برگشت.",
+        ["Reconnecting…"] = "در حال اتصال دوباره…",
+        ["Reconnecting"] = "اتصال دوباره",
     };
 }
 
