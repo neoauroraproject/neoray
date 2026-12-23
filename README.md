@@ -42,7 +42,7 @@
 <br>
 <a href="https://github.com/neoauroraproject/neoray/releases/latest/download/Neoray-Setup.exe"><img src="https://img.shields.io/badge/Download_for_Windows-Neoray_Setup-16a34a?style=for-the-badge&logo=windows&logoColor=white" alt="Download Neoray for Windows" height="46"></a>
 &nbsp;
-<a href="https://github.com/neoauroraproject/neoray/releases/download/android-v1.1.1/Neoray-Android-1.1.1.apk"><img src="https://img.shields.io/badge/Download_for_Android-APK_1.1.1-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Download Neoray for Android" height="46"></a>
+<a href="https://github.com/neoauroraproject/neoray/releases/download/android-v1.1.2/Neoray-Android-1.1.2.apk"><img src="https://img.shields.io/badge/Download_for_Android-APK_1.1.2-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Download Neoray for Android" height="46"></a>
 <br><br>
 <b dir="rtl">دانلود مستقیم آخرین نسخه برای ویندوز و اندروید</b><br>
 <sub>
@@ -51,7 +51,7 @@
 <img src="https://img.shields.io/badge/size-~74_MB-64748b?style=flat-square" alt="About 74 MB">
 <img src="https://img.shields.io/github/downloads/neoauroraproject/neoray/total?style=flat-square&label=total%20downloads&color=0ea5e9" alt="Total downloads">
 <img src="https://img.shields.io/github/downloads/neoauroraproject/neoray/latest/total?style=flat-square&label=Windows%20downloads&logo=windows&color=0ea5e9" alt="Windows downloads">
-<img src="https://img.shields.io/github/downloads/neoauroraproject/neoray/android-v1.1.1/total?style=flat-square&label=Android%20downloads&logo=android&logoColor=white&color=3DDC84" alt="Android downloads">
+<img src="https://img.shields.io/github/downloads/neoauroraproject/neoray/android-v1.1.2/total?style=flat-square&label=Android%20downloads&logo=android&logoColor=white&color=3DDC84" alt="Android downloads">
 </sub>
 <br><br>
 <table dir="rtl">
@@ -133,7 +133,7 @@
 
 نسخه‌ی ۱ اندروید آمد: همان موتور نسخه‌ی ویندوز با رابط بومی اندروید (Jetpack Compose)، روشن و تیره.
 
-- **[دانلود APK نسخه‌ی 1.1.1](https://github.com/neoauroraproject/neoray/releases/download/android-v1.1.1/Neoray-Android-1.1.1.apk)**، اندروید ۷ به بعد، گوشی‌های ۶۴ بیتی؛ هسته‌ی sing-box داخل خود فایل است
+- **[دانلود APK نسخه‌ی 1.1.2](https://github.com/neoauroraproject/neoray/releases/download/android-v1.1.2/Neoray-Android-1.1.2.apk)**، اندروید ۷ به بعد، گوشی‌های ۶۴ بیتی؛ هسته‌ی sing-box داخل خود فایل است
 - افزودن سرور با Paste، لینک اشتراک، اسکن QR (دوربین یا عکس گالری)، فایل `.conf` و `.neoray`، یا فرم دستی
 - اشتراک‌ها در تب جدا، با حجم باقی‌مانده و روزهای مانده
 - Safeguard: نمره‌ی محافظت بعد از اتصال، تست نشت DNS و WebRTC، و هشدار منطقه‌ی زمانی
@@ -220,7 +220,7 @@ Neoray is a Windows client for V2Ray / Xray / sing-box configs, built for people
 
 Version 1 for Android: the same engine as on Windows, with a native Jetpack Compose interface in light and dark.
 
-- **[Download the 1.1.1 APK](https://github.com/neoauroraproject/neoray/releases/download/android-v1.1.1/Neoray-Android-1.1.1.apk)**: Android 7.0+, 64-bit phones; the sing-box core is inside the APK
+- **[Download the 1.1.2 APK](https://github.com/neoauroraproject/neoray/releases/download/android-v1.1.2/Neoray-Android-1.1.2.apk)**: Android 7.0+, 64-bit phones; the sing-box core is inside the APK
 - Add servers by pasting, by subscription URL, by scanning a QR code (camera or a gallery photo), from a `.conf` or `.neoray` file, or by hand
 - Subscriptions on their own tab, with data and days left
 - Safeguard: a protection score after you connect, DNS and WebRTC leak tests and a time-zone warning

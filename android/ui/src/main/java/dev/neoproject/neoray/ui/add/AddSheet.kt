@@ -107,7 +107,7 @@ fun AddSheet(
             Text("Add servers", style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(4.dp))
             Text(
-                "A link, a list, a subscription, a WireGuard config or a locked config: Neoray figures out which.",
+                "A link, a list, a subscription, a JSON or WireGuard config, or a locked config: Neoray figures out which.",
                 style = MaterialTheme.typography.bodyMedium, color = Neo.colors.muted,
             )
             Spacer(Modifier.height(20.dp))

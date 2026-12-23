@@ -176,6 +176,8 @@ internal object LangTables {
         arrayOf("From clipboard", "از کلیپ‌بورد", "Из буфера обмена", "从剪贴板"),
         arrayOf("Clipboard", "کلیپ‌بورد", "Буфер обмена", "剪贴板"),
         arrayOf("The clipboard is empty", "کلیپ‌بورد خالی است", "Буфер обмена пуст", "剪贴板为空"),
+        arrayOf("A link, a list, a subscription, a JSON or WireGuard config, or a locked config: Neoray figures out which.", "لینک، لیست، اشتراک، کانفیگ JSON یا WireGuard، یا کانفیگ قفل‌شده: نئوری خودش تشخیص می‌دهد.", "Ссылка, список, подписка, конфиг JSON или WireGuard либо закрытый конфиг: Neoray сам разберётся.", "链接、列表、订阅、JSON 或 WireGuard 配置，或锁定的配置：Neoray 会自动识别。"),
+        arrayOf("This subscription has reached its device limit. Ask your provider to remove an old device.", "سقف دستگاه‌های این اشتراک پر شده. از فروشنده‌ات بخواه یک دستگاه قدیمی را حذف کند.", "Достигнут лимит устройств подписки. Попросите провайдера удалить старое устройство.", "此订阅已达到设备上限。请让服务商移除一台旧设备。"),
         arrayOf("Copy a server link, subscription or WireGuard config first.", "اول یک لینک سرور، اشتراک یا کانفیگ WireGuard کپی کن.", "Сначала скопируйте ссылку сервера, подписку или конфигурацию WireGuard.", "请先复制服务器链接、订阅或 WireGuard 配置。"),
         arrayOf("Copy a server link, subscription or WireGuard config.", "یک لینک سرور، اشتراک یا کانفیگ WireGuard کپی کن.", "Скопируйте ссылку сервера, подписку или конфигурацию WireGuard.", "复制服务器链接、订阅或 WireGuard 配置。"),
         arrayOf("Scan QR", "اسکن QR", "Сканировать QR", "扫描二维码"),

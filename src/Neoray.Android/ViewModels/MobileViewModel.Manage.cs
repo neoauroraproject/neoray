@@ -230,6 +230,7 @@ public sealed partial class MobileViewModel
                 }
                 int ok = 0, servers = 0;
                 var failed = new List<string>();
+                string? refused = null;
                 foreach (var g in subs)
                 {
                     try
@@ -237,15 +238,16 @@ public sealed partial class MobileViewModel
                         servers += await _subs.RefreshAsync(g.Id);
                         ok++;
                     }
-                    catch
+                    catch (Exception ex)
                     {
+                        if (ConnectivityService.Unwrap(ex) is SubscriptionDeviceException device) refused = device.Message;
                         failed.Add(g.Name);
                     }
                 }
                 await ReloadAsync();
                 await RefreshUsage();
                 Notify(failed.Count == 0 ? "Subscriptions updated" : $"{ok} of {subs.Count} updated",
-                    failed.Count == 0 ? $"{servers} servers" : "Couldn't reach: " + string.Join(", ", failed));
+                    failed.Count == 0 ? $"{servers} servers" : refused ?? "Couldn't reach: " + string.Join(", ", failed));
                 return "{}";
             }
 
