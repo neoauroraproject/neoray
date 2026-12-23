@@ -143,6 +143,15 @@ public sealed class AppSettings
     /// <summary>Refresh every subscription each time Neoray starts.</summary>
     public bool UpdateSubscriptionsOnStart { get; set; } = true;
 
+    /// <summary>Send a hashed device id with subscription requests, for panels that limit devices (HWID).</summary>
+    public bool SendDeviceId { get; set; } = true;
+
+    /// <summary>Which programs use the VPN (TUN mode).</summary>
+    public AppRoutingMode AppRouting { get; set; } = AppRoutingMode.Off;
+
+    /// <summary>Programs <see cref="AppRouting"/> is about: a path or a file name. Matched by file name, so an update that moves the program changes nothing.</summary>
+    public List<string> RoutedApps { get; set; } = [];
+
     /// <summary>Loopback port for sing-box's Clash API (live traffic stats). 0 disables it.</summary>
     public int ClashApiPort { get; set; } = 9097;
 

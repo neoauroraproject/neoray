@@ -392,7 +392,7 @@ public sealed partial class MobileViewModel
                 ? new(true, "wireguard", "A WireGuard config", false, 1)
                 : new(false, "unsupported", $"{vpn.Type} configs work on Windows only. On Android use WireGuard or a proxy link.", false, 0);
         }
-        var links = ShareLinkParser.ParseMany(text);
+        var links = SubscriptionBodyParser.Parse(text);
         var usable = links.Count(l => !IsWindowsOnly(l.Type));
         if (links.Count > 0 && usable == 0)
             return new(false, "unsupported", "These are Windows-only VPN servers (OpenVPN, L2TP…). On Android use WireGuard or a proxy link.", false, 0);

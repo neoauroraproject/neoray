@@ -64,7 +64,7 @@
                 <TextBlock Classes="eyebrow" Text="{l:T 'Goes direct'}"/>
                 <TextBlock Text="{Binding DirectLaneText}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"/>
               </StackPanel>
-              <ItemsControl Grid.Column="2" ItemsSource="{Binding ActiveDirectCountries}" VerticalAlignment="Center">
+              <ItemsControl Grid.Column="2" ItemsSource="{Binding ActiveDirectCountries}" IsVisible="{Binding ShowLaneFlags}" VerticalAlignment="Center">
                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="-8"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:DirectCountryOption">
@@ -86,6 +86,14 @@
         </Grid>
       </Border>
 
+      <Border Classes="seg" HorizontalAlignment="Left">
+        <StackPanel Orientation="Horizontal" Spacing="2">
+          <Button Classes.on="{Binding IsRouteSitesTab}" Command="{Binding ShowRouteTabCommand}" CommandParameter="sites" Content="{l:T 'Sites and countries'}"/>
+          <Button Classes.on="{Binding IsRouteAppsTab}" Command="{Binding ShowRouteTabCommand}" CommandParameter="apps" Content="{l:T 'Programs'}"/>
+        </StackPanel>
+      </Border>
+
+      <StackPanel Spacing="16" IsVisible="{Binding IsRouteSitesTab}">
       <!-- ═════ Mode ═════ -->
       <Border Classes="card">
         <StackPanel Spacing="14">
@@ -220,6 +228,136 @@
                      Text="{l:T 'No rules yet. Add a site above, for example instagram.com through the VPN or your bank direct.'}"/>
         </StackPanel>
       </Border>
+      </StackPanel>
+
+      <!-- ═════ Programs: who uses the VPN ═════ -->
+      <StackPanel Spacing="16" IsVisible="{Binding IsRouteAppsTab}">
+      <Border Classes="card">
+        <StackPanel Spacing="14">
+          <TextBlock Classes="h2" Text="{l:T 'Which programs use the VPN'}"/>
+          <Grid ColumnDefinitions="*,12,*,12,*">
+            <Button Grid.Column="0" Classes="opt" Classes.sel="{Binding IsAppsOff}" Command="{Binding SetAppRoutingCommand}" CommandParameter="Off">
+              <StackPanel Spacing="14">
+                <Grid ColumnDefinitions="*,Auto">
+                  <Border Classes="opt-ic" HorizontalAlignment="Left"><Path Classes="ic" Data="{StaticResource IcLayers}"/></Border>
+                  <Border Grid.Column="1" Classes="radio"><Path Classes="ic white" Width="10" Height="10" StrokeThickness="2.4" Data="{StaticResource IcCheck}" HorizontalAlignment="Center"/></Border>
+                </Grid>
+                <StackPanel Spacing="4">
+                  <TextBlock Classes="h3" Text="{l:T 'All programs'}" TextWrapping="Wrap"/>
+                  <TextBlock Classes="sub" Text="{l:T 'No difference between programs.'}"/>
+                </StackPanel>
+              </StackPanel>
+            </Button>
+            <Button Grid.Column="2" Classes="opt" Classes.sel="{Binding IsAppsSkip}" Command="{Binding SetAppRoutingCommand}" CommandParameter="Skip">
+              <StackPanel Spacing="14">
+                <Grid ColumnDefinitions="*,Auto">
+                  <Border Classes="opt-ic" HorizontalAlignment="Left"><Path Classes="ic dir" Data="{StaticResource IcArrowRight}"/></Border>
+                  <Border Grid.Column="1" Classes="radio"><Path Classes="ic white" Width="10" Height="10" StrokeThickness="2.4" Data="{StaticResource IcCheck}" HorizontalAlignment="Center"/></Border>
+                </Grid>
+                <StackPanel Spacing="4">
+                  <TextBlock Classes="h3" Text="{l:T 'Chosen ones skip the VPN'}" TextWrapping="Wrap"/>
+                  <TextBlock Classes="sub" Text="{l:T 'For games, downloads or a bank app that must keep your own address.'}"/>
+                </StackPanel>
+              </StackPanel>
+            </Button>
+            <Button Grid.Column="4" Classes="opt" Classes.sel="{Binding IsAppsOnly}" Command="{Binding SetAppRoutingCommand}" CommandParameter="Only">
+              <StackPanel Spacing="14">
+                <Grid ColumnDefinitions="*,Auto">
+                  <Border Classes="opt-ic" HorizontalAlignment="Left"><Path Classes="ic" Data="{StaticResource IcShieldCheck}"/></Border>
+                  <Border Grid.Column="1" Classes="radio"><Path Classes="ic white" Width="10" Height="10" StrokeThickness="2.4" Data="{StaticResource IcCheck}" HorizontalAlignment="Center"/></Border>
+                </Grid>
+                <StackPanel Spacing="4">
+                  <TextBlock Classes="h3" Text="{l:T 'Only chosen ones use the VPN'}" TextWrapping="Wrap"/>
+                  <TextBlock Classes="sub" Text="{l:T 'Everything else keeps your normal internet.'}"/>
+                </StackPanel>
+              </StackPanel>
+            </Button>
+          </Grid>
+          <Grid ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding AppsNeedTun}">
+            <Path Classes="ic sm muted" Data="{StaticResource IcInfo}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+            <TextBlock Grid.Column="1" Classes="sub" VerticalAlignment="Center" Text="{l:T 'Choosing programs works in TUN mode. You’re in Proxy mode now, so this has no effect.'}"/>
+            <Button Grid.Column="2" Classes="btn ghost" Margin="12,0,0,0" Command="{Binding SetTunModeCommand}" Content="{l:T 'Switch to TUN'}"/>
+          </Grid>
+          <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding AppsNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <Path Classes="ic sm muted" Data="{StaticResource IcInfo}" VerticalAlignment="Top" Margin="0,2,8,0"/>
+            <TextBlock Grid.Column="1" Classes="sub" Text="{Binding AppsNote, Converter={x:Static conv:LocText.Instance}}"/>
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="14">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="h2" Text="{l:T 'Chosen programs'}" VerticalAlignment="Center"/>
+            <Button Grid.Column="1" Classes="btn ghost" Click="OnPickProgram" ToolTip.Tip="{l:T 'Choose a program’s .exe file'}">
+              <StackPanel Orientation="Horizontal" Spacing="7">
+                <Path Classes="ic sm" Data="{StaticResource IcPlus}"/>
+                <TextBlock Text="{l:T 'Choose a file'}" FontWeight="SemiBold"/>
+              </StackPanel>
+            </Button>
+          </Grid>
+          <ItemsControl ItemsSource="{Binding RoutedApps}" IsVisible="{Binding HasRoutedApps}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:AppItem">
+                <Grid Classes="rule-row" ColumnDefinitions="Auto,*,Auto">
+                  <Panel Width="28" Height="28" VerticalAlignment="Center">
+                    <Image Source="{Binding Icon}" IsVisible="{Binding HasIcon}" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                    <Path Classes="ic muted" Data="{StaticResource IcLayers}" IsVisible="{Binding !HasIcon}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  </Panel>
+                  <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center" Margin="12,0">
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="13.5" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Classes="sub" Text="{Binding FileName}" FontSize="12" IsVisible="{Binding ShowFileName}"/>
+                  </StackPanel>
+                  <Button Grid.Column="2" Classes="icon" ToolTip.Tip="{l:T 'Remove'}" VerticalAlignment="Center"
+                          Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).RemoveRoutedAppCommand}" CommandParameter="{Binding}">
+                    <Path Classes="ic sm muted" Data="{StaticResource IcTrash}"/>
+                  </Button>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Classes="sub" IsVisible="{Binding !HasRoutedApps}" Text="{l:T 'None yet. Click one of the running programs below, or choose its .exe file.'}"/>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="14">
+          <Grid ColumnDefinitions="*,Auto,6,Auto">
+            <TextBlock Classes="h2" Text="{l:T 'Running now'}" VerticalAlignment="Center"/>
+            <TextBox Grid.Column="1" Text="{Binding AppSearch}" Watermark="{l:T 'Search programs'}" Width="240">
+              <TextBox.InnerLeftContent>
+                <Path Classes="ic sm muted" Data="{StaticResource IcSearch}" Margin="14,0,0,0"/>
+              </TextBox.InnerLeftContent>
+            </TextBox>
+            <Button Grid.Column="3" Classes="icon" Command="{Binding RefreshRunningAppsCommand}" ToolTip.Tip="{l:T 'Refresh'}">
+              <Path Classes="ic sm" Data="{StaticResource IcRefresh}"/>
+            </Button>
+          </Grid>
+          <ItemsControl ItemsSource="{Binding RunningApps}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:AppItem">
+                <Button Classes="country-chip" Margin="0,0,10,10" Padding="8,6,14,6" ToolTip.Tip="{Binding FileName}"
+                        Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).AddRoutedAppCommand}" CommandParameter="{Binding Path}">
+                  <StackPanel Orientation="Horizontal" Spacing="9">
+                    <Panel Width="24" Height="24" VerticalAlignment="Center">
+                      <Image Source="{Binding Icon}" IsVisible="{Binding HasIcon}" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                      <Path Classes="ic muted" Data="{StaticResource IcLayers}" IsVisible="{Binding !HasIcon}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Panel>
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center" MaxWidth="220" TextTrimming="CharacterEllipsis"/>
+                    <Path Classes="ic sm muted" Width="12" Height="12" Data="{StaticResource IcPlus}" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Classes="sub" IsVisible="{Binding IsLoadingApps}" Text="{l:T 'Looking for running programs…'}"/>
+          <TextBlock Classes="sub" IsVisible="{Binding NoRunningApps}" Text="{l:T 'Nothing here. Open the program and refresh, or choose its .exe file.'}"/>
+        </StackPanel>
+      </Border>
+      </StackPanel>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

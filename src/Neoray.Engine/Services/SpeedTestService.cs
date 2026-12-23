@@ -35,11 +35,22 @@ public sealed class SpeedTestService
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             cts.CancelAfter(timeout.Value);
 
-            var sw = Stopwatch.StartNew();
-            using var client = new TcpClient();
-            await client.ConnectAsync(profile.Address, profile.Port, cts.Token).ConfigureAwait(false);
-            sw.Stop();
-            return (int)sw.ElapsedMilliseconds;
+            // The name lookup is not part of the delay.
+            var addresses = IPAddress.TryParse(profile.Address, out var ip)
+                ? [ip]
+                : await Dns.GetHostAddressesAsync(profile.Address, cts.Token).ConfigureAwait(false);
+
+            // The better of two: one lost packet alone costs a second.
+            var best = await ConnectTimeAsync(addresses, profile.Port, cts.Token).ConfigureAwait(false);
+            try
+            {
+                best = Math.Min(best, await ConnectTimeAsync(addresses, profile.Port, cts.Token).ConfigureAwait(false));
+            }
+            catch when (!cancellationToken.IsCancellationRequested)
+            {
+                // The first answer stands.
+            }
+            return best;
         }
         catch when (IsUdpOnly(profile) && !cancellationToken.IsCancellationRequested)
         {
@@ -50,6 +61,14 @@ public sealed class SpeedTestService
         {
             return null;
         }
+    }
+
+    private static async Task<int> ConnectTimeAsync(IPAddress[] addresses, int port, CancellationToken ct)
+    {
+        using var client = new TcpClient();
+        var sw = Stopwatch.StartNew();
+        await client.ConnectAsync(addresses, port, ct).ConfigureAwait(false);
+        return (int)sw.ElapsedMilliseconds;
     }
 
     private static bool IsUdpOnly(ProxyProfile p) =>
@@ -185,20 +204,110 @@ public sealed class SpeedTestService
     }
 
     /// <summary>
+    /// Pings many servers and stores the results. <paramref name="onResult"/> is called as each one
+    /// is known, from any thread.
+    /// <para>Real delay runs in rounds of <see cref="AppSettings.PingConcurrency"/>. Starting cores and
+    /// shaking hands with 16 servers at once fills the processor and the line, and a delay timed during
+    /// that says 1000+ ms for a server that takes 200. So each round first opens its paths all together,
+    /// and only then times them, a few at a time, while nothing else is starting.</para>
+    /// </summary>
+    public async Task MeasureManyAsync(
+        IReadOnlyList<ProfileEntity> entities,
+        DatabaseService db,
+        AppSettings settings,
+        string? method,
+        Action<ProfileEntity, int?> onResult,
+        CancellationToken cancellationToken = default)
+    {
+        method ??= settings.PingMethod;
+        var concurrency = Math.Clamp(settings.PingConcurrency, 1, 64);
+
+        async Task ReportAsync(ProfileEntity entity, int? ms)
+        {
+            await db.UpdateLatencyAsync(entity.Id, ms, cancellationToken).ConfigureAwait(false);
+            onResult(entity, ms);
+        }
+
+        var real = new List<(ProfileEntity Entity, ProxyProfile Profile)>();
+        var simple = new List<ProfileEntity>();
+        foreach (var entity in entities)
+        {
+            ProxyProfile profile;
+            try
+            {
+                profile = ProfileMapper.ToProxyProfile(entity);
+            }
+            catch
+            {
+                await ReportAsync(entity, null).ConfigureAwait(false); // unreadable server
+                continue;
+            }
+
+            if (method.Equals("RealDelay", StringComparison.OrdinalIgnoreCase)
+                && !Neoray.Protocols.Parsing.VpnConfigParser.IsCarrier(profile.Type))
+                real.Add((entity, profile));
+            else
+                simple.Add(entity);
+        }
+
+        await Parallel.ForEachAsync(
+            simple,
+            new ParallelOptions { MaxDegreeOfParallelism = concurrency, CancellationToken = cancellationToken },
+            async (entity, ct) =>
+            {
+                var ms = await MeasureTcpLatencyAsync(ProfileMapper.ToProxyProfile(entity), cancellationToken: ct).ConfigureAwait(false);
+                await ReportAsync(entity, ms).ConfigureAwait(false);
+            }).ConfigureAwait(false);
+
+        foreach (var round in real.Chunk(concurrency))
+        {
+            using var timing = new SemaphoreSlim(TimedAtOnce);
+            var started = round.Select(_ => new TaskCompletionSource()).ToList();
+            var opening = round.Select((r, i) => OpenPathAsync(r.Profile, settings, cancellationToken, started[i])).ToList();
+            var settled = SettleAsync(started.Select(s => s.Task), opening, cancellationToken);
+
+            await Task.WhenAll(round.Select(async (r, i) =>
+            {
+                await using var path = await opening[i].ConfigureAwait(false);
+                int? ms = null;
+                if (path is not null)
+                {
+                    await settled.ConfigureAwait(false);
+                    await timing.WaitAsync(cancellationToken).ConfigureAwait(false);
+                    try { ms = await path.TimeAsync(cancellationToken).ConfigureAwait(false); }
+                    finally { timing.Release(); }
+                }
+                await ReportAsync(r.Entity, ms).ConfigureAwait(false);
+            })).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Servers timed at the same moment: small enough not to get in each other's way.</summary>
+    private const int TimedAtOnce = 4;
+
+    /// <summary>
+    /// The moment a round may be timed: every core has started and the paths are open. Most open within
+    /// a second or two; the slow and the dead ones don't hold up the rest, they keep trying quietly and
+    /// are timed when they get there.
+    /// </summary>
+    private static async Task SettleAsync(IEnumerable<Task> started, IEnumerable<Task> opening, CancellationToken ct)
+    {
+        await Task.WhenAll(started).ConfigureAwait(false);
+        await Task.WhenAny(Task.WhenAll(opening), Task.Delay(TimeSpan.FromSeconds(3), ct)).ConfigureAwait(false);
+    }
+
+    /// <summary>
     /// Real delay through the server, the way other clients report it: one warm-up request opens the
-    /// path (server handshake, tunnel, TLS to the test site), then two more requests go over that same
-    /// connection and the faster one is the delay. Null when the server does not answer.
+    /// path (server handshake, tunnel, TLS to the test site), then more requests go over that same
+    /// connection and the fastest one is the delay. Null when the server does not answer.
     /// </summary>
     public async Task<int?> MeasureRealDelayAsync(
         ProxyProfile profile,
         AppSettings settings,
         CancellationToken cancellationToken = default)
     {
-        await using var core = await TempCore.StartAsync(this, profile, settings, cancellationToken).ConfigureAwait(false);
-        if (core.Error is not null)
-            return null;
-
-        return await MeasureRealDelayViaProxyAsync(core.Port, settings.PingTestUrl, cancellationToken).ConfigureAwait(false);
+        await using var path = await OpenPathAsync(profile, settings, cancellationToken).ConfigureAwait(false);
+        return path is null ? null : await path.TimeAsync(cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -207,36 +316,89 @@ public sealed class SpeedTestService
     /// </summary>
     public async Task<int?> MeasureRealDelayViaProxyAsync(int port, string? pingUrl, CancellationToken cancellationToken = default)
     {
-        var url = string.IsNullOrWhiteSpace(pingUrl)
-            ? "https://www.gstatic.com/generate_204"
-            : pingUrl.Trim();
+        await using var path = new WarmPath(port, pingUrl, core: null);
+        return await path.OpenAsync(cancellationToken).ConfigureAwait(false)
+            ? await path.TimeAsync(cancellationToken).ConfigureAwait(false)
+            : null;
+    }
+
+    /// <summary>Starts a core for the server and opens the path through it. Null when no traffic passes.</summary>
+    private async Task<WarmPath?> OpenPathAsync(
+        ProxyProfile profile, AppSettings settings, CancellationToken ct, TaskCompletionSource? started = null)
+    {
+        TempCore? core = null;
         try
         {
-            using var handler = new SocketsHttpHandler
+            core = await TempCore.StartAsync(this, profile, settings, ct).ConfigureAwait(false);
+            started?.TrySetResult();
+            if (core.Error is null)
             {
-                Proxy = new WebProxy($"http://127.0.0.1:{port}"),
+                var path = new WarmPath(core.Port, settings.PingTestUrl, core);
+                core = null; // the path stops it now
+                if (await path.OpenAsync(ct).ConfigureAwait(false))
+                    return path;
+                await path.DisposeAsync().ConfigureAwait(false);
+            }
+            return null;
+        }
+        catch (Exception) when (!ct.IsCancellationRequested)
+        {
+            return null;
+        }
+        finally
+        {
+            started?.TrySetResult();
+            if (core is not null)
+                await core.DisposeAsync().ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>One kept-open connection to the test site through a local proxy, ready to be timed.</summary>
+    private sealed class WarmPath : IAsyncDisposable
+    {
+        private readonly TempCore? _core;
+        private readonly HttpClient _client;
+        private readonly string _url;
+
+        public WarmPath(int port, string? pingUrl, TempCore? core)
+        {
+            _core = core;
+            _url = string.IsNullOrWhiteSpace(pingUrl) ? "https://www.gstatic.com/generate_204" : pingUrl.Trim();
+            _client = new HttpClient(new SocketsHttpHandler
+            {
+                // SOCKS keeps one tunnel open for http:// test addresses too; an HTTP proxy may dial the
+                // server again for each of those requests.
+                Proxy = new WebProxy($"socks5://127.0.0.1:{port}"),
                 UseProxy = true,
                 AllowAutoRedirect = false,
                 MaxConnectionsPerServer = 1, // every request rides the one warmed-up connection
                 PooledConnectionLifetime = TimeSpan.FromMinutes(1),
-            };
-            using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(8) };
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("Neoray");
+            })
+            { Timeout = TimeSpan.FromSeconds(8) };
+            _client.DefaultRequestHeaders.UserAgent.ParseAdd("Neoray");
+        }
 
-            if (await TimeRequestAsync(client, url, cancellationToken).ConfigureAwait(false) is null)
-                return null; // warm-up failed: the server doesn't pass traffic
+        public async Task<bool> OpenAsync(CancellationToken ct) =>
+            await TimeRequestAsync(_client, _url, ct).ConfigureAwait(false) is not null;
+
+        /// <summary>The fastest of three requests: whatever else is going on only ever adds time.</summary>
+        public async Task<int?> TimeAsync(CancellationToken ct)
+        {
             int? best = null;
-            for (var i = 0; i < 2; i++)
+            for (var i = 0; i < 3; i++)
             {
-                var ms = await TimeRequestAsync(client, url, cancellationToken).ConfigureAwait(false);
+                var ms = await TimeRequestAsync(_client, _url, ct).ConfigureAwait(false);
                 if (ms is { } v && (best is null || v < best))
                     best = v;
             }
             return best;
         }
-        catch
+
+        public async ValueTask DisposeAsync()
         {
-            return null;
+            _client.Dispose();
+            if (_core is not null)
+                await _core.DisposeAsync().ConfigureAwait(false);
         }
     }
 
@@ -368,6 +530,9 @@ public sealed class SpeedTestService
                 return core;
             }
 
+            if (useXray)
+                await InsecureCertPin.ApplyAsync(profile, ct).ConfigureAwait(false);
+
             core.Port = GetFreePort();
             var tempSettings = CloneSettings(settings, core.Port, GetFreePort());
             string json;
@@ -423,7 +588,8 @@ public sealed class SpeedTestService
             proc.BeginOutputReadLine();
             proc.BeginErrorReadLine();
 
-            if (!await WaitForPortAsync(core.Port, TimeSpan.FromSeconds(8), ct).ConfigureAwait(false))
+            // The first start after an update is slow (antivirus reads the new file); a core that gave up ends the wait.
+            if (!await WaitForPortAsync(core.Port, TimeSpan.FromSeconds(15), ct, () => proc.HasExited).ConfigureAwait(false))
             {
                 var reason = core.LastError();
                 core.Error = reason is null
@@ -455,19 +621,36 @@ public sealed class SpeedTestService
         return line.Length > 220 ? line[..220] : line;
     }
 
+    private static readonly Queue<int> RecentPorts = new();
+
+    /// <summary>
+    /// A free loopback port no other test got lately. The system may hand the same one to two cores that
+    /// start together: one of them then fails, or its test runs through the other's server.
+    /// </summary>
     private static int GetFreePort()
     {
-        using var l = new TcpListener(IPAddress.Loopback, 0);
-        l.Start();
-        var port = ((IPEndPoint)l.LocalEndpoint).Port;
-        l.Stop();
-        return port;
+        lock (RecentPorts)
+        {
+            while (true)
+            {
+                using var l = new TcpListener(IPAddress.Loopback, 0);
+                l.Start();
+                var port = ((IPEndPoint)l.LocalEndpoint).Port;
+                l.Stop();
+                if (RecentPorts.Contains(port))
+                    continue;
+                RecentPorts.Enqueue(port);
+                if (RecentPorts.Count > 512)
+                    RecentPorts.Dequeue();
+                return port;
+            }
+        }
     }
 
-    private static async Task<bool> WaitForPortAsync(int port, TimeSpan timeout, CancellationToken ct)
+    private static async Task<bool> WaitForPortAsync(int port, TimeSpan timeout, CancellationToken ct, Func<bool> hasExited)
     {
         var deadline = DateTime.UtcNow + timeout;
-        while (DateTime.UtcNow < deadline)
+        while (DateTime.UtcNow < deadline && !hasExited())
         {
             try
             {

@@ -161,7 +161,7 @@ public sealed partial class MobileViewModel
                 var id = Str("id") ?? "";
                 var old = await _db.GetProfileAsync(id) ?? throw new InvalidOperationException("That server is gone.");
                 var text = (Str("text") ?? "").Trim();
-                var p = VpnConfigParser.ParseConfigFile(text) ?? ShareLinkParser.ParseMany(text).FirstOrDefault()
+                var p = SubscriptionBodyParser.Parse(text).FirstOrDefault()
                         ?? throw new InvalidOperationException("Neoray can't read that server.");
                 if (IsWindowsOnly(p.Type))
                     throw new InvalidOperationException($"{p.Type} servers work on Windows only.");

@@ -21,7 +21,7 @@ public sealed class SubscriptionService : IAsyncDisposable
         if (httpClient is null)
         {
             _http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
-            _http.DefaultRequestHeaders.UserAgent.ParseAdd("Neoray/0.1");
+            _http.DefaultRequestHeaders.UserAgent.ParseAdd("Neoray/1.0");
             _ownsHttp = true;
         }
         else
@@ -29,6 +29,9 @@ public sealed class SubscriptionService : IAsyncDisposable
             _http = httpClient;
         }
     }
+
+    /// <summary>This device as panels see it (User-Agent and the HWID headers). Null in tests: nothing extra is sent.</summary>
+    public DeviceIdentity? Device { get; set; }
 
     public event EventHandler<SubscriptionUpdatedEventArgs>? Updated;
 
@@ -42,8 +45,8 @@ public sealed class SubscriptionService : IAsyncDisposable
         string groupId,
         CancellationToken cancellationToken = default)
     {
-        // A pasted WireGuard .conf or OpenVPN .ovpn is one server, not a list of links.
-        List<ProxyProfile> profiles = VpnConfigParser.ParseConfigFile(text) is { } file ? [file] : ShareLinkParser.ParseMany(text);
+        // Links, a WireGuard / OpenVPN file, or an Xray / sing-box JSON config.
+        var profiles = SubscriptionBodyParser.Parse(text);
         if (profiles.Count == 0)
             return [];
 
@@ -187,16 +190,21 @@ public sealed class SubscriptionService : IAsyncDisposable
         AppSettings? settings,
         CancellationToken cancellationToken)
     {
+        var sendDevice = settings?.SendDeviceId ?? true;
         if (mode == SubscriptionFetchMode.ThroughCore && settings is not null)
         {
             try
             {
                 using var viaCore = ConnectivityService.CreateClient(settings, throughCore: true, TimeSpan.FromSeconds(45));
-                return await GetAsync(viaCore, url, cancellationToken).ConfigureAwait(false);
+                return await GetAsync(viaCore, url, sendDevice, cancellationToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
                 throw;
+            }
+            catch (SubscriptionDeviceException)
+            {
+                throw; // the panel answered; asking again directly gets the same answer
             }
             catch
             {
@@ -207,21 +215,39 @@ public sealed class SubscriptionService : IAsyncDisposable
         if (settings is not null)
         {
             using var direct = ConnectivityService.CreateClient(settings, throughCore: false, TimeSpan.FromSeconds(45));
-            return await GetAsync(direct, url, cancellationToken).ConfigureAwait(false);
+            return await GetAsync(direct, url, sendDevice, cancellationToken).ConfigureAwait(false);
         }
 
-        return await GetAsync(_http, url, cancellationToken).ConfigureAwait(false);
+        return await GetAsync(_http, url, sendDevice, cancellationToken).ConfigureAwait(false);
     }
 
-    private static async Task<(byte[] Body, string? ContentType, SubscriptionHeaders Headers)> GetAsync(
+    private async Task<(byte[] Body, string? ContentType, SubscriptionHeaders Headers)> GetAsync(
         HttpClient client,
         string url,
+        bool sendDevice,
         CancellationToken cancellationToken)
     {
-        using var response = await client.GetAsync(url, cancellationToken).ConfigureAwait(false);
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        Device?.Apply(request, sendDevice);
+        using var response = await client.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        ThrowIfDeviceRefused(response);
         response.EnsureSuccessStatusCode();
         var bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
         return (bytes, response.Content.Headers.ContentType?.MediaType, SubscriptionHeaders.From(response));
+    }
+
+    /// <summary>
+    /// Panels with a device limit say so in headers, on an error page or beside a list of fake servers.
+    /// Either way the servers already here stay, and the user gets the real reason.
+    /// </summary>
+    private static void ThrowIfDeviceRefused(HttpResponseMessage response)
+    {
+        bool Says(string name) => response.Headers.TryGetValues(name, out var v)
+                                  && v.Any(x => x.Trim().Equals("true", StringComparison.OrdinalIgnoreCase));
+        if (Says("x-hwid-max-devices-reached") || Says("x-hwid-limit"))
+            throw new SubscriptionDeviceException("This subscription has reached its device limit. Ask your provider to remove an old device.");
+        if (Says("x-hwid-not-supported"))
+            throw new SubscriptionDeviceException("This subscription needs a device ID. Turn on Settings → Send device ID to subscriptions.");
     }
 
     /// <summary>

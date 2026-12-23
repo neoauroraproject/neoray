@@ -39,12 +39,25 @@ public sealed partial class MobileViewModel : ObservableObject
 
     private readonly global::Android.Content.Context _context;
 
+    /// <summary>This phone as a subscription panel sees it (device limits, HWID).</summary>
+    private static DeviceIdentity ReadDevice(global::Android.Content.Context context)
+    {
+        var id = global::Android.Provider.Settings.Secure.GetString(context.ContentResolver, global::Android.Provider.Settings.Secure.AndroidId);
+        var version = context.PackageManager?.GetPackageInfo(context.PackageName!, 0)?.VersionName ?? "1.0";
+        return new DeviceIdentity(
+            string.IsNullOrEmpty(id) ? "" : DeviceIdentity.HashId(id),
+            "Android",
+            global::Android.OS.Build.VERSION.Release ?? "",
+            global::Android.OS.Build.Model ?? "Android",
+            version);
+    }
+
     public MobileViewModel(global::Android.Content.Context context)
     {
         _context = context.ApplicationContext ?? context;
         _paths = new PathsService(Path.Combine(context.FilesDir!.AbsolutePath, "neoray"));
         _db = new DatabaseService(_paths);
-        _subs = new SubscriptionService(_db);
+        _subs = new SubscriptionService(_db) { Device = ReadDevice(context) };
         _tunnel = new TunnelClient(context);
         _tunnel.StateChanged += (state, error) => Ui.Post(() => OnTunnelState(state, error));
         _traffic.Sample += (up, down, totalUp, totalDown) => Ui.Post(() =>

@@ -36,6 +36,9 @@ public partial class App : Application
             {
                 if (tb.LetterSpacing != 0) tb.LetterSpacing = 0;
             });
+        // Menus glide in once they are on screen (Motion.axaml), and start over the next time they open.
+        Avalonia.Controls.Control.LoadedEvent.AddClassHandler<Avalonia.Controls.FlyoutPresenter>((menu, _) => menu.Classes.Set("in", true));
+        Avalonia.Controls.Control.UnloadedEvent.AddClassHandler<Avalonia.Controls.FlyoutPresenter>((menu, _) => menu.Classes.Set("in", false));
         // The core's info lines name every site visited: only problems go to the file on disk
         // (the Logs page still shows everything while the app runs).
         Engine.Connection.CoreOutput += (_, line) =>

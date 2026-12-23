@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using Neoray.App.Services;
 using Neoray.Engine;
 using Neoray.Engine.Models;
+using Neoray.Engine.Services;
 using Neoray.Protocols.Models;
 using Neoray.Protocols.Parsing;
 using QRCoder;
@@ -43,6 +44,7 @@ public sealed partial class ServerEditor : ObservableObject
         _spiderX = p.SpiderX ?? "";
         _path = (IsGrpc ? p.ServiceName ?? p.Path : p.Path) ?? "";
         _host = p.Host ?? "";
+        _allowInsecure = ExtraJson.IsInsecure(p);
     }
 
     public ProxyProfile Source { get; }
@@ -136,7 +138,7 @@ public sealed partial class ServerEditor : ObservableObject
     [ObservableProperty] private string _encryption;
     [ObservableProperty] private string _flow;
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsGrpc), nameof(PathLabel), nameof(ShowHost))] private string _network;
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsReality), nameof(ShowTlsFields))] private string _security;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsReality), nameof(ShowTlsFields), nameof(ShowInsecure))] private string _security;
     [ObservableProperty] private string _sni;
     [ObservableProperty] private string _fp;
     [ObservableProperty] private string _alpn;
@@ -145,6 +147,8 @@ public sealed partial class ServerEditor : ObservableObject
     [ObservableProperty] private string _spiderX;
     [ObservableProperty] private string _path;
     [ObservableProperty] private string _host;
+    /// <summary>Connect without checking the server's certificate (self-signed, or for another name).</summary>
+    [ObservableProperty] private bool _allowInsecure;
     [ObservableProperty] private string _error = "";
 
     public static IReadOnlyList<string> Networks { get; } = ["tcp", "ws", "grpc", "httpupgrade", "xhttp", "h2", "kcp", "quic"];
@@ -179,6 +183,8 @@ public sealed partial class ServerEditor : ObservableObject
     public bool ShowTransport => Protocol is ProtocolType.VLESS or ProtocolType.VMess or ProtocolType.Trojan;
     public bool ShowSecurityPicker => ShowTransport;
     public bool ShowTlsFields => (ShowTransport && Security != "none") || Protocol is ProtocolType.Hysteria2 or ProtocolType.TUIC or ProtocolType.Anytls;
+    /// <summary>REALITY has no certificate to check.</summary>
+    public bool ShowInsecure => ShowTlsFields && !IsReality;
     public bool IsReality => ShowTransport && Security == "reality";
     public bool IsGrpc => string.Equals(Network, "grpc", StringComparison.OrdinalIgnoreCase);
     public bool ShowHost => !IsGrpc;
@@ -238,6 +244,8 @@ public sealed partial class ServerEditor : ObservableObject
             LatencyMs = p.LatencyMs,
             Country = p.Country,
         };
+        if (ShowInsecure)
+            ExtraJson.SetInsecure(copy, AllowInsecure);
         return copy;
     }
 }
@@ -316,6 +324,20 @@ public partial class MainViewModel
     [ObservableProperty] private string _shareHint = "";
     [ObservableProperty] private Bitmap? _shareQr;
     [ObservableProperty] private bool _shareHasQr;
+
+    private string _shareLinkText = "", _shareLinkHint = "";
+    private string? _shareJson;
+
+    /// <summary>The sheet shows the JSON config instead of the link.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsShareLink))]
+    private bool _isShareJson;
+
+    public bool IsShareLink => !IsShareJson;
+    public bool ShareHasJson => _shareJson is not null;
+
+    /// <summary>Set by the window: saves text where the user picks; returns the file's name.</summary>
+    public Func<string, string, Task<string?>>? SaveTextFile { get; set; }
 
     public ObservableCollection<string> EditNetworks { get; } = new(ServerEditor.Networks);
 
@@ -411,6 +433,9 @@ public partial class MainViewModel
             final.LatencyMs = edited.LatencyMs;
             final.RawShareLink = link ?? edited.RawShareLink;
             if (string.IsNullOrWhiteSpace(final.Name)) final.Name = edited.Name;
+            // Changed by hand here, now or before: the next subscription refresh keeps it that way.
+            if (ed.ShowInsecure && (ed.AllowInsecure != ExtraJson.IsInsecure(ed.Source) || ExtraJson.Get(ed.Source, ExtraJson.UserInsecureKey) is not null))
+                ExtraJson.Set(final, ExtraJson.UserInsecureKey, ed.AllowInsecure ? "1" : "0");
 
             await _engine.Database.UpsertProfileAsync(ProfileMapper.FromProxyProfile(final, ed.GroupId));
             IsEditSheetOpen = false;
@@ -479,7 +504,7 @@ public partial class MainViewModel
             Toast("Can't share this server", "It has no share link.");
             return;
         }
-        OpenShare(p!.Name, link, "Scan with v2rayNG, Hiddify, Streisand or Neoray on another device.");
+        OpenShare(p!.Name, link, "Scan with v2rayNG, Hiddify, Streisand or Neoray on another device.", await JsonOfAsync([p]));
     }
 
     [RelayCommand]
@@ -622,7 +647,7 @@ public partial class MainViewModel
         var g = string.IsNullOrEmpty(groupId) ? null : await _engine.Database.GetGroupAsync(groupId);
         if (g?.Type == GroupType.Subscription && !string.IsNullOrWhiteSpace(g.Url))
         {
-            OpenShare(g.Name, g.Url!, "Subscription URL. Anyone with it gets every server and future updates.");
+            OpenShare(g.Name, g.Url!, "Subscription URL. Anyone with it gets every server and future updates.", await JsonOfAsync(await GroupProxiesAsync(groupId)));
             return;
         }
         var links = await GroupLinksAsync(groupId);
@@ -632,7 +657,7 @@ public partial class MainViewModel
             return;
         }
         OpenShare(g?.Name ?? "All servers", string.Join('\n', links),
-            links.Count == 1 ? "1 server." : $"{links.Count} servers, one link per line.");
+            links.Count == 1 ? "1 server." : $"{links.Count} servers, one link per line.", await JsonOfAsync(await GroupProxiesAsync(groupId)));
     }
 
     [RelayCommand]
@@ -644,29 +669,86 @@ public partial class MainViewModel
         await CopyAsync(string.Join('\n', links), "Links copied", links.Count == 1 ? "1 server" : $"{links.Count} servers");
     }
 
-    private async Task<List<string>> GroupLinksAsync(string? groupId)
+    private async Task<List<string>> GroupLinksAsync(string? groupId) =>
+        (await GroupProxiesAsync(groupId)).Select(ShareLinkWriter.ShareLink).OfType<string>().ToList();
+
+    private async Task<List<ProxyProfile>> GroupProxiesAsync(string? groupId)
     {
         var all = await _engine.Database.ListProfilesAsync();
         return all.Where(e => (string.IsNullOrEmpty(groupId) || groupId == "__all__" || e.GroupId == groupId) && !IsProtectedGroup(e.GroupId))
-            .Select(e => ShareLinkWriter.ShareLink(ProfileMapper.ToProxyProfile(e)))
-            .OfType<string>()
+            .Select(ProfileMapper.ToProxyProfile)
             .ToList();
+    }
+
+    /// <summary>The servers as a JSON config other apps can run; null when none of them has that form.</summary>
+    private static async Task<string?> JsonOfAsync(IReadOnlyList<ProxyProfile> profiles)
+    {
+        // One server that skips the certificate check on Xray: its certificate goes into the config,
+        // the only form Xray takes. For a whole group that would mean calling every server.
+        if (profiles.Count == 1 && CoreSelector.RequiresXray(profiles[0]))
+            await InsecureCertPin.ApplyAsync(profiles[0]);
+        return await Task.Run(() => ConfigExport.Write(profiles));
+    }
+
+    [RelayCommand]
+    private async Task CopyProfileJsonAsync(string? id)
+    {
+        if (await GuardProtectedProfileAsync(id)) return;
+        var p = await LoadProxyAsync(id);
+        if (p is null) return;
+        if (await JsonOfAsync([p]) is not { } json)
+        {
+            Toast("No JSON for this server", "OpenVPN and the Windows VPNs have no JSON form.");
+            return;
+        }
+        await CopyAsync(json, "JSON config copied", p.Name);
     }
 
     // ── share sheet ────────────────────────────────────────────────────────
 
     [RelayCommand]
-    private async Task CopyShareTextAsync() => await CopyAsync(ShareText, "Copied", ShareTitle);
+    private async Task CopyShareTextAsync() => await CopyAsync(ShareValue, "Copied", ShareTitle);
 
-    private void OpenShare(string title, string text, string hint)
+    private string ShareValue => IsShareJson ? _shareJson ?? "" : _shareLinkText;
+
+    [RelayCommand]
+    private void ShowShareFormat(string format)
+    {
+        IsShareJson = format == "json" && ShareHasJson;
+        var text = ShareValue;
+        // A whole subscription can be megabytes; the box only previews it, Copy and Save take all of it.
+        ShareText = text.Length > 4000 ? text[..4000] + "\n…" : text;
+        ShareHint = IsShareJson
+            ? "The complete config for v2rayN, v2rayNG, Xray or sing-box, with your settings left out."
+            : _shareLinkHint;
+        ShareQr = IsShareJson ? null : MakeQr(text);
+        ShareHasQr = ShareQr is not null;
+        if (IsShareLink && !ShareHasQr)
+            ShareHint = "Too long for a QR code; copy the text instead.";
+    }
+
+    [RelayCommand]
+    private async Task SaveShareFileAsync()
+    {
+        if (SaveTextFile is null) return;
+        try
+        {
+            var name = string.Concat(ProfileRow.StripFlags(ShareTitle).Split(Path.GetInvalidFileNameChars())).Trim();
+            if (await SaveTextFile((name.Length == 0 ? "neoray" : name) + (IsShareJson ? ".json" : ".txt"), ShareValue) is { } saved)
+                Toast("File saved", saved);
+        }
+        catch (Exception ex)
+        {
+            Toast("Couldn't save the file", ex.Message);
+        }
+    }
+
+    private void OpenShare(string title, string text, string hint, string? json = null)
     {
         ShareTitle = title;
-        ShareText = text;
-        ShareHint = hint;
-        ShareQr = MakeQr(text);
-        ShareHasQr = ShareQr is not null;
-        if (!ShareHasQr)
-            ShareHint = "Too long for a QR code; copy the text instead.";
+        (_shareLinkText, _shareLinkHint, _shareJson) = (text, hint, json);
+        OnPropertyChanged(nameof(ShareHasJson));
+        ShowShareFormat("link");
         IsShareSheetOpen = true;
     }
 

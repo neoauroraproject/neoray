@@ -185,6 +185,9 @@ public sealed class ConnectionService : IAsyncDisposable
 
             _safeguard.PrepareForConnect(useTun);
 
+            if (core == CoreKind.Xray)
+                await InsecureCertPin.ApplyAsync(profile, cancellationToken).ConfigureAwait(false);
+
             ChainHop? hop = null;
             if (chained)
             {

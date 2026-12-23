@@ -31,6 +31,7 @@ public partial class TrayMenu : Window
         {
             PlaceNear(_at);
             Activate();
+            Card.Classes.Add("in"); // glides in (Motion.axaml)
         };
         SizeChanged += (_, _) => PlaceNear(_at); // the speed row comes and goes
         Deactivated += (_, _) => Close();

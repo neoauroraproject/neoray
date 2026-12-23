@@ -35,6 +35,7 @@ public static class RowMenu
             new("IcEdit", "Edit server", () => vm.EditProfileCommand.ExecuteAsync(row.Id)),
             new("IcQr", "Share (QR code)", () => vm.ShareProfileCommand.ExecuteAsync(row.Id)),
             new("IcCopy", "Copy share link", () => vm.CopyProfileLinkCommand.ExecuteAsync(row.Id)),
+            new("IcFile", "Copy JSON config", () => vm.CopyProfileJsonCommand.ExecuteAsync(row.Id)),
             new("IcDuplicate", "Duplicate", () => vm.DuplicateProfileCommand.ExecuteAsync(row.Id)),
             null,
             new("IcActivity", "Ping · real delay", () => vm.TestProfilePingRealCommand.ExecuteAsync(row.Id)),
@@ -136,7 +137,8 @@ public static class RowMenu
         var flyout = new Flyout { Placement = PlacementMode.Pointer, ShowMode = FlyoutShowMode.Standard };
         flyout.FlyoutPresenterClasses.Add("menu");
 
-        var panel = new StackPanel { Width = 220, Spacing = 2 };
+        // As wide as its longest line: a fixed width cut the text in most languages.
+        var panel = new StackPanel { MinWidth = 220, Spacing = 2 };
         // No title row: it rendered as an empty band above the first item.
         _ = title;
 

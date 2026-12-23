@@ -118,6 +118,19 @@
                   </StackPanel>
                   <ToggleSwitch Grid.Column="1" Classes="sw" IsChecked="{Binding UpdateSubscriptionsOnStart}"/>
                 </Grid>
+                <Grid Classes="setting" ColumnDefinitions="*,Auto">
+                  <StackPanel Spacing="2" Margin="0,0,16,0">
+                    <TextBlock Classes="h3" Text="{l:T 'Send device ID to subscriptions'}"/>
+                    <TextBlock Classes="sub" Text="{l:T 'Some panels limit how many devices use a subscription (HWID) and refuse apps that don’t say which one they are. Sent only when a subscription is fetched.'}"/>
+                    <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding SendDeviceId}" HorizontalAlignment="Left">
+                      <TextBlock Classes="mono sub" Text="{Binding DeviceIdText}" FlowDirection="LeftToRight" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                      <Button Classes="icon" Command="{Binding CopyDeviceIdCommand}" ToolTip.Tip="{l:T 'Copy'}">
+                        <Path Classes="ic sm muted" Data="{StaticResource IcCopy}"/>
+                      </Button>
+                    </StackPanel>
+                  </StackPanel>
+                  <ToggleSwitch Grid.Column="1" Classes="sw" IsChecked="{Binding SendDeviceId}"/>
+                </Grid>
               </StackPanel>
             </Border>
           </StackPanel>

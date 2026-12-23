@@ -30,6 +30,7 @@ public static class ShareLinkWriter
             ProtocolType.TUIC => WriteUri(p, "tuic", $"{Esc(p.Uuid)}:{Esc(p.Password)}", TlsParams),
             ProtocolType.OpenVPN => VpnConfigParser.WriteOpenVpnLink(p),
             ProtocolType.L2TP or ProtocolType.IKEv2 or ProtocolType.SSTP or ProtocolType.PPTP => VpnConfigParser.WriteWindowsVpnLink(p),
+            _ when string.IsNullOrWhiteSpace(p.RawShareLink) => WriteFresh(p),
             _ => PatchEndpoint(p),
         };
     }
@@ -45,6 +46,7 @@ public static class ShareLinkWriter
         if (p.Type == ProtocolType.VLESS)
             q.Set("encryption", string.IsNullOrWhiteSpace(p.Encryption) ? "none" : p.Encryption);
         q.Set("flow", p.Flow);
+        SetInsecure(p, q, "allowInsecure");
         q.Set("sni", p.Sni, "peer");
         q.Set("fp", p.Fp, "fingerprint");
         q.Set("alpn", p.Alpn);
@@ -66,14 +68,50 @@ public static class ShareLinkWriter
 
     private static void TlsParams(ProxyProfile p, LinkQuery q)
     {
+        SetInsecure(p, q, p.Type == ProtocolType.TUIC ? "allow_insecure" : "insecure");
         q.Set("sni", p.Sni, "peer");
         q.Set("alpn", p.Alpn);
+    }
+
+    private static void SetInsecure(ProxyProfile p, LinkQuery q, string key) =>
+        q.Set(key, ExtraJson.IsInsecure(p) ? "1" : null, ExtraJson.InsecureKeys);
+
+    /// <summary>A server that never had a link (it came from a JSON config): the extras become its parameters.</summary>
+    private static LinkQuery QueryFor(ProxyProfile p, string? stored)
+    {
+        var query = new LinkQuery(stored);
+        if (string.IsNullOrWhiteSpace(p.RawShareLink))
+        {
+            foreach (var (key, value) in ExtraJson.Pairs(p))
+                query.Set(key, value);
+        }
+        return query;
+    }
+
+    private static string? WriteFresh(ProxyProfile p)
+    {
+        var query = QueryFor(p, null);
+        switch (p.Type)
+        {
+            case ProtocolType.Socks or ProtocolType.Http:
+                var user = string.IsNullOrEmpty(p.Username) ? null : $"{Esc(p.Username)}:{Esc(p.Password)}";
+                return Compose(p.Type == ProtocolType.Socks ? "socks5" : "http", user, p.Address, p.Port, null, query.ToString(), p.Name);
+            case ProtocolType.WireGuard:
+                query.Set("publickey", p.PublicKey);
+                return Compose("wireguard", Esc(p.Password), p.Address, p.Port, null, query.ToString(), p.Name);
+            case ProtocolType.Hysteria:
+                TlsParams(p, query);
+                query.Set("auth", p.Password);
+                return Compose("hysteria", null, p.Address, p.Port, null, query.ToString(), p.Name);
+            default:
+                return null;
+        }
     }
 
     private static string WriteUri(ProxyProfile p, string scheme, string userInfo, Action<ProxyProfile, LinkQuery> fill)
     {
         var parts = LinkParts.Parse(p.RawShareLink);
-        var query = new LinkQuery(parts.Query);
+        var query = QueryFor(p, parts.Query);
         fill(p, query);
         return Compose(scheme, userInfo, p.Address, p.Port, parts.Path, query.ToString(), p.Name);
     }
@@ -133,7 +171,11 @@ public static class ShareLinkWriter
         obj["id"] = p.Uuid ?? string.Empty;
         obj["scy"] = string.IsNullOrWhiteSpace(p.Encryption) ? "auto" : p.Encryption;
         obj["net"] = network;
-        obj["type"] ??= "none";
+        obj["type"] ??= ExtraJson.Get(p, "headerType", "type") ?? "none";
+        foreach (var key in ExtraJson.InsecureKeys)
+            obj.Remove(key);
+        if (ExtraJson.IsInsecure(p))
+            obj["allowInsecure"] = "1";
         obj["host"] = p.Host ?? string.Empty;
         obj["path"] = (grpc ? p.ServiceName ?? p.Path : p.Path) ?? string.Empty;
         obj["tls"] = string.IsNullOrWhiteSpace(p.Security) || p.Security == "none" ? string.Empty : p.Security;
@@ -155,7 +197,7 @@ public static class ShareLinkWriter
         var user = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{p.Encryption}:{p.Password}"))
             .TrimEnd('=').Replace('+', '-').Replace('/', '_');
         // Legacy ss://BASE64(all) links have no '@'; their query (plugin) is still kept.
-        return Compose("ss", user, p.Address, p.Port, parts.UserInfo is null ? null : parts.Path, parts.Query, p.Name);
+        return Compose("ss", user, p.Address, p.Port, parts.UserInfo is null ? null : parts.Path, QueryFor(p, parts.Query).ToString(), p.Name);
     }
 
     // ── helpers ────────────────────────────────────────────────────────────

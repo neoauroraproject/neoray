@@ -43,21 +43,35 @@
   </Style>
 
   <!-- What appears, unfolds: menus, the servers of an opened subscription, an update offer -->
+  <!-- These start hidden and glide in. A keyframe animation would only take over from the second frame on:
+       the first one showed the finished menu, which then vanished and came back (a blink). -->
   <Style Selector="Window.motion FlyoutPresenter.menu">
-    <Style.Animations>
-      <Animation Duration="0:0:0.18" Easing="CubicEaseOut" FillMode="None">
-        <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0" /><Setter Property="TranslateTransform.Y" Value="8" /></KeyFrame>
-        <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1" /><Setter Property="TranslateTransform.Y" Value="0" /></KeyFrame>
-      </Animation>
-    </Style.Animations>
+    <Setter Property="Opacity" Value="0" />
+    <Setter Property="RenderTransform" Value="translateY(8px)" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <DoubleTransition Property="Opacity" Duration="0:0:0.18" Easing="CubicEaseOut" />
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" Easing="CubicEaseOut" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Window.motion FlyoutPresenter.menu.in">
+    <Setter Property="Opacity" Value="1" />
+    <Setter Property="RenderTransform" Value="translateY(0px)" />
+  </Style>
+  <Style Selector="Window.motion Border.offer, Window.motion ItemsControl.unfold">
+    <Setter Property="Opacity" Value="0" />
+    <Setter Property="RenderTransform" Value="translateY(-8px)" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <DoubleTransition Property="Opacity" Duration="0:0:0.26" Easing="CubicEaseOut" />
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.26" Easing="CubicEaseOut" />
+      </Transitions>
+    </Setter>
   </Style>
   <Style Selector="Window.motion Border.offer[IsVisible=True], Window.motion ItemsControl.unfold[IsVisible=True]">
-    <Style.Animations>
-      <Animation Duration="0:0:0.26" Easing="CubicEaseOut" FillMode="None">
-        <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0" /><Setter Property="TranslateTransform.Y" Value="-8" /></KeyFrame>
-        <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1" /><Setter Property="TranslateTransform.Y" Value="0" /></KeyFrame>
-      </Animation>
-    </Style.Animations>
+    <Setter Property="Opacity" Value="1" />
+    <Setter Property="RenderTransform" Value="translateY(0px)" />
   </Style>
   <Style Selector="Window.motion Path.chev">
     <Setter Property="Transitions">
@@ -78,11 +92,17 @@
 
   <!-- The tray menu rises from the taskbar -->
   <Style Selector="Window.motion Border.tray-card">
-    <Style.Animations>
-      <Animation Duration="0:0:0.2" Easing="CubicEaseOut" FillMode="None">
-        <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0" /><Setter Property="TranslateTransform.Y" Value="14" /></KeyFrame>
-        <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1" /><Setter Property="TranslateTransform.Y" Value="0" /></KeyFrame>
-      </Animation>
-    </Style.Animations>
+    <Setter Property="Opacity" Value="0" />
+    <Setter Property="RenderTransform" Value="translateY(14px)" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <DoubleTransition Property="Opacity" Duration="0:0:0.2" Easing="CubicEaseOut" />
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.2" Easing="CubicEaseOut" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Window.motion Border.tray-card.in">
+    <Setter Property="Opacity" Value="1" />
+    <Setter Property="RenderTransform" Value="translateY(0px)" />
   </Style>
 </Styles>

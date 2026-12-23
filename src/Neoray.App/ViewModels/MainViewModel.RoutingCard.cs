@@ -33,8 +33,9 @@ public partial class MainViewModel
 
     public string RoutingDetail => RoutingMode switch
     {
-        RoutingMode.Global => Loc.T("No country goes direct"),
+        RoutingMode.Global when !(AppsInForce && IsAppsOnly) => Loc.T("No country goes direct"),
         RoutingMode.Direct => Loc.T("Nothing uses the VPN"),
+        _ when AppsInForce && IsAppsOnly => Loc.F("Only {0} through the VPN", ProgramsText),
         _ => HasActiveDirectCountries ? Loc.F("{0}: direct · the rest: VPN", DirectNames) : Loc.T("All countries go through the VPN"),
     };
 
@@ -44,15 +45,20 @@ public partial class MainViewModel
         rules == 0 ? text : text + " · " + (rules == 1 ? Loc.T("1 rule of yours") : Loc.F("{0} rules of yours", rules));
 
     /// <summary>The "direct" lane on the Routing page.</summary>
-    public string DirectLaneText => WithRules(RoutingMode switch
+    public string DirectLaneText => AppsInForce && IsAppsOnly ? Loc.T("All other programs") : WithApps(WithRules(RoutingMode switch
     {
         RoutingMode.Global => Loc.T("Nothing"),
         RoutingMode.Direct => Loc.T("All traffic"),
         _ => HasActiveDirectCountries ? Loc.F("Sites of {0}", DirectNames) : Loc.T("Only your home network"),
-    }, RuleCount(RuleAction.Direct));
+    }, RuleCount(RuleAction.Direct)));
+
+    /// <summary>The flags explain "sites of…"; beside "all other programs" they would only confuse.</summary>
+    public bool ShowLaneFlags => !(AppsInForce && IsAppsOnly);
+
+    private string WithApps(string text) => AppsInForce && IsAppsSkip ? text + " · " + ProgramsText : text;
 
     /// <summary>The "VPN" lane.</summary>
-    public string VpnLaneText => WithRules(RoutingMode switch
+    public string VpnLaneText => AppsInForce && IsAppsOnly ? Loc.F("Only {0}", ProgramsText) : WithRules(RoutingMode switch
     {
         RoutingMode.Global => Loc.T("All traffic"),
         RoutingMode.Direct => Loc.T("Nothing"),
@@ -61,6 +67,7 @@ public partial class MainViewModel
 
     private void NotifyRoutingCard()
     {
+        NotifyApps();
         OnPropertyChanged(nameof(ActiveDirectCountries));
         OnPropertyChanged(nameof(HasActiveDirectCountries));
         OnPropertyChanged(nameof(NoActiveDirectCountries));
@@ -68,6 +75,7 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(RoutingIcon));
         OnPropertyChanged(nameof(RoutingDetail));
         OnPropertyChanged(nameof(DirectLaneText));
+        OnPropertyChanged(nameof(ShowLaneFlags));
         OnPropertyChanged(nameof(VpnLaneText));
     }
 

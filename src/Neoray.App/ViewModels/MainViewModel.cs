@@ -346,7 +346,7 @@ public partial class MainViewModel : ObservableObject
         "TunAddress", "TunDisablePrivateBypass", "CorePreference", "ExtraCorePath", "MuxEnabled", "FragmentEnabled", "GeoSource", "UpdateRepo", "AutoCheckUpdate",
         "StartWithSystem", "AutoConnectOnStart", "HideOnStart", "StartMinimal", "MotionEnabled", "Theme", "Language", "HotkeyShow", "HotkeyToggleProxy", "HotkeyToggleTun",
         "WebDavUrl", "WebDavUser", "WebDavPass", "SafeguardEnabled", "SafeguardSyncTimezone", "SafeguardSyncRegion", "SafeguardBlockLocation", "SafeguardKillSwitch", "SafeguardDnsLeakTest", "SafeguardMonitorSeconds",
-        "PingMethodDisplay", "PingTestUrl", "SpeedTestUrl", "SpeedTestSeconds", "PingConcurrency", "UpdateSubscriptionsOnStart", "LanguageDisplay"
+        "PingMethodDisplay", "PingTestUrl", "SpeedTestUrl", "SpeedTestSeconds", "PingConcurrency", "UpdateSubscriptionsOnStart", "SendDeviceId", "LanguageDisplay"
     };
 
     private bool _loadingSettings;
@@ -810,6 +810,7 @@ public partial class MainViewModel : ObservableObject
         ConnectionMode = ((!value) ? ConnectionMode.Tun : ConnectionMode.Proxy);
         NotifyKillSwitch();
         NotifySpeedAvailability();
+        NotifyRoutingCard();
         PersistModeAsync();
     }
 
@@ -854,6 +855,7 @@ public partial class MainViewModel : ObservableObject
     {
         LoadProfileSettings(s);
         LoadDirectCountries(s);
+        LoadApps(s);
         ConnectionMode = s.ConnectionMode;
         IsProxyMode = s.ConnectionMode == ConnectionMode.Proxy;
         RoutingMode = s.RoutingMode;
@@ -1399,6 +1401,9 @@ public partial class MainViewModel : ObservableObject
             {
                 failed++;
                 StatusMessage = ex.Message;
+                // The panel's own answer (device limit): refreshing again won't help, so say it out loud.
+                if (ex is Neoray.Engine.Services.SubscriptionDeviceException)
+                    Toast(Groups.FirstOrDefault(g => g.Id == id)?.Name ?? "Subscription", ex.Message);
             }
         }
         await RefreshListsAsync();
@@ -1424,7 +1429,7 @@ public partial class MainViewModel : ObservableObject
         method.Equals("Tcp", StringComparison.OrdinalIgnoreCase) ? "TCP ping" : "Real delay";
 
     /// <summary>
-    /// Pings every server in a group (or all) at the same time, PingConcurrency at once.
+    /// Pings every server in a group (or all), in rounds of PingConcurrency.
     /// <paramref name="method"/> null = the method chosen in Settings.
     /// </summary>
     private async Task PingScopeAsync(string? groupId, string? method)
@@ -1457,45 +1462,36 @@ public partial class MainViewModel : ObservableObject
         int ok = 0;
         (string Name, int Ms)? best = null;
         StatusMessage = $"{kind} · {label} · testing {scoped.Count} servers…";
-        using var gate = new SemaphoreSlim(Math.Clamp(settings.PingConcurrency, 1, 64));
+        void Show(ProfileEntity entity, int? ms)
+        {
+            done++;
+            if (ms is int v && v > 0)
+            {
+                ok++;
+                if (best == null || v < best.Value.Ms)
+                {
+                    best = (ProfileRow.StripFlags(entity.Name), v);
+                }
+            }
+            ProfileRow? row = Profiles.FirstOrDefault((ProfileRow p) => p.Id == entity.Id);
+            if (row != null)
+            {
+                row.LatencyMs = ms;
+                row.IsPingTesting = false;
+            }
+            StatusMessage = $"{kind} · {label} · {done}/{scoped.Count}";
+        }
+
         try
         {
-            IEnumerable<Task> tasks = scoped.Select(async entity =>
-            {
-                await gate.WaitAsync();
-                int? ms = null;
-                try
-                {
-                    ms = await Task.Run(() => _engine.SpeedTest.MeasureAndStoreAsync(entity, _engine.Database, settings, method));
-                }
-                catch (Exception ex)
-                {
-                    FileLog.Write("ping", ex.Message);
-                }
-                finally
-                {
-                    gate.Release();
-                }
-
-                // Back on the UI thread (the awaits above resume on it).
-                done++;
-                if (ms is int v && v > 0)
-                {
-                    ok++;
-                    if (best == null || v < best.Value.Ms)
-                    {
-                        best = (ProfileRow.StripFlags(entity.Name), v);
-                    }
-                }
-                ProfileRow? row = Profiles.FirstOrDefault((ProfileRow p) => p.Id == entity.Id);
-                if (row != null)
-                {
-                    row.LatencyMs = ms;
-                    row.IsPingTesting = false;
-                }
-                StatusMessage = $"{kind} · {label} · {done}/{scoped.Count}";
-            });
-            await Task.WhenAll(tasks);
+            await Task.Run(() => _engine.SpeedTest.MeasureManyAsync(scoped, _engine.Database, settings, method,
+                (entity, ms) => Dispatcher.UIThread.Post(() => Show(entity, ms))));
+            // Let the last posted results land before the summary below.
+            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+        }
+        catch (Exception ex)
+        {
+            FileLog.Write("ping", ex.Message);
         }
         finally
         {

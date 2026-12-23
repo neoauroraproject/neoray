@@ -88,10 +88,18 @@ public partial class MainViewModel
 
     partial void OnLanguageChanged(string value) => OnPropertyChanged(nameof(LanguageDisplay));
 
+    /// <summary>Tell panels which device asks, for subscriptions with a device limit (HWID).</summary>
+    [ObservableProperty] private bool _sendDeviceId = true;
+
+    public string DeviceIdText => _engine.Subscriptions.Device?.Id ?? "";
+
+    [RelayCommand]
+    private Task CopyDeviceIdAsync() => CopyAsync(DeviceIdText, "Copied", Loc.T("Device ID"));
+
     private static readonly string[] TestSettingNames =
     {
         nameof(PingMethodDisplay), nameof(PingTestUrl), nameof(SpeedTestUrl), nameof(SpeedTestSeconds),
-        nameof(PingConcurrency), nameof(UpdateSubscriptionsOnStart),
+        nameof(PingConcurrency), nameof(UpdateSubscriptionsOnStart), nameof(SendDeviceId),
     };
 
     private void LoadTestSettings(AppSettings s)
@@ -102,6 +110,7 @@ public partial class MainViewModel
         SpeedTestSeconds = s.SpeedTestSeconds;
         PingConcurrency = s.PingConcurrency;
         UpdateSubscriptionsOnStart = s.UpdateSubscriptionsOnStart;
+        SendDeviceId = s.SendDeviceId;
     }
 
     private void WriteTestSettings(AppSettings s)
@@ -112,6 +121,7 @@ public partial class MainViewModel
         s.SpeedTestSeconds = (int)Math.Clamp(SpeedTestSeconds, 5, 120);
         s.PingConcurrency = (int)Math.Clamp(PingConcurrency, 1, 64);
         s.UpdateSubscriptionsOnStart = UpdateSubscriptionsOnStart;
+        s.SendDeviceId = SendDeviceId;
     }
 
     [RelayCommand]

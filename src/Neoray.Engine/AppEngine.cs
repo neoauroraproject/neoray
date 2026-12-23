@@ -27,7 +27,7 @@ public sealed class AppEngine : IAsyncDisposable
         Traffic = new TrafficMonitor();
         Connection = new ConnectionService(
             Paths, Database, CoreSelector, SingBoxConfig, XrayConfig, CoreHost, SystemProxy, Tun, Connectivity, Safeguard, Traffic, GeoRules);
-        Subscriptions = new SubscriptionService(Database);
+        Subscriptions = new SubscriptionService(Database) { Device = WindowsDevice.Read() };
         Accounting = new TrafficAccountant(Database, Traffic, Connection);
         Assets = new AssetDownloader(Paths);
         SpeedTest = new SpeedTestService(Paths);

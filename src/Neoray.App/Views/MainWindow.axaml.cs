@@ -39,6 +39,7 @@ public partial class MainWindow : Window
         _vm.ReadClipboard = ReadClipboardAsync;
         _vm.ReadClipboardFiles = ReadClipboardFilesAsync;
         _vm.SaveLockedFile = SaveLockedFileAsync;
+        _vm.SaveTextFile = SaveTextFileAsync;
         _vm.WriteClipboard = WriteClipboardAsync;
         _vm.IsWindowOnScreen = () => IsVisible && WindowState != WindowState.Minimized;
         DataContext = _vm;
@@ -131,6 +132,26 @@ public partial class MainWindow : Window
                 stream.SetLength(0);
             await stream.WriteAsync(bytes);
         }
+        return file.Name;
+    }
+
+    /// <summary>Save shared text (a JSON config) where the user picks.</summary>
+    private async Task<string?> SaveTextFileAsync(string suggestedName, string text)
+    {
+        var extension = Path.GetExtension(suggestedName).TrimStart('.');
+        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            SuggestedFileName = suggestedName,
+            DefaultExtension = extension,
+            ShowOverwritePrompt = true,
+            FileTypeChoices = [new FilePickerFileType(extension.ToUpperInvariant()) { Patterns = ["*." + extension] }],
+        });
+        if (file is null)
+            return null;
+        await using var stream = await file.OpenWriteAsync();
+        if (stream.CanSeek)
+            stream.SetLength(0);
+        await stream.WriteAsync(System.Text.Encoding.UTF8.GetBytes(text));
         return file.Name;
     }
 

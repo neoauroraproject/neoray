@@ -56,6 +56,9 @@ public sealed class CoreSelector
             return CoreKind.SingBox;
         if (RequiresXray(profile))
             return CoreKind.Xray;
+        // Xray dropped "allow insecure"; sing-box still has it.
+        if (ProfileExtras.Insecure(profile))
+            return CoreKind.SingBox;
 
         return settings.CorePreference;
     }

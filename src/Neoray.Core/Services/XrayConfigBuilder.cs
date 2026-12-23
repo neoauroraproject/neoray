@@ -93,6 +93,29 @@ public sealed class XrayConfigBuilder
         return root.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
     }
 
+    /// <summary>One server as a complete config to share ("remarks" is the name other apps show).</summary>
+    public static JsonObject BuildStandalone(ProxyProfile profile, int port) => new()
+    {
+        ["remarks"] = profile.Name,
+        ["log"] = new JsonObject { ["loglevel"] = "warning" },
+        ["inbounds"] = new JsonArray
+        {
+            new JsonObject
+            {
+                ["tag"] = "socks", ["listen"] = "127.0.0.1", ["port"] = port, ["protocol"] = "socks",
+                ["settings"] = new JsonObject { ["udp"] = true },
+                ["sniffing"] = new JsonObject { ["enabled"] = true, ["destOverride"] = new JsonArray("http", "tls", "quic") },
+            },
+            new JsonObject { ["tag"] = "http", ["listen"] = "127.0.0.1", ["port"] = port + 1, ["protocol"] = "http" },
+        },
+        ["outbounds"] = new JsonArray
+        {
+            BuildProxyOutbound(profile),
+            new JsonObject { ["tag"] = DirectTag, ["protocol"] = "freedom" },
+            new JsonObject { ["tag"] = BlockTag, ["protocol"] = "blackhole" },
+        },
+    };
+
     /// <summary>
     /// Minimal Xray for a TUN chain: one SOCKS inbound on loopback, everything to the server.
     /// Routing, DNS and country rules stay with sing-box in front of it.

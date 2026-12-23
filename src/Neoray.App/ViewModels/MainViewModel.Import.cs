@@ -49,14 +49,15 @@ public partial class MainViewModel
             {
                 ImportKind.Subscription => "Subscription link: servers will be fetched and kept up to date",
                 ImportKind.Links => count == 1 ? "1 server link found" : $"{count} server links found",
-                ImportKind.Unknown => "Paste server links, a subscription URL, or a whole .ovpn / WireGuard .conf file",
+                ImportKind.Json => count == 1 ? Loc.T("JSON config: 1 server found") : Loc.F("JSON config: {0} servers found", count),
+                ImportKind.Unknown => "Paste server links, a subscription URL, a JSON config, or a whole .ovpn / WireGuard .conf file",
                 _ => "",
             };
         }
     }
 
     public bool ImportIsSubscription => Classify(ImportText, out _) == ImportKind.Subscription;
-    public bool ImportLooksValid => Classify(ImportText, out _) is ImportKind.Links or ImportKind.Subscription or ImportKind.Unknown or ImportKind.ConfigFile
+    public bool ImportLooksValid => Classify(ImportText, out _) is ImportKind.Links or ImportKind.Subscription or ImportKind.Unknown or ImportKind.ConfigFile or ImportKind.Json
                                     && !string.IsNullOrWhiteSpace(ImportText);
 
 
@@ -208,7 +209,10 @@ public partial class MainViewModel
                     continue;
                 }
                 var content = await File.ReadAllTextAsync(path); // detects UTF-8/16 BOMs like before
-                parts.Add(VpnConfigParser.ParseConfigFile(content, Path.GetFileNameWithoutExtension(path))?.RawShareLink ?? content);
+                var title = Path.GetFileNameWithoutExtension(path);
+                // An Xray / sing-box JSON becomes its servers' links, so several files can go in together.
+                var json = string.Join('\n', JsonConfigParser.Parse(content, title).Select(p => p.RawShareLink).OfType<string>());
+                parts.Add(json.Length > 0 ? json : VpnConfigParser.ParseConfigFile(content, title)?.RawShareLink ?? content);
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
@@ -276,7 +280,7 @@ public partial class MainViewModel
             var list = await _engine.ImportAsync(text);
             if (list.Count == 0)
             {
-                Toast("No servers found", "Nothing Neoray can use: paste server links, a subscription URL, or an OpenVPN / WireGuard config file.");
+                Toast("No servers found", "Nothing Neoray can use: paste server links, a subscription URL, a JSON config, or an OpenVPN / WireGuard file.");
                 return false;
             }
 
@@ -337,11 +341,13 @@ public partial class MainViewModel
         }
     }
 
-    private enum ImportKind { Empty, Links, Subscription, Unknown, ConfigFile }
+    private enum ImportKind { Empty, Links, Subscription, Unknown, ConfigFile, Json }
 
     private static readonly string[] Schemes =
         ["vless://", "vmess://", "trojan://", "ss://", "ssr://", "hy2://", "hysteria2://", "hysteria://", "tuic://", "wireguard://", "wg://", "anytls://", "socks://",
          "openvpn://", "ovpn://", "l2tp://", "ikev2://", "sstp://", "pptp://", "http://", "https://"];
+
+    private static (string? Text, int Count) _jsonCount;
 
     private static ImportKind Classify(string? text, out int links)
     {
@@ -353,6 +359,15 @@ public partial class MainViewModel
         {
             links = 1;
             return ImportKind.ConfigFile;
+        }
+
+        if (JsonConfigParser.LooksLikeJson(text))
+        {
+            // Asked several times per keystroke and a panel's JSON can be large: read each text once.
+            if (_jsonCount.Text != text)
+                _jsonCount = (text, JsonConfigParser.Parse(text).Count);
+            links = _jsonCount.Count;
+            return links > 0 ? ImportKind.Json : ImportKind.Unknown;
         }
 
         var lines = text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);

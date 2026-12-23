@@ -109,7 +109,7 @@
               <Path Classes="ic sm" Data="{StaticResource IcMore}" Fill="{DynamicResource InkBrush}"/>
               <Button.Flyout>
                 <Flyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="menu" Opened="OnFlyoutOpened">
-                  <StackPanel Width="250" Spacing="2">
+                  <StackPanel MinWidth="250" Spacing="2">
                     <Button Classes="menu-item" Click="OnMenuItemClick" Command="{Binding PingGroupRealCommand}" CommandParameter="{Binding SelectedGroupTab.Id}">
                       <StackPanel Orientation="Horizontal" Spacing="12"><Path Classes="ic sm" Data="{StaticResource IcActivity}"/><TextBlock Text="{l:T 'Ping all · real delay'}" FontSize="14"/></StackPanel>
                     </Button>
@@ -361,9 +361,12 @@
                   <Path Classes="ic sm" Data="{StaticResource IcMore}" Fill="{DynamicResource InkBrush}"/>
                   <Button.Flyout>
                     <Flyout Placement="TopEdgeAlignedRight" FlyoutPresenterClasses="menu" Opened="OnFlyoutOpened">
-                      <StackPanel Width="210" Spacing="2">
+                      <StackPanel MinWidth="210" Spacing="2">
                         <Button Classes="menu-item" Click="OnMenuItemClick" Command="{Binding CopyProfileLinkCommand}" CommandParameter="{Binding ViewedRow.Id}">
                           <StackPanel Orientation="Horizontal" Spacing="12"><Path Classes="ic sm" Data="{StaticResource IcCopy}"/><TextBlock Text="{l:T 'Copy link'}" FontSize="14"/></StackPanel>
+                        </Button>
+                        <Button Classes="menu-item" Click="OnMenuItemClick" Command="{Binding CopyProfileJsonCommand}" CommandParameter="{Binding ViewedRow.Id}">
+                          <StackPanel Orientation="Horizontal" Spacing="12"><Path Classes="ic sm" Data="{StaticResource IcFile}"/><TextBlock Text="{l:T 'Copy JSON config'}" FontSize="14"/></StackPanel>
                         </Button>
                         <Button Classes="menu-item" Click="OnMenuItemClick" Command="{Binding DuplicateProfileCommand}" CommandParameter="{Binding ViewedRow.Id}">
                           <StackPanel Orientation="Horizontal" Spacing="12"><Path Classes="ic sm" Data="{StaticResource IcDuplicate}"/><TextBlock Text="{l:T 'Duplicate'}" FontSize="14"/></StackPanel>

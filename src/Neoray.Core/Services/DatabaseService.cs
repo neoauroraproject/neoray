@@ -1,3 +1,4 @@
+using Neoray.Protocols.Parsing;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using Neoray.Engine.Models;
@@ -488,11 +489,20 @@ public sealed partial class DatabaseService : IAsyncDisposable, IDisposable
 
             p.Id = old.Id;
             p.LatencyMs ??= old.LatencyMs;
-            if (string.IsNullOrEmpty(p.Country))
+            try
             {
-                try { p.Country = ProfileMapper.ToProxyProfile(old).Country; }
-                catch { /* old row unreadable: no flag to keep */ }
+                var before = ProfileMapper.ToProxyProfile(old);
+                if (string.IsNullOrEmpty(p.Country))
+                    p.Country = before.Country;
+                // The certificate switch the user set by hand outlives a subscription refresh.
+                if (ExtraJson.Get(before, ExtraJson.UserInsecureKey) is { } choice)
+                {
+                    ExtraJson.SetInsecure(p, choice == "1");
+                    p.RawShareLink = ShareLinkWriter.Write(p) ?? p.RawShareLink;
+                    ExtraJson.Set(p, ExtraJson.UserInsecureKey, choice);
+                }
             }
+            catch { /* old row unreadable: nothing to keep */ }
         }
     }
 

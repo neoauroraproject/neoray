@@ -803,14 +803,29 @@ public sealed class SingBoxConfigBuilder
 
         rules.Add(new JsonObject { ["ip_is_private"] = true, ["outbound"] = DirectTag });
 
+        var appRule = mode == RoutingMode.Direct ? null : BuildAppRule(settings);
         if (mode == RoutingMode.Smart && routeRules is not null)
         {
-            foreach (var rule in routeRules.Where(r => r.Enabled).OrderBy(r => r.SortOrder))
+            // With programs chosen, blocking still counts for all of them; the other rules don't pull a
+            // program out of the lane it was put in.
+            var ordered = routeRules.Where(r => r.Enabled).OrderBy(r => r.SortOrder).ToList();
+            if (appRule is not null)
             {
-                var mapped = MapRule(rule);
-                if (mapped is not null)
-                    rules.Add(mapped);
+                foreach (var rule in ordered.Where(r => r.Action == RuleAction.Block))
+                    AddMapped(rule);
+                rules.Add(appRule);
+                ordered.RemoveAll(r => r.Action == RuleAction.Block);
             }
+            foreach (var rule in ordered)
+                AddMapped(rule);
+        }
+        else if (appRule is not null)
+            rules.Add(appRule);
+
+        void AddMapped(RouteRule rule)
+        {
+            if (MapRule(rule) is { } mapped)
+                rules.Add(mapped);
         }
 
         var ruleSets = new JsonArray();
@@ -835,6 +850,64 @@ public sealed class SingBoxConfigBuilder
         if (ruleSets.Count > 0)
             route["rule_set"] = ruleSets;
         return route;
+    }
+
+    /// <summary>
+    /// The chosen programs skip the VPN, or everything but them does. Matched on the end of the path
+    /// because sing-box compares plain process names case by case and Windows doesn't.
+    /// </summary>
+    private static JsonObject? BuildAppRule(AppSettings settings)
+    {
+        var names = (settings.RoutedApps ?? [])
+            .Select(a => a.Trim()[(a.Trim().LastIndexOfAny(['\\', '/']) + 1)..]).Where(a => a.Length > 0).ToList();
+        if (settings.AppRouting == AppRoutingMode.Off || names.Count == 0)
+            return null;
+
+        var only = settings.AppRouting == AppRoutingMode.Only;
+        if (only)
+        {
+            // Neoray checks the exit address and pings through the tunnel; its own traffic stays in it.
+            names.Add("neoray.exe");
+            if (Path.GetFileName(Environment.ProcessPath) is { Length: > 0 } self)
+                names.Add(self);
+        }
+        var rule = new JsonObject
+        {
+            ["process_path_regex"] = new JsonArray(names.Distinct(StringComparer.OrdinalIgnoreCase)
+                .Select(n => (JsonNode)JsonValue.Create($@"(?i)(^|[\\/]){System.Text.RegularExpressions.Regex.Escape(n)}$")!).ToArray()),
+        };
+        if (only)
+            rule["invert"] = true;
+        rule["outbound"] = DirectTag;
+        return rule;
+    }
+
+    /// <summary>One server as a complete config to share: local ports in front, nothing else of this PC.</summary>
+    public static JsonObject BuildStandalone(ProxyProfile profile, int port)
+    {
+        // sing-box has no field for a name; the tag is what other apps show.
+        var tag = string.IsNullOrWhiteSpace(profile.Name) || profile.Name is DirectTag ? ProxyTag : profile.Name;
+        var proxy = BuildProxyOutbound(profile);
+        proxy["tag"] = tag;
+        var root = new JsonObject
+        {
+            ["log"] = new JsonObject { ["level"] = "warn" },
+            ["dns"] = new JsonObject { ["servers"] = new JsonArray(new JsonObject { ["type"] = "local", ["tag"] = "local" }) },
+            ["inbounds"] = new JsonArray(new JsonObject
+            {
+                ["type"] = "mixed", ["tag"] = "mixed-in", ["listen"] = "127.0.0.1", ["listen_port"] = port,
+            }),
+            ["outbounds"] = new JsonArray(new JsonObject { ["type"] = "direct", ["tag"] = DirectTag }),
+            ["route"] = new JsonObject
+            {
+                ["auto_detect_interface"] = true, ["default_domain_resolver"] = "local", ["final"] = tag,
+            },
+        };
+        if (profile.Type == ProtocolType.WireGuard)
+            root["endpoints"] = new JsonArray(proxy);
+        else
+            ((JsonArray)root["outbounds"]!).Insert(0, proxy);
+        return root;
     }
 
     /// <summary>

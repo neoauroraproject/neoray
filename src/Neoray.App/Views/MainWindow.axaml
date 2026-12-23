@@ -150,7 +150,7 @@
                 </Border>
                 <StackPanel Spacing="2">
                   <TextBlock Classes="h3" Text="{l:T 'Choose a file'}"/>
-                  <TextBlock Classes="sub" TextWrapping="Wrap" Text="{l:T '.neoray, .ovpn, WireGuard .conf or a list. Or drag files onto this window.'}"/>
+                  <TextBlock Classes="sub" TextWrapping="Wrap" Text="{l:T 'JSON, .neoray, .ovpn, WireGuard .conf or a list. Or drag files onto this window.'}"/>
                 </StackPanel>
               </StackPanel>
             </Button>
@@ -448,6 +448,13 @@
                   <TextBox Classes="field mono" Text="{Binding Alpn}" Watermark="{l:T 'h2,http/1.1'}"/>
                 </StackPanel>
               </Grid>
+              <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowInsecure}">
+                <StackPanel Spacing="2" Margin="0,0,16,0">
+                  <TextBlock Classes="h3" Text="{l:T 'Allow insecure'}"/>
+                  <TextBlock Classes="sub" TextWrapping="Wrap" Text="{l:T 'Connect without checking the server’s certificate. Only for a server you trust whose certificate is self-signed; otherwise someone in between can read your traffic.'}"/>
+                </StackPanel>
+                <ToggleSwitch Grid.Column="1" Classes="sw" IsChecked="{Binding AllowInsecure}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+              </Grid>
               <StackPanel Spacing="6" IsVisible="{Binding ShowTransport}">
                 <StackPanel Spacing="6" IsVisible="{Binding ShowTlsFields}">
                   <TextBlock Classes="eyebrow" Text="{l:T 'Fingerprint'}"/>
@@ -584,12 +591,25 @@
               <Path Classes="ic" Data="{StaticResource IcClose}"/>
             </Button>
           </Grid>
+          <Border Classes="seg" HorizontalAlignment="Center" IsVisible="{Binding ShareHasJson}" FlowDirection="{Binding TextFlow}">
+            <StackPanel Orientation="Horizontal" Spacing="2">
+              <Button Classes.on="{Binding IsShareLink}" Command="{Binding ShowShareFormatCommand}" CommandParameter="link" Content="{l:T 'Link'}"/>
+              <Button Classes.on="{Binding IsShareJson}" Command="{Binding ShowShareFormatCommand}" CommandParameter="json" Content="{l:T 'JSON config'}"/>
+            </StackPanel>
+          </Border>
           <Border IsVisible="{Binding ShareHasQr}" HorizontalAlignment="Center" Background="#FFFFFF" CornerRadius="{DynamicResource RadiusTile}" Padding="12">
             <Image Source="{Binding ShareQr}" Width="260" Height="260" RenderOptions.BitmapInterpolationMode="None"/>
           </Border>
-          <TextBox Classes="field area mono" Text="{Binding ShareText}" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="120" Height="NaN"/>
+          <TextBox Classes="field area mono" Text="{Binding ShareText}" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="120" Height="NaN" IsVisible="{Binding IsShareLink}"/>
+          <TextBox Classes="field area mono" Text="{Binding ShareText}" IsReadOnly="True" TextWrapping="NoWrap" Height="300" Margin="0,0,6,0" IsVisible="{Binding IsShareJson}"/>
           <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
-            <Button Classes="btn ghost" Content="{l:T 'Close'}" Command="{Binding CloseSheetsCommand}"/>
+            <Button Classes="btn ghost" Command="{Binding SaveShareFileCommand}" IsVisible="{Binding IsShareJson}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Path Classes="ic sm" Data="{StaticResource IcFile}"/>
+                <TextBlock Text="{l:T 'Save as file'}" FontWeight="SemiBold"/>
+              </StackPanel>
+            </Button>
+            <Button Classes="btn ghost" Content="{l:T 'Close'}" Command="{Binding CloseSheetsCommand}" IsVisible="{Binding IsShareLink}"/>
             <Button Classes="btn primary" Command="{Binding CopyShareTextCommand}">
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <Path Classes="ic sm" Data="{StaticResource IcClipboard}"/>
