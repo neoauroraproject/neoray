@@ -50,6 +50,7 @@ public partial class MainViewModel
         NewRulePattern = "";
         await RefreshListsAsync();
         OnPropertyChanged(nameof(HasRules));
+        NotifyRoutingCard();
         await ApplyRoutingChangeAsync();
     }
 
@@ -60,6 +61,7 @@ public partial class MainViewModel
         await _engine.Database.DeleteRouteRuleAsync(id);
         await RefreshListsAsync();
         OnPropertyChanged(nameof(HasRules));
+        NotifyRoutingCard();
         await ApplyRoutingChangeAsync();
     }
 
@@ -74,7 +76,7 @@ public partial class MainViewModel
         }
         catch (Exception ex)
         {
-            Toast("Couldn't apply the rule", ex.Message);
+            Toast("Couldn't apply the new routing", ex.Message);
         }
     }
 

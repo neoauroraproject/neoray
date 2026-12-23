@@ -142,6 +142,8 @@ public sealed class AssetDownloader : IDisposable
         await DownloadFileAsync(geoIp, _paths.GeoIpDat, progress, "geoip.dat", cancellationToken).ConfigureAwait(false);
         await DownloadFileAsync(geoSite, _paths.GeoSiteDat, progress, "geosite.dat", cancellationToken).ConfigureAwait(false);
 
+        // No longer the version ComponentUpdateService wrote down.
+        TryDelete(Path.Combine(_paths.Geo, "version.txt"));
         // Also copy into bin for Xray default lookup.
         TryCopy(_paths.GeoIpDat, Path.Combine(_paths.Bin, "geoip.dat"));
         TryCopy(_paths.GeoSiteDat, Path.Combine(_paths.Bin, "geosite.dat"));
@@ -157,7 +159,7 @@ public sealed class AssetDownloader : IDisposable
         await DownloadGeoAsync(progress, cancellationToken, geoSource).ConfigureAwait(false);
     }
 
-    private static string ResolveGeoRepo(string? geoSource) =>
+    internal static string ResolveGeoRepo(string? geoSource) =>
         (geoSource ?? string.Empty).Trim().ToLowerInvariant() switch
         {
             "chocolate4u" => "Chocolate4U/Iran-v2ray-rules",
@@ -199,10 +201,12 @@ public sealed class AssetDownloader : IDisposable
             return 0; // a developer build: the old first-run download still covers it
 
         string id;
+        string? geoVersion;
         try
         {
             using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(manifest));
             id = doc.RootElement.TryGetProperty("id", out var v) ? v.GetString() ?? "" : "";
+            geoVersion = doc.RootElement.TryGetProperty("geo", out var g) ? g.GetString() : null;
         }
         catch (System.Text.Json.JsonException)
         {
@@ -246,6 +250,9 @@ public sealed class AssetDownloader : IDisposable
 
         if (!failed)
             File.WriteAllText(BundleStamp, id);
+        // Which release the lists are from ("repo@tag"), for the update check.
+        if (!failed && !sameBundle && geoVersion?.Contains('@') == true)
+            File.WriteAllText(Path.Combine(_paths.Geo, "version.txt"), geoVersion);
         return copied;
     }
 

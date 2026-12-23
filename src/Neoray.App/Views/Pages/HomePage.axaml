@@ -22,10 +22,6 @@
       <Setter Property="Margin" Value="0,0,0,5"/>
       <Setter Property="FontSize" Value="13"/>
     </Style>
-    <!-- Narrow windows: profile chips show only their icon (the tooltip names them) -->
-    <Style Selector="ItemsControl.icons Button.profile-chip TextBlock">
-      <Setter Property="IsVisible" Value="False"/>
-    </Style>
     <Style Selector="Border.traffic TextBlock.big">
       <Setter Property="FontSize" Value="34"/>
     </Style>
@@ -101,7 +97,7 @@
               <TextBlock Text="{Binding ConnectTargetText, Converter={x:Static conv:LocText.Instance}}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
               <TextBlock Classes="sub" Classes.picked="{Binding HasAutoPick}" Text="{Binding ConnectTargetMeta, Converter={x:Static conv:LocText.Instance}}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"/>
             </StackPanel>
-            <Path Grid.Column="2" Classes="ic sm" Data="{StaticResource IcArrowRight}"/>
+            <Path Grid.Column="2" Classes="ic sm dir" Data="{StaticResource IcArrowRight}"/>
           </Grid>
         </Button>
       </Grid>
@@ -124,9 +120,13 @@
           <Grid ColumnDefinitions="*,Auto">
             <StackPanel Spacing="2">
               <TextBlock Classes="eyebrow" Text="{l:T 'Overall speed'}"/>
-              <TextBlock Classes="sub" FontSize="12" IsVisible="{Binding HasSpeedHistory}">
-                <Run Text="{l:T 'Last 30 min · peak'}"/><Run Text=" "/><Run Text="{Binding SpeedPeakText, Converter={x:Static conv:LocText.Instance}}"/><Run Text="  ·  "/><Run Text="{l:T 'this session'}"/><Run Text=" ↑"/><Run Text="{Binding UpTotalText}"/><Run Text=" ↓"/><Run Text="{Binding DownTotalText}"/>
-              </TextBlock>
+              <StackPanel Orientation="Horizontal" Spacing="5" IsVisible="{Binding HasSpeedHistory}">
+                <TextBlock Classes="sub" FontSize="12" Text="{l:T 'Last 30 min · peak'}"/>
+                <TextBlock Classes="sub" FontSize="12" FlowDirection="LeftToRight" Text="{Binding SpeedPeakText, Converter={x:Static conv:LocText.Instance}}"/>
+                <TextBlock Classes="sub" FontSize="12" Text="·"/>
+                <TextBlock Classes="sub" FontSize="12" Text="{l:T 'this session'}"/>
+                <TextBlock Classes="sub" FontSize="12" FlowDirection="LeftToRight" Text="{Binding SessionTotals}"/>
+              </StackPanel>
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="18" VerticalAlignment="Top">
               <StackPanel Orientation="Horizontal" Spacing="6">
@@ -167,7 +167,7 @@
                     ToolTip.Tip="{l:T 'Traffic through Neoray, by subscription and period'}">
               <StackPanel Orientation="Horizontal" Spacing="6">
                 <TextBlock Text="{l:T 'Details'}" FontWeight="SemiBold"/>
-                <Path Classes="ic sm" Data="{StaticResource IcArrowRight}"/>
+                <Path Classes="ic sm dir" Data="{StaticResource IcArrowRight}"/>
               </StackPanel>
             </Button>
           </Grid>
@@ -182,7 +182,7 @@
           <Grid RowDefinitions="Auto,*,Auto">
             <Grid ColumnDefinitions="*,Auto">
               <TextBlock Classes="eyebrow" Text="{l:T 'Ping'}"/>
-              <Path Grid.Column="1" Classes="ic sm chev" Data="{StaticResource IcArrowRight}"/>
+              <Path Grid.Column="1" Classes="ic sm chev dir" Data="{StaticResource IcArrowRight}"/>
             </Grid>
             <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
               <TextBlock Classes="big num" Text="{Binding PingValue, Converter={x:Static conv:LocText.Instance}}"/>
@@ -200,7 +200,7 @@
           <Grid RowDefinitions="Auto,*,Auto">
             <Grid ColumnDefinitions="*,Auto">
               <TextBlock Classes="eyebrow" Text="{l:T 'Protection'}"/>
-              <Path Grid.Column="1" Classes="ic sm chev" Data="{StaticResource IcArrowRight}"/>
+              <Path Grid.Column="1" Classes="ic sm chev dir" Data="{StaticResource IcArrowRight}"/>
             </Grid>
             <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" IsVisible="{Binding HasScore}">
               <TextBlock Classes="big" Text="{Binding ScoreText, Converter={x:Static conv:LocText.Instance}}"/>
@@ -219,7 +219,7 @@
           <Grid RowDefinitions="Auto,*,Auto">
             <Grid ColumnDefinitions="*,Auto">
               <TextBlock Classes="eyebrow" Text="{l:T 'Data left'}"/>
-              <Path Grid.Column="1" Classes="ic sm chev" Data="{StaticResource IcArrowRight}"/>
+              <Path Grid.Column="1" Classes="ic sm chev dir" Data="{StaticResource IcArrowRight}"/>
             </Grid>
             <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"
                         IsVisible="{Binding SelectedUsageCard.View.HasQuota, FallbackValue=False}">
@@ -285,38 +285,130 @@
         </Grid>
       </Border>
 
-      <!-- How Connect picks a server -->
-      <Border x:Name="ProfileCard" Grid.Row="3" Classes="card" Padding="12" Margin="0,12,0,0">
-        <Grid x:Name="ProfileGrid" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
-          <TextBlock x:Name="ProfileLabel" Classes="h3" Text="{l:T 'Profile'}" VerticalAlignment="Center" Margin="12,0,12,0"/>
-          <ItemsControl x:Name="ProfileChips" Grid.Column="1" ItemsSource="{Binding ConnectProfiles}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:ConnectProfileOption">
-                <Button Classes="profile-chip" Classes.on="{Binding IsSelected}" Margin="4,0" HorizontalAlignment="Stretch"
-                        ToolTip.Tip="{Binding Description, Converter={x:Static conv:LocText.Instance}}"
-                        Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).SelectConnectProfileCommand}"
-                        CommandParameter="{Binding Id}">
-                  <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Path Classes="ic sm" Data="{Binding IconKey, Converter={x:Static conv:ResourceGeometry.Instance}}"/>
-                    <TextBlock Text="{Binding Title, Converter={x:Static conv:LocText.Instance}}" VerticalAlignment="Center"/>
-                  </StackPanel>
-                </Button>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-
-          <!-- Smart and Gaming pick the server; you pick the country -->
-          <Button x:Name="LocationButton" Grid.Column="2" Classes="btn" Margin="4,0,0,0" IsVisible="{Binding UsesAutoServer}"
-                  ToolTip.Tip="{l:T 'Where the server should be'}">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <Path Classes="ic sm" Data="{StaticResource IcPin}"/>
-              <TextBlock Text="{Binding SmartLocationLabel, Converter={x:Static conv:LocText.Instance}}" MaxWidth="140" TextTrimming="CharacterEllipsis"/>
-            </StackPanel>
+      <!-- Two decisions, two cards: where traffic goes, and how the server is chosen -->
+      <Grid x:Name="ProfileCard" Grid.Row="3" ColumnDefinitions="*,12,*" Margin="0,12,0,0">
+        <Border Classes="card choice">
+          <Button x:Name="RouteButton" Classes="choice" ToolTip.Tip="{l:T 'What goes through the VPN'}">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <Border Classes="choice-ic">
+                <Path Classes="ic" Data="{Binding RoutingIcon, Converter={x:Static conv:ResourceGeometry.Instance}}"/>
+              </Border>
+              <StackPanel Grid.Column="1" Margin="14,0,8,0" VerticalAlignment="Center" Spacing="2">
+                <TextBlock Classes="eyebrow" Text="{l:T 'Routing'}"/>
+                <TextBlock Text="{Binding RoutingTitle}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Classes="sub" FontSize="12" Text="{Binding RoutingDetail}" TextTrimming="CharacterEllipsis"/>
+              </StackPanel>
+              <ItemsControl Grid.Column="2" ItemsSource="{Binding ActiveDirectCountries}" VerticalAlignment="Center" IsHitTestVisible="False">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="-10"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:DirectCountryOption">
+                    <Border Classes="flag ring"><Image Source="{Binding Code, Converter={x:Static conv:FlagConverter.Instance}}" RenderOptions.BitmapInterpolationMode="HighQuality"/></Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Grid>
             <Button.Flyout>
-              <Flyout Placement="TopEdgeAlignedRight" FlyoutPresenterClasses="menu">
+              <Flyout Placement="TopEdgeAlignedLeft" FlyoutPresenterClasses="menu">
+                <StackPanel Width="330" Spacing="2">
+                  <Button Classes="menu-item" Classes.sel="{Binding IsRouteSmart}" Click="OnMenuItemClick" Command="{Binding SetRoutingCommand}" CommandParameter="Smart">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                      <Path Classes="ic sm" Data="{StaticResource IcRoute}" Margin="0,0,12,0"/>
+                      <StackPanel Grid.Column="1" Spacing="1"><TextBlock Text="{l:T 'Smart'}" FontSize="13.5" FontWeight="SemiBold"/>
+                        <TextBlock Classes="sub" FontSize="12" Text="{l:T 'The countries below direct, the rest VPN'}"/></StackPanel>
+                      <Path Grid.Column="2" Classes="ic sm accent" Data="{StaticResource IcCheck}" IsVisible="{Binding IsRouteSmart}"/>
+                    </Grid>
+                  </Button>
+                  <Button Classes="menu-item" Classes.sel="{Binding IsRouteGlobal}" Click="OnMenuItemClick" Command="{Binding SetRoutingCommand}" CommandParameter="Global">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                      <Path Classes="ic sm" Data="{StaticResource IcGlobe}" Margin="0,0,12,0"/>
+                      <TextBlock Grid.Column="1" Text="{l:T 'Everything through the VPN'}" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                      <Path Grid.Column="2" Classes="ic sm accent" Data="{StaticResource IcCheck}" IsVisible="{Binding IsRouteGlobal}"/>
+                    </Grid>
+                  </Button>
+                  <Button Classes="menu-item" Classes.sel="{Binding IsRouteDirect}" Click="OnMenuItemClick" Command="{Binding SetRoutingCommand}" CommandParameter="Direct">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                      <Path Classes="ic sm dir" Data="{StaticResource IcArrowRight}" Margin="0,0,12,0"/>
+                      <TextBlock Grid.Column="1" Text="{l:T 'Everything direct'}" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                      <Path Grid.Column="2" Classes="ic sm accent" Data="{StaticResource IcCheck}" IsVisible="{Binding IsRouteDirect}"/>
+                    </Grid>
+                  </Button>
+                  <StackPanel IsVisible="{Binding IsRouteSmart}" Spacing="8" Margin="12,8,12,6">
+                    <TextBlock Classes="eyebrow" Text="{l:T 'Go direct for these countries'}"/>
+                    <ItemsControl ItemsSource="{Binding DirectCountries}">
+                      <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:DirectCountryOption">
+                          <Button Classes="country-chip" Classes.on="{Binding IsOn}" Margin="0,0,6,6" Padding="5,4,12,4"
+                                  Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ToggleDirectCountryCommand}" CommandParameter="{Binding Code}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                              <Border Classes="flag" Width="24" Height="24"><Image Source="{Binding Code, Converter={x:Static conv:FlagConverter.Instance}}" RenderOptions.BitmapInterpolationMode="HighQuality"/></Border>
+                              <TextBlock Text="{Binding Name, Converter={x:Static conv:LocText.Instance}}" FontWeight="SemiBold" FontSize="12.5" VerticalAlignment="Center"/>
+                            </StackPanel>
+                          </Button>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                  <Border Classes="divider" Margin="8,2"/>
+                  <Button Classes="menu-item" Click="OnMenuItemClick" Command="{Binding GoTabCommand}" CommandParameter="Routes">
+                    <StackPanel Orientation="Horizontal" Spacing="12"><Path Classes="ic sm" Data="{StaticResource IcSettings}"/><TextBlock Text="{l:T 'Rules and routing settings'}" FontSize="13.5"/></StackPanel>
+                  </Button>
+                </StackPanel>
+              </Flyout>
+            </Button.Flyout>
+          </Button>
+        </Border>
+
+        <Border Grid.Column="2" Classes="card choice">
+          <Panel>
+            <Button x:Name="ChoiceButton" Classes="choice" ToolTip.Tip="{l:T 'How Neoray picks the server'}">
+              <Grid ColumnDefinitions="Auto,*,Auto">
+                <Border Classes="choice-ic">
+                  <Path Classes="ic" Data="{Binding ServerChoiceIcon, Converter={x:Static conv:ResourceGeometry.Instance}}"/>
+                </Border>
+                <!-- The place under the title is a button of its own (below); this keeps its line free -->
+                <StackPanel Grid.Column="1" Margin="14,0,8,0" VerticalAlignment="Center" Spacing="2">
+                  <TextBlock Classes="eyebrow" Text="{l:T 'Server choice'}"/>
+                  <TextBlock Text="{Binding ServerChoiceTitle}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                  <Border Height="24"/>
+                </StackPanel>
+                <Path Grid.Column="2" Classes="ic sm muted" Data="{StaticResource IcChevronDown}" Margin="0,0,4,0"/>
+              </Grid>
+              <Button.Flyout>
+                <Flyout Placement="TopEdgeAlignedRight" FlyoutPresenterClasses="menu">
+                  <ItemsControl ItemsSource="{Binding ConnectProfiles}" Width="330">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:ConnectProfileOption">
+                        <Button Classes="menu-item" Classes.sel="{Binding IsSelected}" Click="OnMenuItemClick"
+                                Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).SelectConnectProfileCommand}" CommandParameter="{Binding Id}">
+                          <Grid ColumnDefinitions="Auto,*,Auto">
+                            <Path Classes="ic sm" Data="{Binding IconKey, Converter={x:Static conv:ResourceGeometry.Instance}}" Margin="0,0,12,0"/>
+                            <StackPanel Grid.Column="1" Spacing="1">
+                              <TextBlock Text="{Binding Title, Converter={x:Static conv:LocText.Instance}}" FontSize="13.5" FontWeight="SemiBold"/>
+                              <TextBlock Classes="sub" FontSize="12" Text="{Binding Description, Converter={x:Static conv:LocText.Instance}}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <Path Grid.Column="2" Classes="ic sm accent" Data="{StaticResource IcCheck}" IsVisible="{Binding IsSelected}" Margin="8,0,0,0"/>
+                          </Grid>
+                        </Button>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </Flyout>
+              </Button.Flyout>
+            </Button>
+
+            <!-- Smart and Gaming pick the server; you pick the country -->
+            <Button x:Name="LocationButton" Classes="place" IsVisible="{Binding UsesAutoServer}" ToolTip.Tip="{l:T 'Where the server should be'}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <Border Classes="flag" Width="16" Height="16" IsVisible="{Binding HasServerChoiceFlag}">
+                  <Image Source="{Binding ServerChoiceFlag, Converter={x:Static conv:FlagConverter.Instance}}" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                </Border>
+                <Path Classes="ic" Width="12" Height="12" Data="{StaticResource IcPin}" IsVisible="{Binding !HasServerChoiceFlag}"/>
+                <TextBlock Text="{Binding ServerChoicePlace}" MaxWidth="150" TextTrimming="CharacterEllipsis"/>
+                <Path Classes="ic" Width="9" Height="9" Data="{StaticResource IcChevronDown}"/>
+              </StackPanel>
+              <Button.Flyout>
+                <Flyout Placement="TopEdgeAlignedLeft" FlyoutPresenterClasses="menu">
                 <ScrollViewer MaxHeight="320" Width="260">
                   <ItemsControl ItemsSource="{Binding SmartLocations}">
                     <ItemsControl.ItemTemplate>
@@ -340,11 +432,22 @@
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
                 </ScrollViewer>
-              </Flyout>
-            </Button.Flyout>
-          </Button>
-        </Grid>
-      </Border>
+                </Flyout>
+              </Button.Flyout>
+            </Button>
+            <!-- Manual and Privacy use the server you picked: this opens the list -->
+            <Button Classes="place" IsVisible="{Binding !UsesAutoServer}" Command="{Binding GoTabCommand}" CommandParameter="Servers" ToolTip.Tip="{l:T 'Choose another server'}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <Border Classes="flag" Width="16" Height="16" IsVisible="{Binding HasServerChoiceFlag}">
+                  <Image Source="{Binding ServerChoiceFlag, Converter={x:Static conv:FlagConverter.Instance}}" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                </Border>
+                <TextBlock Text="{Binding ServerChoicePlace, Converter={x:Static conv:LocText.Instance}}" MaxWidth="150" TextTrimming="CharacterEllipsis"/>
+                <Path Classes="ic dir" Width="10" Height="10" Data="{StaticResource IcArrowRight}"/>
+              </StackPanel>
+            </Button>
+          </Panel>
+        </Border>
+      </Grid>
     </Grid>
     </ScrollViewer>
   </Grid>

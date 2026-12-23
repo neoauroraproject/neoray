@@ -12,7 +12,7 @@ public sealed class BoolToText : IValueConverter
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
         var parts = (parameter as string ?? "").Split('|');
-        return value is true ? parts[0] : parts.Length > 1 ? parts[1] : "";
+        return Neoray.App.Services.Loc.T(value is true ? parts[0] : parts.Length > 1 ? parts[1] : "");
     }
 
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>

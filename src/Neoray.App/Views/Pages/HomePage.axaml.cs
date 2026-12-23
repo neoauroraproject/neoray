@@ -12,7 +12,6 @@ public partial class HomePage : UserControl
     // Page widths (not window widths) where the layout changes.
     private const double FourAcrossFrom = 1000;
     private const double WideConnectFrom = 1200;
-    private const double OneRowProfilesFrom = 640;
 
     private bool? _fourAcross;
 
@@ -70,9 +69,6 @@ public partial class HomePage : UserControl
         }
 
         SizeTiles(width - connect - 16);
-
-        // Profile chips: icon-only when the right column is narrow, so the card stays one line.
-        ProfileChips.Classes.Set("icons", width - connect - 16 < OneRowProfilesFrom);
     }
 
     /// <summary>
@@ -105,7 +101,12 @@ public partial class HomePage : UserControl
     /// $parent-based Command binding.
     /// </summary>
     private void OnMenuItemClick(object? sender, RoutedEventArgs e) =>
-        Dispatcher.UIThread.Post(() => LocationButton.Flyout?.Hide());
+        Dispatcher.UIThread.Post(() =>
+        {
+            LocationButton.Flyout?.Hide();
+            RouteButton.Flyout?.Hide();
+            ChoiceButton.Flyout?.Hide();
+        });
 
     private void OnRowContext(object? sender, ContextRequestedEventArgs e) => RowMenu.OnServerContext(sender, e);
 

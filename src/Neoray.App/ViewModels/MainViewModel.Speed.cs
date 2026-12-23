@@ -1,4 +1,5 @@
 using System;
+using Neoray.App.Services;
 using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -63,7 +64,7 @@ public partial class MainViewModel
                 return "";
             var keep = VpnSpeed.Download / DirectSpeed.Download * 100;
             var ping = VpnSpeed.Ping - DirectSpeed.Ping;
-            return $"The VPN keeps {keep:0}% of your download speed and adds {Math.Max(0, ping):0} ms of ping.";
+            return Loc.F("The VPN keeps {0}% of your download speed and adds {1} ms of ping.", keep.ToString("0"), Math.Max(0, ping).ToString("0"));
         }
     }
 

@@ -111,7 +111,6 @@ public sealed class SingBoxConfigBuilder
             ["servers"] = servers,
             ["final"] = "remote",
             ["strategy"] = strategy,
-            ["independent_cache"] = true,
         };
 
         if (settings.FakeDns)

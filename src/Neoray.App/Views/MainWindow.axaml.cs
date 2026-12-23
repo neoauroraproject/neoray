@@ -8,6 +8,7 @@ using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Neoray.App.Motion;
 using Neoray.App.ViewModels;
 
@@ -43,13 +44,16 @@ public partial class MainWindow : Window
         DataContext = _vm;
 
         Opened += OnApplyStartupWindowState;
+        ScalingChanged += (_, _) => FitToScreen(); // the display scale changed, or the window moved to another screen
         // Narrow windows: drop the wordmark and the Paste label so the top bar never overlaps.
         SizeChanged += (_, e) =>
         {
             bool compact = e.NewSize.Width < 1080;
             Wordmark.IsVisible = !compact;
             PasteLabel.IsVisible = !compact;
+            EditFields.MaxHeight = Math.Clamp(e.NewSize.Height - 250, 220, 470); // Save stays on screen
         };
+        Classes.Set("motion", _vm.MotionEnabled);
         _vm.PropertyChanged += OnVmPropertyChanged;
         AddHandler(KeyDownEvent, OnGlobalKeyDown, RoutingStrategies.Tunnel);
 
@@ -172,7 +176,7 @@ public partial class MainWindow : Window
 
         MinWidth = Math.Min(MinWidth, availW);
         MinHeight = Math.Min(MinHeight, availH);
-        if (Width <= availW && Height <= availH)
+        if (WindowState != WindowState.Normal || (Width <= availW && Height <= availH))
             return;
 
         Width = Math.Min(Width, availW);
@@ -297,6 +301,24 @@ public partial class MainWindow : Window
 
     private void OnVmPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(MainViewModel.MotionEnabled))
+        {
+            Classes.Set("motion", _vm.MotionEnabled);
+            return;
+        }
+        if (e.PropertyName?.EndsWith("SheetOpen", StringComparison.Ordinal) == true)
+        {
+            // A sheet always opens at its top, wherever it was scrolled to last time.
+            foreach (var scroller in this.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("sheet"))
+                         .SelectMany(b => b.GetVisualDescendants().OfType<ScrollViewer>()))
+                scroller.ScrollToHome();
+            return;
+        }
+        if (e.PropertyName == nameof(MainViewModel.SettingsCategory) && _vm.SelectedTab == AppTab.Settings)
+        {
+            Dispatcher.UIThread.Post(() => PlayCards(from: 1), DispatcherPriority.Loaded); // the category list itself stays put
+            return;
+        }
         if (e.PropertyName != nameof(MainViewModel.SelectedTab))
             return;
 
@@ -305,35 +327,36 @@ public partial class MainWindow : Window
             if (_vm.SelectedTab == _lastTab)
                 return;
             _lastTab = _vm.SelectedTab;
-            PlayPageTransition();
-        });
+            PlayCards();
+        }, DispatcherPriority.Loaded);
     }
 
-    /// <summary>The incoming page rises a few pixels while fading in.</summary>
-    private void PlayPageTransition()
+    /// <summary>The cards of the page that just opened rise into place one after another, top first.</summary>
+    private void PlayCards(int from = 0)
     {
-        var host = this.FindControl<Panel>("ContentHost");
-        if (host is null || !MotionSystem.IsEnabled)
+        if (!_vm.MotionEnabled || this.FindControl<Panel>("ContentHost") is not { } host)
             return;
 
-        var anim = new Animation
+        var cards = host.GetVisualDescendants().OfType<Border>()
+            .Where(b => (b.Classes.Contains("card") || b.Classes.Contains("tile") || b.Classes.Contains("subcard")) && b.IsEffectivelyVisible
+                        // Only the outer ones: a tile inside a card moves with it.
+                        && !b.GetVisualAncestors().TakeWhile(a => a != host).OfType<Border>().Any(p => p.Classes.Contains("card") || p.Classes.Contains("tile")))
+            .Skip(from).Take(10).ToList();
+        for (var i = 0; i < cards.Count; i++)
         {
-            Duration = TimeSpan.FromMilliseconds(360),
-            Easing = new CubicEaseOut(),
-            Children =
+            var anim = new Animation
             {
-                new KeyFrame
+                Duration = TimeSpan.FromMilliseconds(380),
+                Delay = TimeSpan.FromMilliseconds(i * 32),
+                FillMode = FillMode.Backward, // hidden while it waits its turn, untouched afterwards
+                Easing = new CubicEaseOut(),
+                Children =
                 {
-                    Cue = new Cue(0),
-                    Setters = { new Setter(OpacityProperty, 0d), new Setter(TranslateTransform.YProperty, 14d) },
+                    new KeyFrame { Cue = new Cue(0), Setters = { new Setter(OpacityProperty, 0d), new Setter(TranslateTransform.YProperty, 16d) } },
+                    new KeyFrame { Cue = new Cue(1), Setters = { new Setter(OpacityProperty, 1d), new Setter(TranslateTransform.YProperty, 0d) } },
                 },
-                new KeyFrame
-                {
-                    Cue = new Cue(1),
-                    Setters = { new Setter(OpacityProperty, 1d), new Setter(TranslateTransform.YProperty, 0d) },
-                },
-            },
-        };
-        try { _ = anim.RunAsync(host); } catch { /* ignore */ }
+            };
+            _ = anim.RunAsync(cards[i]);
+        }
     }
 }

@@ -83,8 +83,15 @@ public sealed class AppSettings
     /// <summary>Countries (geoip/geosite codes such as "ir") that bypass the tunnel in Smart routing.</summary>
     public List<string> DirectCountries { get; set; } = ["ir"];
 
-    /// <summary>stable | beta | nightly</summary>
+    /// <summary>stable | beta</summary>
     public string UpdateChannel { get; set; } = "stable";
+
+    /// <summary>stable | beta, for the sing-box and Xray cores.</summary>
+    public string SingBoxChannel { get; set; } = "stable";
+    public string XrayChannel { get; set; } = "stable";
+
+    /// <summary>Persian was just chosen and routing set for Iran: say so once after the restart.</summary>
+    public bool AnnounceIranRouting { get; set; }
 
     public bool AutoCheckUpdate { get; set; } = true;
 
@@ -102,6 +109,9 @@ public sealed class AppSettings
 
     public string ProxyBypass { get; set; } =
         "localhost;127.*;10.*;172.16.*;172.17.*;172.18.*;172.19.*;172.20.*;172.21.*;172.22.*;172.23.*;172.24.*;172.25.*;172.26.*;172.27.*;172.28.*;172.29.*;172.30.*;172.31.*;192.168.*;<local>";
+
+    /// <summary>Windows notifications when the VPN connects, disconnects or drops.</summary>
+    public bool WindowsNotifications { get; set; } = true;
 
     public string HotkeyShow { get; set; } = "Ctrl+Shift+N";
 

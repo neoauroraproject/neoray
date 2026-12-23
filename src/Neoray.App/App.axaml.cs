@@ -51,7 +51,9 @@ public partial class App : Application
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            desktop.MainWindow = new MainWindow();
+            var window = new MainWindow();
+            desktop.MainWindow = window;
+            StartTray(window);
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
             desktop.MainWindow.Closing += (_, e) =>
@@ -109,21 +111,56 @@ public partial class App : Application
     private static MainWindow? MainWindow =>
         (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow as MainWindow;
 
-    private void OnTrayClicked(object? sender, EventArgs e) => ShowWindow();
+    private static Services.TrayIconHost? _tray;
+    private static TrayMenu? _trayMenu;
 
-    private void OnTrayShow(object? sender, EventArgs e) => ShowWindow();
-
-    private void OnTrayToggle(object? sender, EventArgs e)
+    /// <summary>The icon next to the clock: click opens the window, right click our own menu.</summary>
+    private void StartTray(MainWindow window)
     {
-        Dispatcher.UIThread.Post(() => MainWindow?.ViewModel?.ConnectToggleCommand.Execute(null));
+        if (!OperatingSystem.IsWindows())
+            return;
+        try
+        {
+            var tray = new Services.TrayIconHost();
+            _tray = tray;
+            tray.Clicked += ShowWindow;
+            tray.NotificationClicked += ShowWindow;
+            tray.MenuRequested += at =>
+            {
+                _trayMenu?.Close();
+                var menu = new TrayMenu(at, tab =>
+                {
+                    ShowWindow();
+                    window.ViewModel.SelectedTab = tab;
+                }) { DataContext = window.ViewModel };
+                menu.Closed += (_, _) => { if (_trayMenu == menu) _trayMenu = null; };
+                _trayMenu = menu;
+                menu.Show();
+            };
+            var vm = window.ViewModel;
+            vm.ShowWindowsNotification = (title, body, problem) =>
+                tray.Notify(title, body, problem ? Services.NotifyKind.Warning : Services.NotifyKind.Info);
+            void Tip() => tray.SetTip("Neoray · " + Services.Loc.Message(vm.HomeTitle)
+                + (vm.IsConnected ? "\n" + Services.Loc.Message(vm.ConnectTargetText) : ""));
+            vm.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName is nameof(vm.HomeTitle) or nameof(vm.ConnectTargetText))
+                    Tip();
+            };
+            Tip();
+        }
+        catch (Exception ex)
+        {
+            Services.FileLog.Write("tray", ex.Message);
+        }
     }
-
-    private void OnTrayQuit(object? sender, EventArgs e) => Quit();
 
     /// <summary>Disconnects, tears down the engine and exits (tray Quit, restart as Administrator).</summary>
     public static void Quit()
     {
         _quitting = true;
+        _tray?.Dispose(); // or the icon lingers until the pointer passes over it
+        _tray = null;
         if (Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             try { Engine.DisconnectAsync().Wait(2000); } catch { /* ignore */ }

@@ -67,11 +67,36 @@ public static partial class Loc
     }
 
     public static string T(string english) =>
-        _table is not null && _table.TryGetValue(english, out var t) ? t : english;
+        _table is not null && (_table.TryGetValue(english, out var t) || _table.TryGetValue(english.Replace('\u2019', '\''), out t)) ? t : english;
 
     /// <summary>A template with values: Loc.F("{0} servers", 3) → "۳ سرور" in Persian.</summary>
     public static string F(string template, params object?[] args) =>
-        string.Format(System.Globalization.CultureInfo.InvariantCulture, T(template), args);
+        string.Format(System.Globalization.CultureInfo.InvariantCulture, T(template),
+            IsRtl ? args.Select(a => a is string s && SizeText().IsMatch(s) ? Size(s) : a).ToArray() : args);
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"^\d+(\.\d+)? [KMGT]?B$")]
+    private static partial System.Text.RegularExpressions.Regex SizeText();
+
+    /// <summary>
+    /// "275.0 GB" for use inside a sentence: the unit in words for Persian, because a Latin unit in
+    /// right-to-left text drags the number to its other side.
+    /// </summary>
+    public static string Size(string size)
+    {
+        var at = size.IndexOf(' ');
+        if (!IsRtl || at < 0) return size;
+        var number = size[..at];
+        if (number.EndsWith(".0", StringComparison.Ordinal)) number = number[..^2];
+        return number + " " + size[(at + 1)..] switch
+        {
+            "B" => "بایت",
+            "KB" => "کیلوبایت",
+            "MB" => "مگابایت",
+            "GB" => "گیگابایت",
+            "TB" => "ترابایت",
+            var unit => unit,
+        };
+    }
 
     /// <summary>
     /// For messages: the whole text if the table has it, otherwise each sentence that it has
@@ -80,7 +105,7 @@ public static partial class Loc
     public static string Message(string? english)
     {
         if (string.IsNullOrEmpty(english) || _table is null) return english ?? "";
-        if (_table.TryGetValue(english, out var whole)) return whole;
+        if (T(english) is var whole && !ReferenceEquals(whole, english)) return whole;
         var parts = System.Text.RegularExpressions.Regex.Split(english, @"(?<=[.!?:])\s+");
         if (parts.Length < 2) return english;
         return string.Join(" ", parts.Select(p => _table.TryGetValue(p, out var t) ? t : p));
@@ -577,7 +602,7 @@ public static partial class Loc
         ["{0} days ago"] = "{0} روز پیش",
         ["yesterday"] = "دیروز",
         ["Updated {0}"] = "به‌روزشده {0}",
-        ["{0} left of {1}"] = "{0} باقی‌مانده از {1}",
+        ["{0} left of {1}"] = "{0} از {1} باقی مانده",
         ["Unlimited · {0} used"] = "نامحدود · {0} مصرف‌شده",
         ["Unlimited data"] = "حجم نامحدود",
         ["Unlimited"] = "نامحدود",
@@ -744,14 +769,14 @@ public static partial class Loc
         ["Not protected"] = "امن نیستی",
         ["Running leak tests…"] = "در حال اجرای تست نشت…",
         ["Exposed · real IP visible"] = "IP واقعی‌ات پیداست",
-        ["Off · traffic can fall back to your real IP"] = "خاموش · ترافیک ممکن است به IP واقعی برگردد",
+        ["Off · traffic can fall back to your real IP"] = "خاموش · شاید IP خودت دیده شود",
         ["Active · leaks are blocked"] = "فعال · نشتی مسدود است",
         ["Works in TUN mode only"] = "فقط در حالت TUN کار می‌کند",
         ["Not active"] = "غیرفعال",
         ["Armed · engages on connect"] = "آماده · با اتصال روشن می‌شود",
         ["TUN only"] = "فقط TUN",
         ["Armed"] = "آماده",
-        ["Traffic may fall back to your real IP"] = "ترافیک ممکن است به IP واقعی برگردد",
+        ["Traffic may fall back to your real IP"] = "شاید IP خودت دیده شود",
         ["Blocks all traffic if the tunnel drops"] = "اگر تونل قطع شود همه ترافیک مسدود می‌شود",
         ["Switch to TUN mode to enable it"] = "برای فعال‌سازی به حالت TUN برو",
         ["Not engaged on this connection"] = "در این اتصال فعال نیست",
@@ -927,6 +952,157 @@ public static partial class Loc
         ["Your connection is back."] = "اتصالت برگشت.",
         ["Reconnecting…"] = "در حال اتصال دوباره…",
         ["Reconnecting"] = "اتصال دوباره",
+        ["1 rule of yours"] = "یک قانون تو",
+        ["{0} rules of yours"] = "{0} قانون تو",
+        ["All countries go through the VPN"] = "همه کشورها از VPN رد می‌شوند",
+        ["All other traffic"] = "بقیه ترافیک",
+        ["All traffic"] = "همه ترافیک",
+        ["Banks, shops and government sites of these countries skip the VPN, so they keep working and stay fast."] = "سایت‌های بانکی، فروشگاهی و دولتی این کشورها از VPN رد نمی‌شوند؛ برای همین باز می‌شوند و سریع می‌مانند.",
+        ["Beta"] = "بتا",
+        ["Stable"] = "پایدار",
+        ["Nightly"] = "شبانه",
+        ["Change routing"] = "تغییر مسیریابی",
+        ["Check"] = "بررسی",
+        ["Couldn't apply the new routing"] = "مسیریابی جدید اعمال نشد",
+        ["Couldn't save the settings"] = "تنظیمات ذخیره نشد",
+        ["Download and install"] = "دانلود و نصب",
+        ["Downloading… {0}%"] = "در حال دانلود… {0}٪",
+        ["Installing…"] = "در حال نصب…",
+        ["Everything direct"] = "همه چیز مستقیم",
+        ["Everything else"] = "هر چیز دیگر",
+        ["Everything through the VPN"] = "همه چیز از VPN",
+        ["Goes direct"] = "مستقیم می‌رود",
+        ["How Neoray picks the server"] = "روش انتخاب سرور",
+        ["Iranian sites open directly, everything else goes through the VPN."] = "سایت‌های ایرانی مستقیم باز می‌شوند و بقیه از VPN رد می‌شوند.",
+        ["Routing is set for Iran"] = "مسیریابی روی ایران تنظیم شد",
+        ["It has no servers in it."] = "هیچ سروری در آن نیست.",
+        ["The 1 server in it is deleted from Neoray too."] = "تنها سرور داخل آن هم از Neoray حذف می‌شود.",
+        ["The {0} servers in it are deleted from Neoray too."] = "{0} سرور داخل آن هم از Neoray حذف می‌شود.",
+        ["It also stops updating. You can add the same link again later."] = "به‌روزرسانی آن هم متوقف می‌شود. بعداً می‌توانی همان لینک را دوباره اضافه کن.",
+        ["This can't be undone."] = "این کار برگشت ندارد.",
+        ["Remove “{0}”?"] = "«{0}» حذف شود؟",
+        ["“{0}” and its 1 server are gone."] = "«{0}» و تنها سرور آن حذف شد.",
+        ["“{0}” and its {1} servers are gone."] = "«{0}» و {1} سرور آن حذف شد.",
+        ["Kill switch is on: internet blocked"] = "کیل سوییچ فعال شد: اینترنت بسته است",
+        ["The VPN dropped. Nothing leaves this PC until Neoray reconnects."] = "اتصال VPN افتاد. تا وصل شدن دوباره، چیزی از این کامپیوتر بیرون نمی‌رود.",
+        ["The VPN dropped"] = "اتصال VPN افتاد",
+        ["Neoray is reconnecting. Until then, traffic may use your own connection."] = "Neoray در حال اتصال دوباره است. تا آن موقع ممکن است ترافیک از اینترنت خودت برود.",
+        ["Traffic now uses your own internet connection."] = "حالا ترافیک از اینترنت خودت می‌رود.",
+        ["Through {0}"] = "از طریق {0}",
+        ["Most private. Local sites are a little slower."] = "بیشترین حریم خصوصی. سایت‌های داخلی کمی کندتر می‌شوند.",
+        ["Neoray app"] = "برنامه Neoray",
+        ["The program itself"] = "خود برنامه",
+        ["Neoray reconnected so they take effect."] = "Neoray دوباره وصل شد تا اعمال شوند.",
+        ["New version available: {0}"] = "نسخه جدید آمده: {0}",
+        ["No country goes direct"] = "هیچ کشوری مستقیم نیست",
+        ["Not installed"] = "نصب نیست",
+        ["Nothing is installed until you say so."] = "تا خودت نخواهی چیزی نصب نمی‌شود.",
+        ["Nothing uses the VPN"] = "هیچ چیز از VPN رد نمی‌شود",
+        ["Only your home network"] = "فقط شبکه خانگی",
+        ["Open Neoray"] = "باز کردن Neoray",
+        ["Quit Neoray"] = "خروج از Neoray",
+        ["Routing: {0}"] = "مسیریابی: {0}",
+        ["Rules and routing settings"] = "قانون‌ها و تنظیمات مسیریابی",
+        ["Server choice"] = "انتخاب سرور",
+        ["Server choice: {0}"] = "انتخاب سرور: {0}",
+        ["Settings saved"] = "تنظیمات ذخیره شد",
+        ["Settings applied"] = "تنظیمات اعمال شد",
+        ["Sites of {0}"] = "سایت‌های {0}",
+        ["Startup and notifications"] = "شروع برنامه و اعلان‌ها",
+        ["Tells you when a new Neoray is out."] = "وقتی نسخه جدید Neoray بیاید خبر می‌دهد.",
+        ["The VPN stays connected but nothing uses it. Handy for comparing speeds."] = "VPN وصل می‌ماند ولی چیزی از آن رد نمی‌شود. برای مقایسه سرعت خوب است.",
+        ["The countries below direct, the rest VPN"] = "کشورهای پایین مستقیم، بقیه از VPN",
+        ["The countries below go direct, everything else uses the VPN. Recommended."] = "کشورهای پایین مستقیم می‌روند و بقیه از VPN. پیشنهاد ما همین است.",
+        ["The download didn't finish. Try again."] = "دانلود کامل نشد. دوباره امتحان کن.",
+        ["The new version couldn't connect, so the old one is back."] = "نسخه جدید وصل نشد، برای همین نسخه قبلی برگشت.",
+        ["The new version doesn't start on this PC. The old one stays."] = "نسخه جدید روی این کامپیوتر اجرا نمی‌شود. نسخه قبلی می‌ماند.",
+        ["The downloaded file does not match the release checksum."] = "فایل دانلودشده با امضای نسخه نمی‌خواند.",
+        ["Update to {0}"] = "به‌روزرسانی به {0}",
+        ["Updates"] = "به‌روزرسانی‌ها",
+        ["What goes through the VPN"] = "چه چیزی از VPN رد شود",
+        ["What uses the VPN"] = "چه چیزی از VPN استفاده کند",
+        ["When the VPN connects, disconnects or drops, even with the window closed."] = "وقتی VPN وصل، قطع یا دچار افت شود؛ حتی با پنجره بسته.",
+        ["Windows notifications"] = "اعلان‌های ویندوز",
+        ["Windows didn't let the files be replaced. Restart Neoray and try again."] = "ویندوز اجازه جایگزینی فایل‌ها را نداد. Neoray را دوباره باز کن و امتحان کن.",
+        ["Windows reserved the old ports, so Neoray now listens on {0} (HTTP {1})."] = "ویندوز پورت‌های قبلی را گرفته بود؛ Neoray حالا روی {0} کار می‌کند (HTTP {1}).",
+        ["You have the newest version"] = "جدیدترین نسخه را داری",
+        ["Couldn't reach GitHub. Try again."] = "به گیت‌هاب نرسیدیم. دوباره امتحان کن.",
+        ["Couldn't reach GitHub. Connect first, then try again."] = "به گیت‌هاب نرسیدیم. اول وصل شو و دوباره امتحان کن.",
+        ["GitHub is busy for your address. Try again in an hour."] = "گیت‌هاب فعلاً به آی‌پی تو جواب نمی‌دهد. یک ساعت دیگر امتحان کن.",
+        ["sing-box core"] = "هسته sing-box",
+        ["Xray core"] = "هسته Xray",
+        ["GeoIP and GeoSite"] = "GeoIP و GeoSite",
+        ["Runs the VPN tunnel and most servers"] = "تونل VPN و بیشتر سرورها با این کار می‌کنند",
+        ["Used by servers that need Xray"] = "برای سرورهایی که به Xray نیاز دارند",
+        ["Lists that tell which site belongs to which country"] = "فهرست‌هایی که می‌گویند هر سایت مال کدام کشور است",
+        ["{0} added"] = "{0} اضافه شد",
+        ["{0} goes direct now"] = "{0} حالا مستقیم است",
+        ["{0} goes through the VPN now"] = "{0} حالا از VPN می‌رود",
+        ["{0} is out; download it from GitHub."] = "{0} آمده؛ از گیت‌هاب دانلودش کن.",
+        ["{0} is ready."] = "{0} آماده است.",
+        ["{0} servers added"] = "{0} سرور اضافه شد",
+        ["{0} servers ready. Updates on its own."] = "{0} سرور آماده است. خودش به‌روز می‌شود.",
+        ["{0} updated"] = "{0} به‌روز شد",
+        ["{0} was not updated"] = "{0} به‌روز نشد",
+        ["{0} was saved. It returned no servers yet; try Refresh later."] = "{0} ذخیره شد. هنوز سروری نداد؛ بعداً به‌روزرسانی را بزن.",
+        ["{0}: direct · the rest: VPN"] = "{0} مستقیم · بقیه از VPN",
+        ["{0}: {1} servers ready. Updates every {2} h."] = "{0}: {1} سرور آماده است. هر {2} ساعت به‌روز می‌شود.",
+        ["Whole system"] = "کل سیستم",
+        ["PAC script"] = "اسکریپت PAC",
+        ["System"] = "سیستم",
+        ["Light"] = "روشن",
+        ["Dark"] = "تیره",
+        ["Mixed"] = "ترکیبی",
+        ["IPv4 first"] = "اول IPv4",
+        ["IPv6 first"] = "اول IPv6",
+        ["IPv4 only"] = "فقط IPv4",
+        ["IPv6 only"] = "فقط IPv6",
+        ["Reconnect to apply it."] = "برای اعمال، دوباره وصل شو.",
+        ["ready"] = "آماده",
+        ["missing"] = "نیست",
+        ["AI services"] = "سرویس‌های هوش مصنوعی",
+        ["Leak tests"] = "تست نشت",
+        ["Check through the VPN"] = "بررسی از داخل VPN",
+        ["Check my real connection"] = "بررسی اتصال واقعی خودم",
+        ["Opens from this exit · {0} ms"] = "از این سرور باز می‌شود · {0} میلی‌ثانیه",
+        ["{0} of {1} open from {2}."] = "{0} سرویس از {1} تا از {2} باز می‌شود.",
+        ["{0} of {1} open from {2}. Blocked: {3}."] = "{0} سرویس از {1} تا از {2} باز می‌شود. مسدود: {3}.",
+        ["this server"] = "این سرور",
+        ["your real connection"] = "اتصال واقعی تو",
+        ["Check failed: {0}"] = "بررسی نشد: {0}",
+        ["Safeguard check failed: {0}"] = "بررسی محافظ انجام نشد: {0}",
+        ["Have a {0} code?"] = "کد {0} داری؟",
+        ["Enter the code {0} gave you. Your servers are added and kept up to date; nothing else to type."] = "کدی را که از {0} گرفتی وارد کن. سرورهایت اضافه می‌شوند و به‌روز می‌مانند؛ چیز دیگری لازم نیست.",
+        ["Works until {0}."] = "تا {0} کار می‌کند.",
+        ["Lock all {0} servers of {1} in one file"] = "قفل کردن هر {0} سرور «{1}» در یک فایل",
+        ["Only Neoray can open this {0}. Add a password next time for real protection."] = "فقط Neoray می‌تواند این {0} را باز کند. دفعه بعد برای محافظت واقعی رمز بگذار.",
+        ["Only Neoray can open this {0}, with the password. Send the password separately."] = "فقط Neoray و با رمز می‌تواند این {0} را باز کند. رمز را جدا بفرست.",
+        ["file"] = "فایل",
+        ["link"] = "لینک",
+        ["The VPN keeps {0}% of your download speed and adds {1} ms of ping."] = "با VPN، {0} درصد سرعت دانلودت می‌ماند و {1} میلی‌ثانیه به پینگ اضافه می‌شود.",
+        ["Couldn't check usage: {0}"] = "مصرف بررسی نشد: {0}",
+        ["Usage updated for {0} subscription(s)"] = "مصرف {0} اشتراک به‌روز شد",
+        ["Usage updated for {0}, {1} failed"] = "مصرف {0} اشتراک به‌روز شد، {1} تا نشد",
+        ["Last used {0}"] = "آخرین استفاده {0}",
+        ["OpenVPN config: {0}. Add a username and password afterwards if it needs one"] = "کانفیگ OpenVPN: {0}. اگر لازم داشت، بعداً نام کاربری و رمز را اضافه کن",
+        ["WireGuard config: {0}"] = "کانفیگ WireGuard: {0}",
+        ["Exit: {0}"] = "خروجی: {0}",
+        ["Time zone: {0}"] = "منطقه زمانی: {0}",
+        ["All {0} checks passed · {1}"] = "هر {0} بررسی موفق بود · {1}",
+        ["{0} issue(s) found · {1}"] = "{0} مشکل پیدا شد · {1}",
+        ["Fetching {0} in the background…"] = "در حال دریافت {0} در پس‌زمینه…",
+        ["Exported to {0}"] = "ذخیره شد در {0}",
+        ["Stops working on {0}."] = "از {0} دیگر کار نمی‌کند.",
+        ["now"] = "الان",
+        ["Used on this PC"] = "مصرف روی این کامپیوتر",
+        ["Most used servers"] = "پرمصرف‌ترین سرورها",
+        ["Connect with a server from here and your daily usage appears."] = "با یکی از این سرورها وصل شو تا مصرف روزانه‌ات اینجا بیاید.",
+        ["Your data is enough until the plan ends"] = "حجمت تا آخر اشتراک کافی است",
+        ["Runs out in about {0}, before the plan ends"] = "حدود {0} دیگر تمام می‌شود، زودتر از پایان اشتراک",
+        ["Your data is enough for about {0}"] = "حجمت برای حدود {0} کافی است",
+        ["Address"] = "آدرس",
+        ["{0} · changes are saved into the share link too"] = "{0} · تغییرها در لینک اشتراک‌گذاری هم ذخیره می‌شوند",
+        ["1 year"] = "۱ سال",
     };
 }
 

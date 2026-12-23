@@ -7,12 +7,8 @@ namespace Neoray.App.ViewModels;
 
 public partial class MainViewModel
 {
-    /// <summary>Shows "Restart as Administrator" on the current notice.</summary>
-    [ObservableProperty] private bool _noticeCanElevate;
-
-    // Every status line and notice goes to the log file too (see FileLog).
+    // Every status line goes to the log file too (see FileLog).
     partial void OnStatusMessageChanged(string value) => FileLog.Write("status", value);
-    partial void OnNoticeBodyChanged(string value) => FileLog.Write("notice", $"{NoticeTitle}: {value}");
 
     [RelayCommand]
     private async Task RestartAsAdminAsync()
@@ -23,8 +19,7 @@ public partial class MainViewModel
         // ShellExecute blocks until the UAC prompt is answered: keep it off the UI thread.
         if (!await Task.Run(() => Elevator.RelaunchElevated(App.ResumeTunArg)))
         {
-            ShowNotice("Still not Administrator", "The Windows prompt was cancelled. Try again, or switch to Proxy mode.", canDownload: false);
-            NoticeCanElevate = true;
+            ShowNotice("Still not Administrator", "The Windows prompt was cancelled. Try again, or switch to Proxy mode.", canDownload: false, canElevate: true);
             return;
         }
         App.Quit();

@@ -13,7 +13,24 @@ public partial class ServersPage : UserControl
 {
     private FlyoutBase? _openFlyout;
 
-    public ServersPage() => InitializeComponent();
+    public ServersPage()
+    {
+        InitializeComponent();
+        SizeChanged += (_, e) => ApplyLayout(e.NewSize.Width);
+    }
+
+    /// <summary>The search box needs room to type in: first the details panel, then the list picker and button labels give way.</summary>
+    private void ApplyLayout(double width)
+    {
+        if (width <= 0)
+            return;
+        double details = width >= 1040 ? 360 : 300;
+        Columns.ColumnDefinitions[2].Width = new GridLength(details);
+        ShareIcon.IsVisible = EditIcon.IsVisible = details > 300; // "Поделиться" and "Изменить" need the whole button
+        double list = width - details - 20;
+        SourcePick.Width = list >= 760 ? 250 : list >= 600 ? 200 : 132;
+        TestLabel.IsVisible = UpdateLabel.IsVisible = list >= 700;
+    }
 
     private void OnFlyoutOpened(object? sender, EventArgs e) => _openFlyout = sender as FlyoutBase;
 

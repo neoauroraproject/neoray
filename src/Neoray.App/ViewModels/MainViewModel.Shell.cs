@@ -25,11 +25,14 @@ public partial class MainViewModel
     public Controls.SpeedHistory SpeedHistory { get; } = new();
 
     [ObservableProperty] private bool _hasSpeedHistory;
+
+    /// <summary>Both totals of this session; a text block of its own, so Persian around them can't reorder the numbers.</summary>
+    public string SessionTotals => $"↑ {UpTotalText}  ↓ {DownTotalText}";
     [ObservableProperty] private string _speedPeakText = "—";
     [ObservableProperty] private string _speedAvgText = "—";
     [ObservableProperty] private string _upRateText = "0 B/s";
-    [ObservableProperty] private string _downTotalText = "0 B";
-    [ObservableProperty] private string _upTotalText = "0 B";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(SessionTotals))] private string _downTotalText = "0 B";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(SessionTotals))] private string _upTotalText = "0 B";
 
     [ObservableProperty] private string? _homeFlag;
     [ObservableProperty] private string _homeCountry = "Detecting…";
@@ -125,6 +128,7 @@ public partial class MainViewModel
         }
 
         KillSwitchActive = _engine.Safeguard.KillSwitchActive;
+        QueueConnectionNews(value);
         NotifyStage();
         if (value is ConnectionState.Connected or ConnectionState.Disconnected)
         {

@@ -1,0 +1,88 @@
+<!-- Movement, all in one place: every rule starts at Window.motion, so Settings → Animations turns it off as a whole.
+     Short and eased out: things answer at once and settle softly. -->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!-- Buttons give way a little under the pointer and spring back -->
+  <Style Selector="Window.motion Button.btn, Window.motion Button.icon, Window.motion Button.choice, Window.motion Button.opt, Window.motion Button.place, Window.motion Button.country-chip, Window.motion Button.menu-item, Window.motion Button.toast-close, Window.motion Button.drop, Window.motion Border.seg Button">
+    <Setter Property="RenderTransform" Value="scale(1)" />
+    <Setter Property="Transitions">
+      <Transitions><TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" Easing="CubicEaseOut" /></Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Window.motion Button.btn:pressed, Window.motion Button.place:pressed, Window.motion Button.country-chip:pressed, Window.motion Border.seg Button:pressed">
+    <Setter Property="RenderTransform" Value="scale(0.96)" />
+  </Style>
+  <Style Selector="Window.motion Button.icon:pressed, Window.motion Button.toast-close:pressed">
+    <Setter Property="RenderTransform" Value="scale(0.9)" />
+  </Style>
+  <Style Selector="Window.motion Button.choice:pressed, Window.motion Button.opt:pressed, Window.motion Button.menu-item:pressed, Window.motion Button.drop:pressed">
+    <Setter Property="RenderTransform" Value="scale(0.985)" />
+  </Style>
+
+  <!-- Colours glide instead of jumping -->
+  <Style Selector="Window.motion Button.btn /template/ ContentPresenter#PART_ContentPresenter, Window.motion Button.icon /template/ ContentPresenter#PART_ContentPresenter, Window.motion Button.nav /template/ ContentPresenter#PART_ContentPresenter, Window.motion Button.choice /template/ ContentPresenter#PART_ContentPresenter, Window.motion Button.opt /template/ ContentPresenter#PART_ContentPresenter, Window.motion Button.place /template/ ContentPresenter#PART_ContentPresenter, Window.motion Button.country-chip /template/ ContentPresenter#PART_ContentPresenter, Window.motion Button.menu-item /template/ ContentPresenter#PART_ContentPresenter, Window.motion Button.row /template/ ContentPresenter#PART_ContentPresenter, Window.motion Border.seg Button /template/ ContentPresenter#PART_ContentPresenter, Window.motion ListBoxItem /template/ ContentPresenter, Window.motion ComboBoxItem /template/ ContentPresenter">
+    <Setter Property="Transitions">
+      <Transitions><BrushTransition Property="Background" Duration="0:0:0.2" Easing="CubicEaseOut" /></Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Window.motion Border.radio, Window.motion Border.pill, Window.motion Border.badge-pill, Window.motion Border.badge-dot, Window.motion Border.lane-ic">
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.24" />
+        <BrushTransition Property="BorderBrush" Duration="0:0:0.24" />
+      </Transitions>
+    </Setter>
+  </Style>
+
+  <!-- Meters fill up -->
+  <Style Selector="Window.motion ProgressBar.meter">
+    <Setter Property="Transitions">
+      <Transitions><DoubleTransition Property="Value" Duration="0:0:0.6" Easing="CubicEaseOut" /></Transitions>
+    </Setter>
+  </Style>
+
+  <!-- What appears, unfolds: menus, the servers of an opened subscription, an update offer -->
+  <Style Selector="Window.motion FlyoutPresenter.menu">
+    <Style.Animations>
+      <Animation Duration="0:0:0.18" Easing="CubicEaseOut" FillMode="None">
+        <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0" /><Setter Property="TranslateTransform.Y" Value="8" /></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1" /><Setter Property="TranslateTransform.Y" Value="0" /></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+  <Style Selector="Window.motion Border.offer[IsVisible=True], Window.motion ItemsControl.unfold[IsVisible=True]">
+    <Style.Animations>
+      <Animation Duration="0:0:0.26" Easing="CubicEaseOut" FillMode="None">
+        <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0" /><Setter Property="TranslateTransform.Y" Value="-8" /></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1" /><Setter Property="TranslateTransform.Y" Value="0" /></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+  <Style Selector="Window.motion Path.chev">
+    <Setter Property="Transitions">
+      <Transitions><TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.24" Easing="CubicEaseOut" /></Transitions>
+    </Setter>
+  </Style>
+
+  <!-- Sheets grow into place -->
+  <Style Selector="Window.motion Panel.modal Border.sheet">
+    <Setter Property="RenderTransform" Value="translateY(18px) scale(0.97)" />
+    <Setter Property="Transitions">
+      <Transitions><TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.28" Easing="CubicEaseOut" /></Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Window.motion Panel.modal.open Border.sheet">
+    <Setter Property="RenderTransform" Value="translateY(0px) scale(1)" />
+  </Style>
+
+  <!-- The tray menu rises from the taskbar -->
+  <Style Selector="Window.motion Border.tray-card">
+    <Style.Animations>
+      <Animation Duration="0:0:0.2" Easing="CubicEaseOut" FillMode="None">
+        <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0" /><Setter Property="TranslateTransform.Y" Value="14" /></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1" /><Setter Property="TranslateTransform.Y" Value="0" /></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+</Styles>

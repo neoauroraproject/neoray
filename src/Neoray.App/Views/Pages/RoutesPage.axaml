@@ -12,50 +12,131 @@
     <Style Selector="TextBlock.sub">
       <Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
+    <!-- Mode cards: a ring that fills when the mode is on -->
+    <Style Selector="Button.opt">
+      <Setter Property="VerticalAlignment" Value="Stretch"/>
+      <Setter Property="VerticalContentAlignment" Value="Top"/>
+      <Setter Property="Padding" Value="18"/>
+    </Style>
+    <Style Selector="Button.opt Border.radio">
+      <Setter Property="Width" Value="22"/>
+      <Setter Property="Height" Value="22"/>
+      <Setter Property="CornerRadius" Value="999"/>
+      <Setter Property="BorderThickness" Value="2"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource ToggleOffBrush}"/>
+      <Setter Property="VerticalAlignment" Value="Top"/>
+    </Style>
+    <Style Selector="Button.opt Border.radio Path"><Setter Property="IsVisible" Value="False"/></Style>
+    <Style Selector="Button.opt.sel Border.radio">
+      <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+    </Style>
+    <Style Selector="Button.opt.sel Border.radio Path"><Setter Property="IsVisible" Value="True"/></Style>
+    <Style Selector="Border.lane">
+      <Setter Property="Background" Value="{DynamicResource SoftBrush}"/>
+      <Setter Property="CornerRadius" Value="{DynamicResource RadiusTile}"/>
+      <Setter Property="Padding" Value="16"/>
+    </Style>
+    <Style Selector="Border.lane-ic">
+      <Setter Property="Width" Value="44"/>
+      <Setter Property="Height" Value="44"/>
+      <Setter Property="CornerRadius" Value="999"/>
+      <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+    </Style>
+    <Style Selector="Border.lane-ic Path"><Setter Property="HorizontalAlignment" Value="Center"/></Style>
+    <Style Selector="Border.lane-ic.vpn"><Setter Property="Background" Value="{DynamicResource AccentBrush}"/></Style>
   </UserControl.Styles>
 
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Spacing="18" MaxWidth="900" HorizontalAlignment="Left" Margin="0,0,10,10">
+    <StackPanel Spacing="16" MaxWidth="1120" HorizontalAlignment="Stretch" Margin="0,0,14,14">
       <StackPanel Spacing="2">
         <TextBlock Classes="h1" Text="{l:T 'Routing'}"/>
         <TextBlock Classes="sub" Text="{l:T 'Choose what goes through the VPN. Changes apply right away, even while connected.'}"/>
       </StackPanel>
 
-      <Grid ColumnDefinitions="*,14,*,14,*">
-        <Button Grid.Column="0" Classes="opt" Classes.sel="{Binding IsRouteSmart}" Command="{Binding SetRoutingCommand}" CommandParameter="Smart">
-          <StackPanel Spacing="12">
-            <Border Classes="opt-ic"><Path Classes="ic" Data="{StaticResource IcSparkle}"/></Border>
-            <StackPanel Spacing="3">
-              <TextBlock Classes="h3" Text="{l:T 'Smart'}"/>
-              <TextBlock Classes="sub" Text="{l:T 'Blocked and foreign sites use the VPN; local sites stay fast and direct. Recommended.'}"/>
-            </StackPanel>
-          </StackPanel>
-        </Button>
-        <Button Grid.Column="2" Classes="opt" Classes.sel="{Binding IsRouteGlobal}" Command="{Binding SetRoutingCommand}" CommandParameter="Global">
-          <StackPanel Spacing="12">
-            <Border Classes="opt-ic"><Path Classes="ic" Data="{StaticResource IcGlobe}"/></Border>
-            <StackPanel Spacing="3">
-              <TextBlock Classes="h3" Text="{l:T 'Everything'}"/>
-              <TextBlock Classes="sub" Text="{l:T 'All traffic goes through the VPN. Most private, a little slower for local sites.'}"/>
-            </StackPanel>
-          </StackPanel>
-        </Button>
-        <Button Grid.Column="4" Classes="opt" Classes.sel="{Binding IsRouteDirect}" Command="{Binding SetRoutingCommand}" CommandParameter="Direct">
-          <StackPanel Spacing="12">
-            <Border Classes="opt-ic"><Path Classes="ic" Data="{StaticResource IcArrowRight}"/></Border>
-            <StackPanel Spacing="3">
-              <TextBlock Classes="h3" Text="{l:T 'Nothing'}"/>
-              <TextBlock Classes="sub" Text="{l:T 'Traffic goes direct. Useful to quickly compare speeds without disconnecting.'}"/>
-            </StackPanel>
-          </StackPanel>
-        </Button>
-      </Grid>
+      <!-- ═════ What happens now, at a glance ═════ -->
+      <Border Classes="card" Padding="16">
+        <Grid ColumnDefinitions="*,12,*">
+          <Border Classes="lane">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <Border Classes="lane-ic"><Path Classes="ic dir" Data="{StaticResource IcArrowRight}"/></Border>
+              <StackPanel Grid.Column="1" Margin="14,0" VerticalAlignment="Center" Spacing="2">
+                <TextBlock Classes="eyebrow" Text="{l:T 'Goes direct'}"/>
+                <TextBlock Text="{Binding DirectLaneText}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"/>
+              </StackPanel>
+              <ItemsControl Grid.Column="2" ItemsSource="{Binding ActiveDirectCountries}" VerticalAlignment="Center">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="-8"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:DirectCountryOption">
+                    <Border Classes="flag"><Image Source="{Binding Code, Converter={x:Static conv:FlagConverter.Instance}}" RenderOptions.BitmapInterpolationMode="HighQuality"/></Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Grid>
+          </Border>
+          <Border Grid.Column="2" Classes="lane">
+            <Grid ColumnDefinitions="Auto,*">
+              <Border Classes="lane-ic vpn"><Path Classes="ic white" Data="{StaticResource IcShieldCheck}"/></Border>
+              <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center" Spacing="2">
+                <TextBlock Classes="eyebrow" Text="{l:T 'Goes through the VPN'}"/>
+                <TextBlock Text="{Binding VpnLaneText}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"/>
+              </StackPanel>
+            </Grid>
+          </Border>
+        </Grid>
+      </Border>
 
+      <!-- ═════ Mode ═════ -->
       <Border Classes="card">
+        <StackPanel Spacing="14">
+          <TextBlock Classes="h2" Text="{l:T 'Mode'}"/>
+          <Grid ColumnDefinitions="*,12,*,12,*">
+            <Button Grid.Column="0" Classes="opt" Classes.sel="{Binding IsRouteSmart}" Command="{Binding SetRoutingCommand}" CommandParameter="Smart">
+              <StackPanel Spacing="14">
+                <Grid ColumnDefinitions="*,Auto">
+                  <Border Classes="opt-ic" HorizontalAlignment="Left"><Path Classes="ic" Data="{StaticResource IcRoute}"/></Border>
+                  <Border Grid.Column="1" Classes="radio"><Path Classes="ic white" Width="10" Height="10" StrokeThickness="2.4" Data="{StaticResource IcCheck}" HorizontalAlignment="Center"/></Border>
+                </Grid>
+                <StackPanel Spacing="4">
+                  <TextBlock Classes="h3" Text="{l:T 'Smart'}"/>
+                  <TextBlock Classes="sub" Text="{l:T 'The countries below go direct, everything else uses the VPN. Recommended.'}"/>
+                </StackPanel>
+              </StackPanel>
+            </Button>
+            <Button Grid.Column="2" Classes="opt" Classes.sel="{Binding IsRouteGlobal}" Command="{Binding SetRoutingCommand}" CommandParameter="Global">
+              <StackPanel Spacing="14">
+                <Grid ColumnDefinitions="*,Auto">
+                  <Border Classes="opt-ic" HorizontalAlignment="Left"><Path Classes="ic" Data="{StaticResource IcGlobe}"/></Border>
+                  <Border Grid.Column="1" Classes="radio"><Path Classes="ic white" Width="10" Height="10" StrokeThickness="2.4" Data="{StaticResource IcCheck}" HorizontalAlignment="Center"/></Border>
+                </Grid>
+                <StackPanel Spacing="4">
+                  <TextBlock Classes="h3" Text="{l:T 'Everything through the VPN'}"/>
+                  <TextBlock Classes="sub" Text="{l:T 'Most private. Local sites are a little slower.'}"/>
+                </StackPanel>
+              </StackPanel>
+            </Button>
+            <Button Grid.Column="4" Classes="opt" Classes.sel="{Binding IsRouteDirect}" Command="{Binding SetRoutingCommand}" CommandParameter="Direct">
+              <StackPanel Spacing="14">
+                <Grid ColumnDefinitions="*,Auto">
+                  <Border Classes="opt-ic" HorizontalAlignment="Left"><Path Classes="ic dir" Data="{StaticResource IcArrowRight}"/></Border>
+                  <Border Grid.Column="1" Classes="radio"><Path Classes="ic white" Width="10" Height="10" StrokeThickness="2.4" Data="{StaticResource IcCheck}" HorizontalAlignment="Center"/></Border>
+                </Grid>
+                <StackPanel Spacing="4">
+                  <TextBlock Classes="h3" Text="{l:T 'Everything direct'}"/>
+                  <TextBlock Classes="sub" Text="{l:T 'The VPN stays connected but nothing uses it. Handy for comparing speeds.'}"/>
+                </StackPanel>
+              </StackPanel>
+            </Button>
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <!-- ═════ Direct countries ═════ -->
+      <Border Classes="card" IsVisible="{Binding IsRouteSmart}">
         <StackPanel Spacing="14">
           <StackPanel Spacing="2">
             <TextBlock Classes="h2" Text="{l:T 'Go direct for these countries'}"/>
-            <TextBlock Classes="sub" TextWrapping="Wrap" Text="{l:T 'Sites and IPs of the countries you pick skip the VPN in Smart mode: local banks, shops and government sites keep working and stay fast. Lists come from geosite / geoip rule sets on GitHub.'}"/>
+            <TextBlock Classes="sub" Text="{l:T 'Banks, shops and government sites of these countries skip the VPN, so they keep working and stay fast.'}"/>
           </StackPanel>
           <ItemsControl ItemsSource="{Binding DirectCountries}">
             <ItemsControl.ItemsPanel>
@@ -63,76 +144,78 @@
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:DirectCountryOption">
-                <Button Classes="country-chip" Classes.on="{Binding IsOn}" Margin="0,0,10,10"
+                <Button Classes="country-chip" Classes.on="{Binding IsOn}" Margin="0,0,10,0" Padding="8,7,16,7"
                         Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ToggleDirectCountryCommand}"
                         CommandParameter="{Binding Code}">
-                  <StackPanel Orientation="Horizontal" Spacing="9">
+                  <StackPanel Orientation="Horizontal" Spacing="10">
                     <Border Classes="flag">
                       <Image Source="{Binding Code, Converter={x:Static conv:FlagConverter.Instance}}" RenderOptions.BitmapInterpolationMode="HighQuality"/>
                     </Border>
-                    <TextBlock Text="{Binding Name, Converter={x:Static conv:LocText.Instance}}" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center"/>
-                    <Path Classes="ic sm accent" Data="{StaticResource IcCheck}" IsVisible="{Binding IsOn}" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding Name, Converter={x:Static conv:LocText.Instance}}" FontWeight="SemiBold" FontSize="13.5" VerticalAlignment="Center"/>
+                    <Path Classes="ic sm accent" Width="12" Height="12" StrokeThickness="2.2" Data="{StaticResource IcCheck}" IsVisible="{Binding IsOn}" VerticalAlignment="Center"/>
                   </StackPanel>
                 </Button>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-          <TextBlock Classes="sub" Text="{Binding DirectCountriesNote, Converter={x:Static conv:LocText.Instance}}" TextWrapping="Wrap"
-                     IsVisible="{Binding DirectCountriesNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+          <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding DirectCountriesNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <Path Classes="ic sm muted" Data="{StaticResource IcInfo}" VerticalAlignment="Top" Margin="0,2,8,0"/>
+            <TextBlock Grid.Column="1" Classes="sub" Text="{Binding DirectCountriesNote, Converter={x:Static conv:LocText.Instance}}"/>
+          </Grid>
         </StackPanel>
       </Border>
 
-      <!-- Your own rules: a site, an IP range or a program, and what happens to it -->
+      <!-- ═════ Your own rules: a site, an IP range or a program, and what happens to it ═════ -->
       <Border Classes="card">
         <StackPanel Spacing="14">
           <StackPanel Spacing="2">
             <TextBlock Classes="h2" Text="{l:T 'Your rules'}"/>
             <TextBlock Classes="sub" Text="{l:T 'Send a site, an IP range or a program through the VPN, around it, or block it. Your rules win over the mode above.'}"/>
           </StackPanel>
-          <Grid ColumnDefinitions="*,10,Auto,10,Auto">
-            <TextBox Classes="field" Text="{Binding NewRulePattern}" Watermark="{l:T 'instagram.com · 10.0.0.0/8 · telegram.exe'}"
-                     FlowDirection="LeftToRight" KeyDown="OnRuleKeyDown"/>
-            <Border Grid.Column="2" Classes="seg" VerticalAlignment="Center">
-              <Grid ColumnDefinitions="Auto,Auto,Auto">
-                <Button Grid.Column="0" Classes.on="{Binding IsNewRuleProxy}" Command="{Binding SetNewRuleActionCommand}" CommandParameter="Proxy"
-                        Content="{l:T 'VPN'}" ToolTip.Tip="{l:T 'Goes through the VPN'}"/>
-                <Button Grid.Column="1" Classes.on="{Binding IsNewRuleDirect}" Command="{Binding SetNewRuleActionCommand}" CommandParameter="Direct"
-                        Content="{l:T 'Direct'}" ToolTip.Tip="{l:T 'Skips the VPN'}"/>
-                <Button Grid.Column="2" Classes.on="{Binding IsNewRuleBlock}" Command="{Binding SetNewRuleActionCommand}" CommandParameter="Block"
-                        Content="{l:T 'Block'}" ToolTip.Tip="{l:T 'Never loads'}"/>
-              </Grid>
-            </Border>
-            <Button Grid.Column="4" Classes="btn primary" Command="{Binding AddRuleCommand}">
-              <StackPanel Orientation="Horizontal" Spacing="7">
-                <Path Classes="ic sm" Data="{StaticResource IcPlus}"/>
-                <TextBlock Text="{l:T 'Add rule'}" FontWeight="SemiBold"/>
-              </StackPanel>
-            </Button>
-          </Grid>
+          <Border Classes="panel" Padding="12">
+            <Grid ColumnDefinitions="*,10,Auto,10,Auto">
+              <TextBox Classes="field" Text="{Binding NewRulePattern}" Watermark="{l:T 'instagram.com · 10.0.0.0/8 · telegram.exe'}"
+                       Background="{DynamicResource SurfaceBrush}" FlowDirection="LeftToRight" KeyDown="OnRuleKeyDown"/>
+              <Border Grid.Column="2" Classes="seg" Background="{DynamicResource SurfaceBrush}" VerticalAlignment="Center">
+                <Grid ColumnDefinitions="Auto,Auto,Auto">
+                  <Button Grid.Column="0" Classes.on="{Binding IsNewRuleProxy}" Command="{Binding SetNewRuleActionCommand}" CommandParameter="Proxy"
+                          Content="{l:T 'VPN'}" ToolTip.Tip="{l:T 'Goes through the VPN'}"/>
+                  <Button Grid.Column="1" Classes.on="{Binding IsNewRuleDirect}" Command="{Binding SetNewRuleActionCommand}" CommandParameter="Direct"
+                          Content="{l:T 'Direct'}" ToolTip.Tip="{l:T 'Skips the VPN'}"/>
+                  <Button Grid.Column="2" Classes.on="{Binding IsNewRuleBlock}" Command="{Binding SetNewRuleActionCommand}" CommandParameter="Block"
+                          Content="{l:T 'Block'}" ToolTip.Tip="{l:T 'Never loads'}"/>
+                </Grid>
+              </Border>
+              <Button Grid.Column="4" Classes="btn primary" Command="{Binding AddRuleCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="7">
+                  <Path Classes="ic sm" Data="{StaticResource IcPlus}"/>
+                  <TextBlock Text="{l:T 'Add rule'}" FontWeight="SemiBold"/>
+                </StackPanel>
+              </Button>
+            </Grid>
+          </Border>
 
           <!-- The rules, one row each -->
-          <Border Classes="panel" Padding="6" IsVisible="{Binding HasRules}">
-            <ItemsControl ItemsSource="{Binding Rules}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="m:RouteRule">
-                  <Grid Classes="rule-row" ColumnDefinitions="*,Auto,Auto,Auto">
-                    <StackPanel Spacing="1" VerticalAlignment="Center" Margin="10,0">
-                      <TextBlock Classes="mono" Text="{Binding Pattern, Converter={x:Static conv:LocText.Instance}}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis"/>
-                      <TextBlock Classes="sub" Text="{Binding MatchType, Converter={x:Static conv:RuleText.Instance}}" FontSize="12"/>
-                    </StackPanel>
-                    <Border Grid.Column="1" Classes="pill" Classes.good="{Binding Action, Converter={x:Static conv:RuleIs.Direct}}"
-                            Classes.bad="{Binding Action, Converter={x:Static conv:RuleIs.Block}}" VerticalAlignment="Center" Margin="8,0">
-                      <TextBlock Text="{Binding Action, Converter={x:Static conv:RuleText.Instance}}"/>
-                    </Border>
-                    <Button Grid.Column="3" Classes="icon" ToolTip.Tip="{l:T 'Remove rule'}" VerticalAlignment="Center"
-                            Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).RemoveRuleCommand}" CommandParameter="{Binding Id}">
-                      <Path Classes="ic sm muted" Data="{StaticResource IcTrash}"/>
-                    </Button>
-                  </Grid>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </Border>
+          <ItemsControl ItemsSource="{Binding Rules}" IsVisible="{Binding HasRules}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="m:RouteRule">
+                <Grid Classes="rule-row" ColumnDefinitions="*,Auto,Auto">
+                  <StackPanel Spacing="1" VerticalAlignment="Center" Margin="6,0">
+                    <TextBlock Classes="mono" Text="{Binding Pattern}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Classes="sub" Text="{Binding MatchType, Converter={x:Static conv:RuleText.Instance}}" FontSize="12"/>
+                  </StackPanel>
+                  <Border Grid.Column="1" Classes="pill" Classes.good="{Binding Action, Converter={x:Static conv:RuleIs.Direct}}"
+                          Classes.bad="{Binding Action, Converter={x:Static conv:RuleIs.Block}}" VerticalAlignment="Center" Margin="8,0">
+                    <TextBlock Text="{Binding Action, Converter={x:Static conv:RuleText.Instance}}"/>
+                  </Border>
+                  <Button Grid.Column="2" Classes="icon" ToolTip.Tip="{l:T 'Remove rule'}" VerticalAlignment="Center"
+                          Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).RemoveRuleCommand}" CommandParameter="{Binding Id}">
+                    <Path Classes="ic sm muted" Data="{StaticResource IcTrash}"/>
+                  </Button>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
           <TextBlock Classes="sub" IsVisible="{Binding !HasRules}" Margin="2,0"
                      Text="{l:T 'No rules yet. Add a site above, for example instagram.com through the VPN or your bank direct.'}"/>
         </StackPanel>

@@ -294,10 +294,17 @@ public partial class MainViewModel : ObservableObject
     private SettingsCategoryItem? _selectedCategoryItem;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SettingsBarText))]
     private bool _hasPendingSettings;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SettingsBarText))]
     private string _settingsApplyStatus = "";
+
+    /// <summary>The one line on the Settings bar: what is going on now, else whether anything is unsaved.</summary>
+    public string SettingsBarText =>
+        SettingsApplyStatus.Length > 0 ? SettingsApplyStatus
+        : HasPendingSettings ? "Unsaved changes" : "All changes saved";
 
     [ObservableProperty]
     private bool _tunDisablePrivateBypass;
@@ -321,18 +328,6 @@ public partial class MainViewModel : ObservableObject
     private bool _isAssetsBusy;
 
     [ObservableProperty]
-    private string _noticeTitle = "";
-
-    [ObservableProperty]
-    private string _noticeBody = "";
-
-    [ObservableProperty]
-    private bool _hasNotice;
-
-    [ObservableProperty]
-    private bool _noticeCanDownload = true;
-
-    [ObservableProperty]
     private GroupTab? _selectedGroupTab;
 
     [ObservableProperty]
@@ -348,7 +343,7 @@ public partial class MainViewModel : ObservableObject
     {
         "MixedPort", "HttpPort", "SocksPort", "SettingsDnsRemote", "SettingsDnsDirect", "FakeDns", "DnsStrategy", "CustomDnsJson", "SniffingEnabled", "AllowLan",
         "InboundUser", "InboundPass", "SystemProxyMode", "ProxyBypass", "PacPath", "TunStack", "TunInterfaceName", "TunMtu", "TunStrictRoute", "TunIpv6",
-        "TunAddress", "TunDisablePrivateBypass", "CorePreference", "ExtraCorePath", "MuxEnabled", "FragmentEnabled", "GeoSource", "UpdateChannel", "UpdateRepo", "AutoCheckUpdate",
+        "TunAddress", "TunDisablePrivateBypass", "CorePreference", "ExtraCorePath", "MuxEnabled", "FragmentEnabled", "GeoSource", "UpdateRepo", "AutoCheckUpdate",
         "StartWithSystem", "AutoConnectOnStart", "HideOnStart", "StartMinimal", "MotionEnabled", "Theme", "Language", "HotkeyShow", "HotkeyToggleProxy", "HotkeyToggleTun",
         "WebDavUrl", "WebDavUser", "WebDavPass", "SafeguardEnabled", "SafeguardSyncTimezone", "SafeguardSyncRegion", "SafeguardBlockLocation", "SafeguardKillSwitch", "SafeguardDnsLeakTest", "SafeguardMonitorSeconds",
         "PingMethodDisplay", "PingTestUrl", "SpeedTestUrl", "SpeedTestSeconds", "PingConcurrency", "UpdateSubscriptionsOnStart", "LanguageDisplay"
@@ -388,8 +383,6 @@ public partial class MainViewModel : ObservableObject
     public ObservableCollection<string> DnsStrategyOptions { get; } = new ObservableCollection<string> { "prefer_ipv4", "prefer_ipv6", "ipv4_only", "ipv6_only" };
 
     public ObservableCollection<string> GeoSourceOptions { get; } = new ObservableCollection<string> { "Loyalsoldier", "Chocolate4U", "runetfreedom" };
-
-    public ObservableCollection<string> UpdateChannelOptions { get; } = new ObservableCollection<string> { "stable", "beta", "nightly" };
 
     public bool IsConnected => ConnectionState == ConnectionState.Connected;
 
@@ -496,7 +489,7 @@ public partial class MainViewModel : ObservableObject
                 _loadingSettings = wasLoading;
             }
             FileLog.Write("ports", "Windows reserved a local port; moved " + string.Join(", ", moved));
-            Toast("Local ports changed", $"Windows reserved the old ports, so Neoray now listens on {s.MixedPort} (HTTP {s.HttpPort}).");
+            Toast("Local ports changed", Loc.F("Windows reserved the old ports, so Neoray now listens on {0} (HTTP {1}).", s.MixedPort, s.HttpPort));
         });
         _engine.Connection.StateChanged += delegate(object? _, ConnectionState state)
         {
@@ -551,7 +544,7 @@ public partial class MainViewModel : ObservableObject
             string message2 = message;
             Dispatcher.UIThread.Post(delegate
             {
-                SafeguardStatusLine = "Safeguard check failed: " + message2;
+                SafeguardStatusLine = Loc.F("Safeguard check failed: {0}", message2);
             });
         };
         LoadAsync();
@@ -578,7 +571,7 @@ public partial class MainViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            SafeguardStatusLine = "Safeguard check failed: " + ex.Message;
+            SafeguardStatusLine = Loc.F("Safeguard check failed: {0}", ex.Message);
         }
     }
 
@@ -593,12 +586,12 @@ public partial class MainViewModel : ObservableObject
         List<string> list = new List<string>();
         if ((object)exit != null && exit.Success)
         {
-            list.Add("Exit: " + exit.Display + " · " + exit.Ip);
+            list.Add(Loc.F("Exit: {0}", exit.Display + " · " + exit.Ip));
         }
         string appliedTimeZone = report.AppliedTimeZone;
         if (appliedTimeZone != null)
         {
-            list.Add("Time zone: " + appliedTimeZone);
+            list.Add(Loc.F("Time zone: {0}", appliedTimeZone));
         }
         if (report.KillSwitchActive)
         {
@@ -610,7 +603,7 @@ public partial class MainViewModel : ObservableObject
             CheckStatus status = c.Status;
             return (uint)(status - 2) <= 1u;
         });
-        SafeguardStatusLine = ((num == 0) ? $"All {report.Checks.Count} checks passed · {report.At:HH:mm}" : $"{num} issue(s) found · {report.At:HH:mm}");
+        SafeguardStatusLine = ((num == 0) ? Loc.F("All {0} checks passed · {1}", report.Checks.Count, report.At.ToString("HH:mm")) : Loc.F("{0} issue(s) found · {1}", num, report.At.ToString("HH:mm")));
         SafeguardChecks.Clear();
         foreach (SafeguardCheck item in report.Checks.OrderByDescending((SafeguardCheck c) => c.Status))
         {
@@ -692,11 +685,13 @@ public partial class MainViewModel : ObservableObject
             SyncConnectButtonClasses();
             RefreshCoreStatus();
             DetectHomeAsync();
+            _ = RefreshComponentVersionsAsync();
+            await AnnounceIranRoutingAsync(settings);
             bool needsTun = settings.ConnectionMode == ConnectionMode.Tun;
             if (!_engine.Assets.HasRequiredCores(needsTun))
             {
                 string missing = ((!File.Exists(_engine.Paths.SingBoxExe)) ? "sing-box core" : "wintun.dll (required for TUN mode)");
-                ShowNotice("Downloading components", "Fetching " + missing + " in the background…", canDownload: false);
+                ShowNotice("Downloading components", Loc.F("Fetching {0} in the background…", missing), canDownload: false);
                 await DownloadAssetsAsync();
             }
             WatchSubscriptions();
@@ -898,6 +893,7 @@ public partial class MainViewModel : ObservableObject
         FragmentEnabled = s.FragmentEnabled;
         GeoSource = s.GeoSource;
         UpdateChannel = s.UpdateChannel;
+        LoadComponentSettings(s);
         UpdateRepo = s.UpdateRepo;
         AutoCheckUpdate = s.AutoCheckUpdate;
         StartWithSystem = s.AutoStart;
@@ -907,6 +903,7 @@ public partial class MainViewModel : ObservableObject
         MotionEnabled = s.MotionEnabled;
         Theme = s.Theme;
         Language = s.Language;
+        WindowsNotifications = s.WindowsNotifications;
         HotkeyShow = s.HotkeyShow;
         HotkeyToggleProxy = s.HotkeyToggleProxy;
         HotkeyToggleTun = s.HotkeyToggleTun;
@@ -1062,7 +1059,7 @@ public partial class MainViewModel : ObservableObject
                 else if (host is not null && sameName.Contains(label))
                     label = $"{label} · {host}";
                 // The default names ("Local", "Locked") are the app's own words, so they follow the language.
-                if (label is "Local" or "Locked") label = Loc.T(label);
+                label = GroupDisplayName(label);
                 GroupTabs.Add(new GroupTab(g.Id, label.Length > 0 ? label : Loc.T("Servers"), list2.Count, isAll: false)
                 {
                     IsSubscription = isSub,
@@ -1079,6 +1076,8 @@ public partial class MainViewModel : ObservableObject
                 Rules.Add(item4);
             }
             OnPropertyChanged(nameof(HasRules));
+            NotifyRoutingCard();
+            NotifyServerChoice();
             SyncRowStates();
         });
     }
@@ -1201,8 +1200,7 @@ public partial class MainViewModel : ObservableObject
             await _engine.SaveSettingsAsync(s);
             if (ConnectionMode == ConnectionMode.Tun && !Elevator.IsElevated())
             {
-                ShowNotice("Administrator required", "TUN mode routes every app through the VPN, which needs Administrator. Neoray will restart and connect right away.", canDownload: false);
-                NoticeCanElevate = true;
+                ShowNotice("Administrator required", "TUN mode routes every app through the VPN, which needs Administrator. Neoray will restart and connect right away.", canDownload: false, canElevate: true);
                 StatusMessage = "TUN requires Administrator";
                 return;
             }
@@ -1239,24 +1237,18 @@ public partial class MainViewModel : ObservableObject
         }
     }
 
-    private void ShowNotice(string title, string body, bool canDownload)
+    private void ShowNotice(string title, string body, bool canDownload, bool canElevate = false)
     {
-        NoticeTitle = Loc.Message(title);
-        NoticeBody = Loc.Message(body);
-        NoticeCanDownload = canDownload;
-        NoticeCanElevate = false;
-        HasNotice = true;
+        ClearNotice();
+        var item = PushToast(title, body, KindOf(title), notice: true);
+        item.CanDownload = canDownload;
+        item.CanElevate = canElevate;
     }
 
     private void ClearNotice()
     {
-        HasNotice = false;
-    }
-
-    [RelayCommand]
-    private void DismissNotice()
-    {
-        ClearNotice();
+        foreach (var t in Toasts.Where(t => t.IsNotice).ToList())
+            CloseToast(t);
     }
 
     [RelayCommand]
@@ -1596,20 +1588,16 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private async Task SetRoutingAsync(string mode)
     {
-        if (Enum.TryParse<RoutingMode>(mode, out var i))
-        {
-            RoutingMode = i;
-            AppSettings s = await _engine.GetSettingsAsync();
-            s.RoutingMode = i;
-            await _engine.SaveSettingsAsync(s);
-            StatusMessage = $"Routing: {i}";
-            UpdateDirectCountriesNote(s);
-            if (IsConnected)
-            {
-                await _engine.DisconnectAsync();
-                await _engine.ConnectAsync(SelectedProfileId);
-            }
-        }
+        if (!Enum.TryParse<RoutingMode>(mode, out var i) || i == RoutingMode)
+            return;
+        RoutingMode = i;
+        AppSettings s = await _engine.GetSettingsAsync();
+        s.RoutingMode = i;
+        await _engine.SaveSettingsAsync(s);
+        StatusMessage = $"Routing: {i}";
+        UpdateDirectCountriesNote(s);
+        Toast(Loc.F("Routing: {0}", RoutingTitle), RoutingDetail, ToastKind.Info);
+        await ApplyRoutingChangeAsync();
     }
 
     [RelayCommand]
@@ -1663,7 +1651,7 @@ public partial class MainViewModel : ObservableObject
         CoreStatusLine = $"sing-box {Mark(HasSingBox)}   ·   Xray {Mark(HasXray)}   ·   WinTun {Mark(HasWintun)}   ·   Geo {Mark(HasGeoAssets)}";
         static string Mark(bool ok)
         {
-            return ok ? "ready" : "missing";
+            return Loc.T(ok ? "ready" : "missing");
         }
     }
 
@@ -1672,8 +1660,7 @@ public partial class MainViewModel : ObservableObject
     {
         if (IsUpdateReady)
         {
-            UpdateStatus = $"{UpdateReadyVersion} is ready to install.";
-            IsUpdateSheetOpen = true;
+            UpdateStatus = "";
             return;
         }
         UpdateStatus = "Checking…";
@@ -1720,18 +1707,22 @@ public partial class MainViewModel : ObservableObject
             HasPendingSettings = false;
             if (s.Language != Loc.Code)
             {
+                if (s.Language == "fa")
+                    await UseIranRoutingAsync();
                 RestartForLanguage();
                 return;
             }
-            SettingsApplyStatus = (reconnected ? "Applied — core reconnected" : "Applied");
-            StatusMessage = SettingsApplyStatus;
+            SettingsApplyStatus = "";
+            StatusMessage = "Settings applied";
+            Toast("Settings saved", reconnected ? "Neoray reconnected so they take effect." : "", ToastKind.Good);
             RefreshCoreStatus();
         }
         catch (Exception ex2)
         {
             Exception ex = ex2;
-            SettingsApplyStatus = ex.Message;
+            SettingsApplyStatus = "";
             StatusMessage = ex.Message;
+            Toast("Couldn't save the settings", ex.Message);
         }
     }
 
@@ -1739,7 +1730,8 @@ public partial class MainViewModel : ObservableObject
     private async Task DiscardSettingsAsync()
     {
         ApplySettingsToVm(await _engine.GetSettingsAsync());
-        SettingsApplyStatus = "Changes discarded";
+        SettingsApplyStatus = "";
+        Toast("Changes discarded", "", ToastKind.Info);
     }
 
     private static string Snapshot(AppSettings s)
@@ -1795,7 +1787,7 @@ public partial class MainViewModel : ObservableObject
                 WriteIndented = true
             });
             await File.WriteAllTextAsync(path, json);
-            BackupStatus = "Exported to " + path;
+            BackupStatus = Loc.F("Exported to {0}", path);
         }
         catch (Exception ex2)
         {
@@ -2247,6 +2239,17 @@ public partial class GroupTab : ObservableObject
     /// <summary>Short quota line for the section header, e.g. "12.4 GB left · 18d".</summary>
     [ObservableProperty]
     private string? _quotaText;
+
+    /// <summary>"7 days left", on a badge of its own: in one line with the data, right-to-left text shuffles the numbers.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasDays))]
+    private string? _daysText;
+
+    public bool HasDays => !string.IsNullOrEmpty(DaysText);
+
+    /// <summary>False for unlimited plans: no meter to draw.</summary>
+    [ObservableProperty]
+    private bool _hasDataLimit;
 
     /// <summary>Data left as 0–100 for the header meter; 100 when unlimited.</summary>
     [ObservableProperty]

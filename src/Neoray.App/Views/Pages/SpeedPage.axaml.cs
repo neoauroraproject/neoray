@@ -7,7 +7,16 @@ namespace Neoray.App.Views.Pages;
 
 public partial class SpeedPage : UserControl
 {
-    public SpeedPage() => InitializeComponent();
+    public SpeedPage()
+    {
+        InitializeComponent();
+        SizeChanged += (_, e) =>
+        {
+            Columns.ColumnDefinitions[0].Width = new GridLength(e.NewSize.Width >= 900 ? 380 : 330);
+            GaugeBox.Width = GaugeBox.Height = Math.Clamp(e.NewSize.Height - 260, 180, 260);
+            GaugeStack.Spacing = e.NewSize.Height >= 560 ? 16 : 10;
+        };
+    }
 
     /// <summary>Opens the https URL in a button's Tag (Ookla EULA, result pages).</summary>
     private void OnOpenLink(object? sender, RoutedEventArgs e)

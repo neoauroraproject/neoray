@@ -56,8 +56,40 @@ public sealed class XrayChainTests
         Assert.Equal("127.0.0.1", (string?)inbound["listen"]);
         Assert.Equal(40001, (int)inbound["port"]!);
 
-        var user = json["outbounds"]![0]!["settings"]!["vnext"]![0]!["users"]![0]!;
-        Assert.StartsWith("mlkem768x25519plus", (string?)user["encryption"]);
+        var server = json["outbounds"]![0]!["settings"]!;
+        Assert.StartsWith("mlkem768x25519plus", (string?)server["encryption"]);
+        Assert.Equal("example.com", (string?)server["address"]);
+        Assert.Equal(2073, (int)server["port"]!);
+    }
+
+    private const string Uid = "05a6a8cb-b2be-42fd-90b1-0fe23adb9576";
+
+    /// <summary>
+    /// Xray 26.12 removed "vnext" / "servers": every VLESS, VMess, Trojan and Shadowsocks server
+    /// stopped connecting for whoever had updated Xray. Address and user sit directly in settings.
+    /// </summary>
+    [Theory]
+    [InlineData("vless://" + Uid + "@example.com:443?encryption=none&security=tls&type=tcp&flow=xtls-rprx-vision#a", "id")]
+    [InlineData("trojan://pw@example.com:443?security=tls&type=tcp#a", "password")]
+    [InlineData("ss://YWVzLTEyOC1nY206cHc=@example.com:443#a", "method")]
+    public void XrayOutbounds_UseTheFlatForm(string link, string userKey)
+    {
+        var settings = JsonNode.Parse(new XrayConfigBuilder().BuildChainHelper(ShareLinkParser.Parse(link)!, 40003))!["outbounds"]![0]!["settings"]!;
+        Assert.Null(settings["vnext"]);
+        Assert.Null(settings["servers"]);
+        Assert.Equal("example.com", (string?)settings["address"]);
+        Assert.Equal(443, (int)settings["port"]!);
+        Assert.False(string.IsNullOrEmpty((string?)settings[userKey]));
+    }
+
+    [Fact]
+    public void XhttpExtra_AndCertificatePin_ReachXray()
+    {
+        var extra = Uri.EscapeDataString("{\"xPaddingBytes\":\"100-1000\"}");
+        var p = ShareLinkParser.Parse($"vless://{Uid}@example.com:443?encryption=none&security=tls&type=xhttp&path=%2Fx&pcs=abcd&extra={extra}#a")!;
+        var stream = JsonNode.Parse(new XrayConfigBuilder().BuildChainHelper(p, 40004))!["outbounds"]![0]!["streamSettings"]!;
+        Assert.Equal("100-1000", (string?)stream["xhttpSettings"]!["extra"]!["xPaddingBytes"]);
+        Assert.Equal("abcd", (string?)stream["tlsSettings"]!["pinnedPeerCertSha256"]);
     }
 
     [Fact]

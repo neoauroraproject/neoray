@@ -48,11 +48,12 @@ public sealed class TransportSupportTests
     }
 
     [Fact]
-    public void AllowInsecure_ReachesBothCores()
+    public void AllowInsecure_ReachesSingBox_AndIsLeftOutForXray()
     {
         const string link = "trojan://pw@ex.com:443?security=tls&type=tcp&allowInsecure=1#t";
         Assert.True((bool)SingBoxProxy(link, out _)["tls"]!["insecure"]!);
-        Assert.True((bool)XrayStream(link)["tlsSettings"]!["allowInsecure"]!);
+        // Xray removed allowInsecure and refuses to start on a config that has it.
+        Assert.Null(XrayStream(link)["tlsSettings"]!["allowInsecure"]);
     }
 
     [Fact]

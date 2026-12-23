@@ -46,7 +46,7 @@
           <Path Classes="ic accent" Data="{StaticResource IcLock}" Width="20" Height="20" Margin="2,0,0,0"/>
           <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center" Spacing="2">
             <TextBlock Classes="h3" Text="{l:T 'Kill switch'}"/>
-            <TextBlock Classes="sub" Text="{Binding KillSwitchStatus, Converter={x:Static conv:LocText.Instance}}"/>
+            <TextBlock Classes="sub" Text="{Binding KillSwitchStatus, Converter={x:Static conv:LocText.Instance}}" TextWrapping="Wrap"/>
           </StackPanel>
           <ToggleSwitch Grid.Column="2" Classes="sw" IsChecked="{Binding KillSwitchEnabled}"/>
         </Grid>
@@ -87,7 +87,7 @@
 
           <Border Grid.Column="1" Width="44" Height="44" CornerRadius="999" Margin="16,0" VerticalAlignment="Center"
                   Background="{DynamicResource ActiveBrush}">
-            <Path Classes="ic on-active" Data="{StaticResource IcArrowRight}" HorizontalAlignment="Center"/>
+            <Path Classes="ic on-active dir" Data="{StaticResource IcArrowRight}" HorizontalAlignment="Center"/>
           </Border>
 
           <StackPanel Grid.Column="2" Spacing="10">
@@ -120,7 +120,7 @@
         <Grid RowDefinitions="Auto,*">
           <Grid ColumnDefinitions="*,Auto" Margin="0,0,8,12">
             <StackPanel Spacing="2" VerticalAlignment="Center" Margin="0,0,12,0">
-              <TextBlock Classes="h2" Text="{Binding ShowAiTab, Converter={x:Static conv:BoolToText.Instance}, ConverterParameter='AI services|Leak tests'}"/>
+              <TextBlock Classes="h2" Text="{Binding ShowAiTab, Converter={x:Static conv:BoolToText.Instance}, ConverterParameter='AI services|Leak tests'}" TextWrapping="Wrap"/>
               <TextBlock Classes="sub" TextWrapping="Wrap" IsVisible="{Binding !ShowAiTab}"
                          Text="{l:T 'IP, DNS, IPv6 and WebRTC are tested through the tunnel after every connect.'}"/>
               <TextBlock Classes="sub" TextWrapping="Wrap" IsVisible="{Binding ShowAiTab}" Text="{Binding AiSummary, Converter={x:Static conv:LocText.Instance}}"/>
@@ -170,7 +170,7 @@
               <StackPanel Spacing="8" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,30"
                           IsVisible="{Binding !HasSafeguardReport}">
                 <Path Classes="ic muted" Width="34" Height="34" Data="{StaticResource IcShieldCheck}" HorizontalAlignment="Center"/>
-                <TextBlock Classes="sub" Text="{l:T 'Results appear here a few seconds after you connect.'}" HorizontalAlignment="Center"/>
+                <TextBlock Classes="sub" Text="{l:T 'Results appear here a few seconds after you connect.'}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
               </StackPanel>
             </Panel>
           </ScrollViewer>

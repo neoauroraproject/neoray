@@ -43,6 +43,7 @@ public partial class MainViewModel
             DirectCountriesNote = "Rule lists download on first connect; until then only the country's own domains (.ir, .ru …) go direct.";
         else
             DirectCountriesNote = "";
+        NotifyRoutingCard();
     }
 
     [RelayCommand]
@@ -61,11 +62,9 @@ public partial class MainViewModel
         if (option.IsOn)
             _ = RefreshGeoRulesAsync(s, refreshStale: false);
 
-        if (IsConnected && s.RoutingMode == RoutingMode.Smart)
-        {
-            await _engine.DisconnectAsync();
-            await _engine.ConnectAsync(SelectedProfileId);
-        }
+        Toast(option.IsOn ? Loc.F("{0} goes direct now", Loc.T(option.Name)) : Loc.F("{0} goes through the VPN now", Loc.T(option.Name)), "", ToastKind.Info);
+        if (s.RoutingMode == RoutingMode.Smart)
+            await ApplyRoutingChangeAsync();
     }
 
     /// <summary>Connected: fetch missing or week-old rule sets through the tunnel (GitHub may be filtered).</summary>

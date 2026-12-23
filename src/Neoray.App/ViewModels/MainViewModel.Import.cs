@@ -16,7 +16,6 @@ namespace Neoray.App.ViewModels;
 /// </summary>
 public partial class MainViewModel
 {
-    private CancellationTokenSource? _toastCts;
 
     [ObservableProperty] private bool _isAddSheetOpen;
     [ObservableProperty] private bool _isImporting;
@@ -44,8 +43,8 @@ public partial class MainViewModel
             var kind = Classify(ImportText, out var count);
             if (kind == ImportKind.ConfigFile && VpnConfigParser.ParseConfigFile(ImportText) is { } file)
                 return file.Type == Neoray.Protocols.Models.ProtocolType.OpenVPN
-                    ? $"OpenVPN config: {file.Address}. Add a username and password afterwards if it needs one"
-                    : $"WireGuard config: {file.Address}";
+                    ? Loc.F("OpenVPN config: {0}. Add a username and password afterwards if it needs one", file.Address)
+                    : Loc.F("WireGuard config: {0}", file.Address);
             return kind switch
             {
                 ImportKind.Subscription => "Subscription link: servers will be fetched and kept up to date",
@@ -71,6 +70,7 @@ public partial class MainViewModel
     partial void OnSelectedServerNameChanged(string value)
     {
         OnPropertyChanged(nameof(SelectedServerDisplay));
+        NotifyServerChoice();
         OnPropertyChanged(nameof(ConnectTargetText));
     }
 
@@ -87,6 +87,7 @@ public partial class MainViewModel
 
     partial void OnRoutingModeChanged(RoutingMode value)
     {
+        NotifyRoutingCard();
         OnPropertyChanged(nameof(IsRouteSmart));
         OnPropertyChanged(nameof(IsRouteGlobal));
         OnPropertyChanged(nameof(IsRouteDirect));
@@ -266,8 +267,8 @@ public partial class MainViewModel
                 await RefreshListsAsync();
                 var added = Math.Max(0, Profiles.Count - before);
                 Toast("Subscription added", added > 0
-                    ? $"{name}: {added} server{(added == 1 ? "" : "s")} ready. Updates every {minutes / 60.0:0.#} h."
-                    : $"{name} was saved. It returned no servers yet; try Refresh later.");
+                    ? Loc.F("{0}: {1} servers ready. Updates every {2} h.", name, added, (minutes / 60.0).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))
+                    : Loc.F("{0} was saved. It returned no servers yet; try Refresh later.", name));
                 await SelectFirstIfNoneAsync();
                 return true;
             }
@@ -287,7 +288,7 @@ public partial class MainViewModel
                 await RefreshSelectedLabelAsync();
             }
 
-            Toast(list.Count == 1 ? "Server added" : $"{list.Count} servers added",
+            Toast(list.Count == 1 ? "Server added" : Loc.F("{0} servers added", list.Count),
                 list.Count == 1 ? list[0].Name : "They're in your list, ready to connect.");
             return true;
         }
@@ -334,24 +335,6 @@ public partial class MainViewModel
         {
             Toast("Couldn't remove server", ex.Message);
         }
-    }
-
-    /// <summary>Short message that hides itself; reuses the notice card.</summary>
-    public void Toast(string title, string body)
-    {
-        ShowNotice(title, body, false);
-        _toastCts?.Cancel();
-        var cts = new CancellationTokenSource();
-        _toastCts = cts;
-        _ = Task.Delay(TimeSpan.FromSeconds(4.5), cts.Token).ContinueWith(t =>
-        {
-            if (!t.IsCanceled)
-                Dispatcher.UIThread.Post(() =>
-                {
-                    if (!NoticeCanDownload)
-                        HasNotice = false;
-                });
-        }, TaskScheduler.Default);
     }
 
     private enum ImportKind { Empty, Links, Subscription, Unknown, ConfigFile }

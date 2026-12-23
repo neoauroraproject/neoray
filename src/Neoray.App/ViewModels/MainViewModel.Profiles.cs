@@ -81,6 +81,7 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(CurrentConnectProfile));
         OnPropertyChanged(nameof(UsesAutoServer));
         OnPropertyChanged(nameof(ConnectTargetText));
+        NotifyServerChoice();
         _autoPickedId = null;
         SyncRowStates();
     }
@@ -90,6 +91,7 @@ public partial class MainViewModel
         foreach (var l in SmartLocations)
             l.IsSelected = l.Code == value;
         OnPropertyChanged(nameof(SmartLocationLabel));
+        NotifyServerChoice();
         _autoPickedId = null;
         SyncRowStates();
     }
@@ -119,6 +121,7 @@ public partial class MainViewModel
         foreach (var l in SmartLocations)
             l.IsSelected = l.Code == SmartLocation;
         OnPropertyChanged(nameof(SmartLocationLabel));
+        NotifyServerChoice();
     }
 
     private static string LocationName(string code) => CountryName(code) ?? code;
@@ -154,7 +157,7 @@ public partial class MainViewModel
         ApplySettingsToVm(s);
 
         var preset = CurrentConnectProfile;
-        Toast($"{preset.Title} profile", IsConnected ? preset.Description + " Reconnect to apply it." : preset.Description);
+        Toast(Loc.F("Server choice: {0}", Loc.T(preset.Title)), IsConnected ? preset.Description + " Reconnect to apply it." : preset.Description, ToastKind.Info);
     }
 
     [RelayCommand]

@@ -39,15 +39,21 @@ public sealed class AppUpdateService : IDisposable
         CancellationToken cancellationToken = default,
         System.Net.IWebProxy? proxy = null)
     {
-        var url = $"https://api.github.com/repos/{repo}/releases/latest";
+        // "latest" never is a pre-release, so the beta channel looks through the list.
+        var beta = ComponentUpdateService.IsBeta(channel);
+        var url = $"https://api.github.com/repos/{repo}/releases" + (beta ? "?per_page=20" : "/latest");
         using var viaProxy = proxy is null ? null : CreateClient(proxy, json: true, TimeSpan.FromSeconds(30));
         using var response = await (viaProxy ?? _http).GetAsync(url, cancellationToken).ConfigureAwait(false);
         if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
             return null;
 
         response.EnsureSuccessStatusCode();
-        var release = await response.Content.ReadFromJsonAsync<GithubRelease>(cancellationToken: cancellationToken)
-                      .ConfigureAwait(false);
+        var release = beta
+            ? (await response.Content.ReadFromJsonAsync<List<GithubRelease>>(cancellationToken: cancellationToken).ConfigureAwait(false))?
+                .Where(r => !r.Draft && r.TagName is not null && r.Assets?.Any(a => IsInstaller(a.Name)) == true)
+                .Aggregate((GithubRelease?)null, (best, r) =>
+                    best is null || ComponentUpdateService.CompareVersions(r.TagName!, best.TagName!) > 0 ? r : best)
+            : await response.Content.ReadFromJsonAsync<GithubRelease>(cancellationToken: cancellationToken).ConfigureAwait(false);
         if (release is null)
             return null;
 
@@ -139,14 +145,14 @@ public sealed class AppUpdateService : IDisposable
         return null;
     }
 
-    private static async Task<string> Sha256Async(string path, CancellationToken ct)
+    internal static async Task<string> Sha256Async(string path, CancellationToken ct)
     {
         await using var fs = File.OpenRead(path);
         var hash = await System.Security.Cryptography.SHA256.HashDataAsync(fs, ct).ConfigureAwait(false);
         return Convert.ToHexString(hash).ToLowerInvariant();
     }
 
-    private static HttpClient CreateClient(System.Net.IWebProxy? proxy, bool json, TimeSpan timeout)
+    internal static HttpClient CreateClient(System.Net.IWebProxy? proxy, bool json, TimeSpan timeout)
     {
         var handler = new HttpClientHandler { Proxy = proxy, UseProxy = proxy is not null };
         var http = new HttpClient(handler, disposeHandler: true) { Timeout = timeout };
@@ -207,7 +213,7 @@ public sealed class AppUpdateService : IDisposable
         IProgress<AssetDownloadProgress>? progress,
         CancellationToken cancellationToken) => DownloadAsync(_http, url, destination, progress, cancellationToken);
 
-    private static async Task DownloadAsync(
+    internal static async Task DownloadAsync(
         HttpClient http,
         string url,
         string destination,
@@ -268,6 +274,9 @@ public sealed class AppUpdateService : IDisposable
 
         [JsonPropertyName("html_url")]
         public string? HtmlUrl { get; set; }
+
+        [JsonPropertyName("draft")]
+        public bool Draft { get; set; }
 
         [JsonPropertyName("prerelease")]
         public bool Prerelease { get; set; }

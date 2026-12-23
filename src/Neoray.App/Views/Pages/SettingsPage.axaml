@@ -23,6 +23,13 @@
     </Style>
   </UserControl.Styles>
 
+  <UserControl.Resources>
+    <!-- Dropdowns over stored values show them as words in the app's language -->
+    <DataTemplate x:Key="OptionItem" x:DataType="x:String">
+      <TextBlock Text="{Binding Converter={x:Static conv:OptionText.Instance}}" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis"/>
+    </DataTemplate>
+  </UserControl.Resources>
+
   <Grid ColumnDefinitions="240,20,*">
 
     <!-- Categories -->
@@ -41,13 +48,13 @@
         <Button Grid.Row="2" Classes="menu-item" Padding="16,12" Command="{Binding GoTabCommand}" CommandParameter="Routes">
           <Grid ColumnDefinitions="*,Auto">
             <TextBlock Text="{l:T 'Routing'}" FontSize="14" FontWeight="SemiBold"/>
-            <Path Grid.Column="1" Classes="ic sm muted" Data="{StaticResource IcArrowRight}"/>
+            <Path Grid.Column="1" Classes="ic sm muted dir" Data="{StaticResource IcArrowRight}"/>
           </Grid>
         </Button>
         <Button Grid.Row="3" Classes="menu-item" Padding="16,12" Command="{Binding GoTabCommand}" CommandParameter="Tools">
           <Grid ColumnDefinitions="*,Auto">
-            <TextBlock Text="{l:T 'Logs and components'}" FontSize="14" FontWeight="SemiBold"/>
-            <Path Grid.Column="1" Classes="ic sm muted" Data="{StaticResource IcArrowRight}"/>
+            <TextBlock Text="{l:T 'Logs and components'}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+            <Path Grid.Column="1" Classes="ic sm muted dir" Data="{StaticResource IcArrowRight}"/>
           </Grid>
         </Button>
         <Border Grid.Row="4" Classes="panel" VerticalAlignment="Bottom" Padding="14,12">
@@ -76,7 +83,7 @@
                     <TextBlock Classes="h3" Text="{l:T 'Default ping'}"/>
                     <TextBlock Classes="sub" Text="{l:T 'Real delay sends one real request through the server, so a dead server can’t look fast. TCP only checks that its port answers. Right-click a server to use the other one.'}"/>
                   </StackPanel>
-                  <ComboBox Grid.Column="1" ItemsSource="{Binding PingMethodOptions}" SelectedItem="{Binding PingMethodDisplay}"/>
+                  <ComboBox Grid.Column="1" ItemTemplate="{StaticResource OptionItem}" ItemsSource="{Binding PingMethodOptions}" SelectedItem="{Binding PingMethodDisplay}"/>
                 </Grid>
                 <Border Classes="divider"/>
                 <StackPanel Classes="setting" Spacing="8">
@@ -84,7 +91,7 @@
                     <TextBlock Classes="h3" Text="{l:T 'Real delay test address'}"/>
                     <TextBlock Classes="sub" Text="{l:T 'Fetched through each server. Any small page that answers quickly works.'}"/>
                   </StackPanel>
-                  <ComboBox ItemsSource="{Binding PingUrlOptions}" SelectedItem="{Binding PingUrlChoice}" HorizontalAlignment="Stretch"/>
+                  <ComboBox ItemTemplate="{StaticResource OptionItem}" ItemsSource="{Binding PingUrlOptions}" SelectedItem="{Binding PingUrlChoice}" HorizontalAlignment="Stretch"/>
                   <TextBox Classes="field mono" Text="{Binding PingTestUrl}" Watermark="https://www.gstatic.com/generate_204"
                            IsVisible="{Binding IsPingUrlCustom}"/>
                 </StackPanel>
@@ -95,7 +102,7 @@
                     <TextBlock Classes="sub" Text="{l:T 'Test all pings this many servers at the same time.'}"/>
                   </StackPanel>
                   <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:MainViewModel.ConcurrencyChoices}" SelectedItem="{Binding ConcurrencyChoice}" MinWidth="220">
-                    <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IntChoice"><TextBlock Text="{Binding Text}"/></DataTemplate></ComboBox.ItemTemplate>
+                    <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IntChoice"><TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis"/></DataTemplate></ComboBox.ItemTemplate>
                   </ComboBox>
                 </Grid>
               </StackPanel>
@@ -191,7 +198,7 @@
                     <StackPanel Spacing="2"><TextBlock Classes="h3" Text="{l:T 'Re-check the exit every'}"/>
                       <TextBlock Classes="sub" Text="{l:T 'Checks again that the exit and time zone still match.'}"/></StackPanel>
                     <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:MainViewModel.MonitorChoices}" SelectedItem="{Binding MonitorChoice}" MinWidth="220">
-                    <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IntChoice"><TextBlock Text="{Binding Text}"/></DataTemplate></ComboBox.ItemTemplate>
+                    <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IntChoice"><TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis"/></DataTemplate></ComboBox.ItemTemplate>
                   </ComboBox>
                   </Grid>
                 </StackPanel>
@@ -204,7 +211,7 @@
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
                   <StackPanel Spacing="2" Margin="0,0,16,0"><TextBlock Classes="h3" Text="{l:T 'Windows proxy'}"/>
                     <TextBlock Classes="sub" Text="{l:T 'How Neoray sets the Windows proxy in Proxy mode.'}"/></StackPanel>
-                  <ComboBox Grid.Column="1" ItemsSource="{Binding ProxyModeOptions}" SelectedItem="{Binding SystemProxyMode}"/>
+                  <ComboBox Grid.Column="1" ItemTemplate="{StaticResource OptionItem}" ItemsSource="{Binding ProxyModeOptions}" SelectedItem="{Binding SystemProxyMode}"/>
                 </Grid>
                 <Border Classes="divider"/>
                 <StackPanel Spacing="6" Margin="0,10">
@@ -231,7 +238,7 @@
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
                   <StackPanel Spacing="2" Margin="0,0,16,0"><TextBlock Classes="h3" Text="{l:T 'Network stack'}"/>
                     <TextBlock Classes="sub" Text="{l:T 'mixed is the safest default; gvisor is slower but more compatible.'}"/></StackPanel>
-                  <ComboBox Grid.Column="1" ItemsSource="{Binding TunStackOptions}" SelectedItem="{Binding TunStack}"/>
+                  <ComboBox Grid.Column="1" ItemTemplate="{StaticResource OptionItem}" ItemsSource="{Binding TunStackOptions}" SelectedItem="{Binding TunStack}"/>
                 </Grid>
                 <Border Classes="divider"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
@@ -242,7 +249,7 @@
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
                   <TextBlock Classes="h3" Text="{l:T 'MTU'}" VerticalAlignment="Center"/>
                   <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:MainViewModel.MtuChoices}" SelectedItem="{Binding MtuChoice}" MinWidth="220">
-                    <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IntChoice"><TextBlock Text="{Binding Text}"/></DataTemplate></ComboBox.ItemTemplate>
+                    <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:IntChoice"><TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis"/></DataTemplate></ComboBox.ItemTemplate>
                   </ComboBox>
                 </Grid>
                 <Border Classes="divider"/>
@@ -358,7 +365,7 @@
                 <Border Classes="divider"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
                   <TextBlock Classes="h3" Text="{l:T 'Resolution strategy'}" VerticalAlignment="Center"/>
-                  <ComboBox Grid.Column="1" ItemsSource="{Binding DnsStrategyOptions}" SelectedItem="{Binding DnsStrategy}"/>
+                  <ComboBox Grid.Column="1" ItemTemplate="{StaticResource OptionItem}" ItemsSource="{Binding DnsStrategyOptions}" SelectedItem="{Binding DnsStrategy}"/>
                 </Grid>
                 <Border Classes="divider"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
@@ -381,7 +388,7 @@
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
                   <StackPanel Spacing="2" Margin="0,0,16,0"><TextBlock Classes="h3" Text="{l:T 'Geo data source'}"/>
                     <TextBlock Classes="sub" Text="{l:T 'Used the next time geoip and geosite are downloaded. Routing presets are on the Routing page.'}"/></StackPanel>
-                  <ComboBox Grid.Column="1" ItemsSource="{Binding GeoSourceOptions}" SelectedItem="{Binding GeoSource}"/>
+                  <ComboBox Grid.Column="1" ItemTemplate="{StaticResource OptionItem}" ItemsSource="{Binding GeoSourceOptions}" SelectedItem="{Binding GeoSource}"/>
                 </Grid>
               </StackPanel>
             </Border>
@@ -395,7 +402,7 @@
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
                   <StackPanel Spacing="2" Margin="0,0,16,0"><TextBlock Classes="h3" Text="{l:T 'Preferred core'}"/>
                     <TextBlock Classes="sub" Text="{l:T 'Hysteria, TUIC, AnyTLS and WireGuard always use sing-box.'}"/></StackPanel>
-                  <ComboBox Grid.Column="1" ItemsSource="{Binding CorePreferenceOptions}" SelectedItem="{Binding CorePreference}"/>
+                  <ComboBox Grid.Column="1" ItemTemplate="{StaticResource OptionItem}" ItemsSource="{Binding CorePreferenceOptions}" SelectedItem="{Binding CorePreference}"/>
                 </Grid>
                 <Border Classes="divider"/>
                 <StackPanel Spacing="6" Margin="0,10,0,0">
@@ -416,45 +423,6 @@
                   <StackPanel Spacing="2"><TextBlock Classes="h3" Text="{l:T 'Fragment TLS hello'}"/>
                     <TextBlock Classes="sub" Text="{l:T 'Helps against SNI-based blocking on some networks.'}"/></StackPanel>
                   <ToggleSwitch Grid.Column="1" Classes="sw" IsChecked="{Binding FragmentEnabled}"/>
-                </Grid>
-              </StackPanel>
-            </Border>
-
-            <Border Classes="card">
-              <StackPanel>
-                <TextBlock Classes="eyebrow" Text="{l:T 'Components'}"/>
-                <Grid Classes="setting" ColumnDefinitions="*,Auto">
-                  <StackPanel Spacing="2" Margin="0,0,16,0">
-                    <TextBlock Classes="h3" Text="{Binding CoreStatusLine, Converter={x:Static conv:LocText.Instance}}"/>
-                    <TextBlock Classes="sub" Text="{Binding AssetStatus, Converter={x:Static conv:LocText.Instance}}"/>
-                  </StackPanel>
-                  <Button Grid.Column="1" Classes="btn soft" Content="{l:T 'Download / update'}"
-                          Command="{Binding DownloadAssetsCommand}" IsEnabled="{Binding !IsAssetsBusy}"/>
-                </Grid>
-              </StackPanel>
-            </Border>
-
-            <Border Classes="card">
-              <StackPanel>
-                <TextBlock Classes="eyebrow" Text="{l:T 'App updates'}"/>
-                <Grid Classes="setting" ColumnDefinitions="*,Auto">
-                  <TextBlock Classes="h3" Text="{l:T 'Channel'}" VerticalAlignment="Center"/>
-                  <ComboBox Grid.Column="1" ItemsSource="{Binding UpdateChannelOptions}" SelectedItem="{Binding UpdateChannel}"/>
-                </Grid>
-                <Border Classes="divider"/>
-                <Grid Classes="setting" ColumnDefinitions="*,Auto">
-                  <TextBlock Classes="h3" Text="{l:T 'Repository (owner/name)'}" VerticalAlignment="Center"/>
-                  <TextBox Grid.Column="1" Classes="field" Width="220" Text="{Binding UpdateRepo}"/>
-                </Grid>
-                <Border Classes="divider"/>
-                <Grid Classes="setting" ColumnDefinitions="*,Auto">
-                  <TextBlock Classes="h3" Text="{l:T 'Check automatically'}" VerticalAlignment="Center"/>
-                  <ToggleSwitch Grid.Column="1" Classes="sw" IsChecked="{Binding AutoCheckUpdate}"/>
-                </Grid>
-                <Border Classes="divider"/>
-                <Grid Classes="setting" ColumnDefinitions="*,Auto">
-                  <TextBlock Classes="sub" Text="{Binding UpdateStatus, Converter={x:Static conv:LocText.Instance}}" VerticalAlignment="Center"/>
-                  <Button Grid.Column="1" Classes="btn" Content="{l:T 'Check now'}" Command="{Binding CheckUpdateCommand}"/>
                 </Grid>
               </StackPanel>
             </Border>
@@ -505,9 +473,125 @@
               </Grid>
             </Border>
 
+            <!-- Updates: one card each. Check first; what is new shows in its card, to install now or later -->
+            <Grid ColumnDefinitions="*,Auto" Margin="4,4,0,-4">
+              <StackPanel Spacing="2">
+                <TextBlock Classes="h2" Text="{l:T 'Updates'}"/>
+                <TextBlock Classes="sub" Text="{l:T 'Nothing is installed until you say so.'}"/>
+              </StackPanel>
+              <Button Grid.Column="1" Classes="btn" VerticalAlignment="Center" Command="{Binding CheckAllUpdatesCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="7">
+                  <Path Classes="ic sm" Data="{StaticResource IcRefresh}"/><TextBlock Text="{l:T 'Check all'}" FontWeight="SemiBold"/>
+                </StackPanel>
+              </Button>
+            </Grid>
+
+            <Border Classes="card" Padding="20">
+              <StackPanel Spacing="14">
+                <Grid ColumnDefinitions="Auto,*,Auto,10,Auto">
+                  <views:BrandMark FlowDirection="LeftToRight" Width="44" Height="44" VerticalAlignment="Center"/>
+                  <StackPanel Grid.Column="1" Margin="14,0" VerticalAlignment="Center" Spacing="3">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <TextBlock Classes="h3" Text="{l:T 'Neoray app'}" VerticalAlignment="Center"/>
+                      <Border Classes="chip" Padding="8,2"><TextBlock Classes="num" Text="{Binding AppVersionText}" FontSize="12" FontWeight="SemiBold"/></Border>
+                    </StackPanel>
+                    <TextBlock Classes="sub" Text="{Binding UpdateStatus, Converter={x:Static conv:LocText.Instance}}" IsVisible="{Binding UpdateStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                    <TextBlock Classes="sub" Text="{l:T 'The program itself'}" IsVisible="{Binding UpdateStatus, Converter={x:Static StringConverters.IsNullOrEmpty}}"/>
+                  </StackPanel>
+                  <Panel Grid.Column="2" VerticalAlignment="Center"><Border Classes="seg small" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal">
+                          <Button Classes.on="{Binding IsAppStable}" Command="{Binding SetAppChannelCommand}" CommandParameter="stable" Content="{l:T 'Stable'}"/>
+                          <Button Classes.on="{Binding IsAppBeta}" Command="{Binding SetAppChannelCommand}" CommandParameter="beta" Content="{l:T 'Beta'}"/>
+                        </StackPanel>
+                      </Border></Panel>
+                  <Button Grid.Column="4" Classes="btn soft" VerticalAlignment="Center" Content="{l:T 'Check'}" Command="{Binding CheckUpdateCommand}"/>
+                </Grid>
+                <Border Classes="offer" IsVisible="{Binding ShowAppOffer}">
+                  <StackPanel Spacing="10">
+                    <TextBlock Text="{Binding AppOfferTitle}" FontSize="14" FontWeight="SemiBold"/>
+                    <ItemsControl ItemsSource="{Binding UpdateNotes}" IsVisible="{Binding HasUpdateNotes}">
+                      <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String">
+                        <Grid ColumnDefinitions="Auto,*" Margin="0,0,0,5">
+                          <Ellipse Width="5" Height="5" Fill="{DynamicResource AccentBrush}" VerticalAlignment="Top" Margin="2,7,10,0"/>
+                          <TextBlock Grid.Column="1" Classes="sub" Text="{Binding}"/>
+                        </Grid>
+                      </DataTemplate></ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="sub" Text="{Binding UpdateError, Converter={x:Static conv:LocText.Instance}}" Foreground="{DynamicResource BadBrush}" IsVisible="{Binding HasUpdateError}"/>
+                    <Button Classes="btn primary" HorizontalAlignment="Left" Command="{Binding UpdateNowCommand}">
+                      <StackPanel Orientation="Horizontal" Spacing="7">
+                        <Path Classes="ic sm" Data="{StaticResource IcDownload}"/><TextBlock Text="{l:T 'Download and install'}" FontWeight="SemiBold"/>
+                      </StackPanel>
+                    </Button>
+                  </StackPanel>
+                </Border>
+                <StackPanel Spacing="8" IsVisible="{Binding IsUpdateDownloading}">
+                  <ProgressBar Classes="meter usage" Minimum="0" Maximum="100" Value="{Binding UpdateProgress}" Height="6" MinHeight="6"/>
+                  <TextBlock Classes="sub" Text="{Binding UpdateProgressText}"/>
+                </StackPanel>
+                <Border Classes="divider"/>
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Spacing="2" Margin="0,0,16,0"><TextBlock Classes="h3" Text="{l:T 'Check automatically'}"/>
+                    <TextBlock Classes="sub" Text="{l:T 'Tells you when a new Neoray is out.'}"/></StackPanel>
+                  <ToggleSwitch Grid.Column="1" Classes="sw" IsChecked="{Binding AutoCheckUpdate}"/>
+                </Grid>
+              </StackPanel>
+            </Border>
+
+            <ItemsControl ItemsSource="{Binding ComponentCards}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="16"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ComponentCard">
+                  <Border Classes="card" Padding="20">
+                    <StackPanel Spacing="14">
+                      <Grid ColumnDefinitions="Auto,*,Auto,10,Auto">
+                        <Border Classes="lead-ic"><Path Classes="ic accent" Data="{Binding IconKey, Converter={x:Static conv:ResourceGeometry.Instance}}" HorizontalAlignment="Center"/></Border>
+                        <StackPanel Grid.Column="1" Margin="14,0" VerticalAlignment="Center" Spacing="3">
+                          <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Classes="h3" Text="{Binding Title, Converter={x:Static conv:LocText.Instance}}" VerticalAlignment="Center"/>
+                            <Border Classes="chip" Padding="8,2"><TextBlock Classes="num" Text="{Binding VersionText}" FontSize="12" FontWeight="SemiBold"/></Border>
+                          </StackPanel>
+                          <TextBlock Classes="sub" Classes.bad="{Binding IsProblem}" Text="{Binding Status}" IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                          <TextBlock Classes="sub" Text="{Binding Description, Converter={x:Static conv:LocText.Instance}}" IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNullOrEmpty}}"/>
+                        </StackPanel>
+                        <Panel Grid.Column="2" VerticalAlignment="Center"><Border Classes="seg small" VerticalAlignment="Center" IsVisible="{Binding HasChannel}">
+                        <StackPanel Orientation="Horizontal">
+                          <Button Classes.on="{Binding IsStable}" Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).UseStableCommand}" CommandParameter="{Binding}" Content="{l:T 'Stable'}"/>
+                          <Button Classes.on="{Binding IsBeta}" Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).UseBetaCommand}" CommandParameter="{Binding}" Content="{l:T 'Beta'}"/>
+                        </StackPanel>
+                      </Border></Panel>
+                        <Button Grid.Column="4" Classes="btn soft" VerticalAlignment="Center" Content="{l:T 'Check'}" IsEnabled="{Binding IsIdle}"
+                                Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).CheckComponentCommand}" CommandParameter="{Binding}"/>
+                      </Grid>
+                      <Border Classes="offer" IsVisible="{Binding ShowOffer}">
+                        <StackPanel Spacing="10">
+                          <TextBlock Text="{Binding OfferTitle}" FontSize="14" FontWeight="SemiBold"/>
+                          <ItemsControl ItemsSource="{Binding Notes}" FlowDirection="LeftToRight" IsVisible="{Binding Notes.Count}">
+                            <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String">
+                              <Grid ColumnDefinitions="Auto,*" Margin="0,0,0,5">
+                                <Ellipse Width="5" Height="5" Fill="{DynamicResource AccentBrush}" VerticalAlignment="Top" Margin="2,7,10,0"/>
+                                <TextBlock Grid.Column="1" Classes="sub" Text="{Binding}"/>
+                              </Grid>
+                            </DataTemplate></ItemsControl.ItemTemplate>
+                          </ItemsControl>
+                          <Button Classes="btn primary" HorizontalAlignment="Left" IsEnabled="{Binding IsIdle}"
+                                  Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).InstallComponentCommand}" CommandParameter="{Binding}">
+                            <StackPanel Orientation="Horizontal" Spacing="7">
+                              <Path Classes="ic sm" Data="{StaticResource IcDownload}"/><TextBlock Text="{l:T 'Download and install'}" FontWeight="SemiBold"/>
+                            </StackPanel>
+                          </Button>
+                        </StackPanel>
+                      </Border>
+                      <ProgressBar Classes="meter usage" Minimum="0" Maximum="100" Value="{Binding Progress}" Height="6" MinHeight="6" IsVisible="{Binding IsDownloading}"/>
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
             <Border Classes="card">
               <StackPanel>
-                <TextBlock Classes="eyebrow" Text="{l:T 'Startup'}"/>
+                <TextBlock Classes="eyebrow" Text="{l:T 'Startup and notifications'}"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
                   <TextBlock Classes="h3" Text="{l:T 'Start with Windows'}" VerticalAlignment="Center"/>
                   <ToggleSwitch Grid.Column="1" Classes="sw" IsChecked="{Binding StartWithSystem}"/>
@@ -521,6 +605,12 @@
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
                   <TextBlock Classes="h3" Text="{l:T 'Start minimized'}" VerticalAlignment="Center"/>
                   <ToggleSwitch Grid.Column="1" Classes="sw" IsChecked="{Binding StartMinimal}"/>
+                </Grid>
+                <Border Classes="divider"/>
+                <Grid Classes="setting" ColumnDefinitions="*,Auto">
+                  <StackPanel Spacing="2" Margin="0,0,16,0"><TextBlock Classes="h3" Text="{l:T 'Windows notifications'}"/>
+                    <TextBlock Classes="sub" Text="{l:T 'When the VPN connects, disconnects or drops, even with the window closed.'}"/></StackPanel>
+                  <ToggleSwitch Grid.Column="1" Classes="sw" IsChecked="{Binding WindowsNotifications}"/>
                 </Grid>
               </StackPanel>
             </Border>
@@ -536,7 +626,7 @@
                 <Border Classes="divider"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
                   <TextBlock Classes="h3" Text="{l:T 'Theme'}" VerticalAlignment="Center"/>
-                  <ComboBox Grid.Column="1" ItemsSource="{Binding ThemeOptions}" SelectedItem="{Binding Theme}"/>
+                  <ComboBox Grid.Column="1" ItemTemplate="{StaticResource OptionItem}" ItemsSource="{Binding ThemeOptions}" SelectedItem="{Binding Theme}"/>
                 </Grid>
                 <Border Classes="divider"/>
                 <Grid Classes="setting" ColumnDefinitions="*,Auto">
@@ -609,16 +699,6 @@
                 </Grid>
               </StackPanel>
             </Border>
-
-            <Border Classes="card">
-              <Grid ColumnDefinitions="Auto,*">
-                <views:BrandMark FlowDirection="LeftToRight" Width="52" Height="52"/>
-                <StackPanel Grid.Column="1" Margin="14,0" VerticalAlignment="Center" Spacing="2">
-                  <TextBlock Classes="h3" Text="{l:T 'Neoray 0.1.0'}"/>
-                  <TextBlock Classes="sub" Text="{l:T 'A safe, leak-proof VPN client for Windows · Non-commercial license'}"/>
-                </StackPanel>
-              </Grid>
-            </Border>
           </StackPanel>
         </Panel>
       </ScrollViewer>
@@ -626,16 +706,16 @@
       <!-- Apply bar -->
       <Border Grid.Row="2" Classes="card" Padding="18,12" Margin="2,14,16,0">
         <Grid ColumnDefinitions="Auto,*,Auto,8,Auto">
+          <!-- One state at a time; what just happened (saved, discarded, failed) comes as a notification. -->
           <Panel VerticalAlignment="Center">
             <Border Classes="pill warn" IsVisible="{Binding HasPendingSettings}">
-              <TextBlock Text="{l:T 'Unsaved changes'}"/>
+              <TextBlock Text="{Binding SettingsBarText, Converter={x:Static conv:LocText.Instance}}"/>
             </Border>
             <StackPanel Orientation="Horizontal" Spacing="7" IsVisible="{Binding !HasPendingSettings}">
               <Path Classes="ic sm good" Data="{StaticResource IcCheck}"/>
-              <TextBlock Classes="sub" Text="{l:T 'All changes saved'}" VerticalAlignment="Center"/>
+              <TextBlock Classes="sub" Text="{Binding SettingsBarText, Converter={x:Static conv:LocText.Instance}}" VerticalAlignment="Center"/>
             </StackPanel>
           </Panel>
-          <TextBlock Grid.Column="1" Classes="sub" Margin="12,0" VerticalAlignment="Center" Text="{Binding SettingsApplyStatus, Converter={x:Static conv:LocText.Instance}}"/>
           <Button Grid.Column="2" Classes="btn ghost" Content="{l:T 'Discard'}" Command="{Binding DiscardSettingsCommand}"
                   IsEnabled="{Binding HasPendingSettings}"/>
           <Button Grid.Column="4" Classes="btn primary" Content="{l:T 'Apply'}" Command="{Binding ApplySettingsCommand}"

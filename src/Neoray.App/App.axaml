@@ -23,20 +23,6 @@
   <Application.Styles>
     <FluentTheme />
     <StyleInclude Source="/Styles/Controls.axaml" />
+    <StyleInclude Source="/Styles/Motion.axaml" />
   </Application.Styles>
-  <TrayIcon.Icons>
-    <TrayIcons>
-      <TrayIcon Icon="/Assets/app.ico" ToolTipText="Neoray"
-                Clicked="OnTrayClicked">
-        <TrayIcon.Menu>
-          <NativeMenu>
-            <NativeMenuItem Header="Show Neoray" Click="OnTrayShow"/>
-            <NativeMenuItem Header="Connect / Disconnect" Click="OnTrayToggle"/>
-            <NativeMenuItemSeparator/>
-            <NativeMenuItem Header="Quit" Click="OnTrayQuit"/>
-          </NativeMenu>
-        </TrayIcon.Menu>
-      </TrayIcon>
-    </TrayIcons>
-  </TrayIcon.Icons>
 </Application>

@@ -66,10 +66,10 @@
           </Grid>
 
           <Border Grid.Row="1" Classes="panel" Margin="0,18,0,0" IsVisible="{Binding ShowNote}">
-            <StackPanel Orientation="Horizontal" Spacing="10">
-              <Path Classes="ic sm muted" Data="{StaticResource IcInfo}"/>
-              <TextBlock Classes="soft" FontSize="13" Text="{Binding Note, Converter={x:Static conv:LocText.Instance}}" TextWrapping="Wrap" VerticalAlignment="Center"/>
-            </StackPanel>
+            <Grid ColumnDefinitions="Auto,*">
+              <Path Classes="ic sm muted" Data="{StaticResource IcInfo}" Margin="0,0,10,0"/>
+              <TextBlock Grid.Column="1" Classes="soft" FontSize="13" Text="{Binding Note, Converter={x:Static conv:LocText.Instance}}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+            </Grid>
           </Border>
 
           <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto" Margin="0,16,0,0" IsVisible="{Binding HasAny}">
@@ -85,14 +85,16 @@
     </DataTemplate>
   </UserControl.Resources>
 
-  <Grid ColumnDefinitions="380,18,*">
+  <Grid x:Name="Columns" ColumnDefinitions="380,18,*">
     <!-- ═════════ Gauge ═════════ -->
     <Border Classes="card">
-      <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="16">
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <StackPanel x:Name="GaugeStack" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="16" Margin="0,16">
         <TextBlock Classes="eyebrow" HorizontalAlignment="Center" Text="{l:T 'Speedtest by Ookla'}"/>
 
         <!-- 270° gauge, open at the bottom; scale steps up 100 → 250 → 500 → 1000 Mbps -->
-        <Panel Width="260" Height="260" HorizontalAlignment="Center">
+        <Viewbox x:Name="GaugeBox" Width="260" Height="260" HorizontalAlignment="Center">
+        <Panel Width="260" Height="260">
           <Arc StartAngle="135" SweepAngle="270" Stroke="{DynamicResource TrackBrush}" StrokeThickness="14" StrokeLineCap="Round"/>
           <Arc Classes="ring" StartAngle="135" SweepAngle="{Binding SpeedSweep}" StrokeThickness="14"/>
           <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
@@ -117,6 +119,7 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
         </Panel>
+        </Viewbox>
 
         <TextBlock Classes="sub" HorizontalAlignment="Center" Text="{Binding SpeedPhaseText, Converter={x:Static conv:LocText.Instance}}" MinHeight="18"/>
 
@@ -139,7 +142,7 @@
             </StackPanel>
           </Button>
           <ProgressBar Classes="meter good" Maximum="100" Value="{Binding OoklaInstallPercent}" IsVisible="{Binding OoklaInstalling}"/>
-          <TextBlock Classes="sub" TextAlignment="Center" TextWrapping="Wrap"
+          <TextBlock Classes="sub" TextAlignment="Center" HorizontalAlignment="Center" TextWrapping="Wrap"
                      Text="{l:T 'One-time download (about 1 MB) from speedtest.net. Downloading means you accept Ookla’s license, terms and privacy policy.'}"/>
           <Button Classes="btn ghost" HorizontalAlignment="Center" Padding="8,4" Tag="{Binding OoklaEulaUrl}" Click="OnOpenLink">
             <TextBlock Text="{l:T 'Read Ookla’s license'}" FontSize="12"/>
@@ -150,6 +153,7 @@
                    Foreground="{DynamicResource BadBrush}" Text="{Binding SpeedError, Converter={x:Static conv:LocText.Instance}}"
                    IsVisible="{Binding SpeedError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
       </StackPanel>
+      </ScrollViewer>
     </Border>
 
     <!-- ═════════ Results ═════════ -->

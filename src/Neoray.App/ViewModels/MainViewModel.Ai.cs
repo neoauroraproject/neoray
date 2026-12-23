@@ -1,4 +1,5 @@
 using System;
+using Neoray.App.Services;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
@@ -40,7 +41,7 @@ public sealed partial class AiServiceRow(string id, string name) : ObservableObj
     /// <summary>What to do about it: the cure differs per state (see AiAccessService).</summary>
     public string Hint => State switch
     {
-        AiAccessState.Ok => Ms > 0 ? $"Opens from this exit · {Ms} ms" : "Opens from this exit",
+        AiAccessState.Ok => Ms > 0 ? Loc.F("Opens from this exit · {0} ms", Ms) : "Opens from this exit",
         AiAccessState.Geo => "Not offered in this country: pick a server in another country.",
         AiAccessState.Challenge => "This IP gets a captcha or block: try another server.",
         AiAccessState.Error => string.IsNullOrEmpty(Detail) ? "The request failed." : Detail,
@@ -93,12 +94,12 @@ public partial class MainViewModel
             var blocked = results.Where(r => r.State is AiAccessState.Geo or AiAccessState.Challenge).Select(r => r.Name).ToList();
             var where = viaVpn ? (string.IsNullOrEmpty(ExitCountry) ? "this server" : ExitCountry) : "your real connection";
             AiSummary = blocked.Count == 0
-                ? $"{ok} of {results.Count} open from {where}."
-                : $"{ok} of {results.Count} open from {where}. Blocked: {string.Join(", ", blocked)}.";
+                ? Loc.F("{0} of {1} open from {2}.", ok, results.Count, Loc.T(where))
+                : Loc.F("{0} of {1} open from {2}. Blocked: {3}.", ok, results.Count, Loc.T(where), string.Join(", ", blocked));
         }
         catch (Exception ex)
         {
-            AiSummary = "Check failed: " + ConnectivityService.Unwrap(ex).Message;
+            AiSummary = Loc.F("Check failed: {0}", ConnectivityService.Unwrap(ex).Message);
         }
         finally
         {

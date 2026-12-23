@@ -54,7 +54,7 @@ public sealed partial class ServerEditor : ObservableObject
     public string SheetTitle => IsNew ? "New server" : "Edit server";
     public string SheetSubtitle => IsNew
         ? "Enter the details your provider gave you. Windows connects these itself: nothing to install."
-        : $"{ProtocolName} · changes are saved into the share link too";
+        : Neoray.App.Services.Loc.F("{0} · changes are saved into the share link too", ProtocolName);
     public string SaveText => IsNew ? "Add server" : "Save";
 
     [ObservableProperty] private ProtocolType _protocol;
@@ -247,7 +247,16 @@ public sealed partial class GroupEditor(GroupEntity group) : ObservableObject
 {
     public GroupEntity Source { get; } = group;
     public bool IsSubscription => Source.Type == GroupType.Subscription;
-    [ObservableProperty] private string _name = group.Name;
+    // "Local" and "Locked" are the app's own names, shown in its language; saved as they are unless renamed.
+    private readonly string _shownName = MainViewModel.GroupDisplayName(group.Name);
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NameFlow))]
+    private string _name = MainViewModel.GroupDisplayName(group.Name);
+
+    /// <summary>A Persian name is typed right to left whatever the app's language; the other way round it falls apart.</summary>
+    public Avalonia.Media.FlowDirection NameFlow => Name.Any(c => c is >= '\u0590' and <= '\u08FF')
+        ? Avalonia.Media.FlowDirection.RightToLeft : Avalonia.Media.FlowDirection.LeftToRight;
+    public string NameToSave => Name.Trim() == _shownName ? Source.Name : Name.Trim();
     [ObservableProperty] private string _url = group.Url ?? "";
     [ObservableProperty] private decimal _autoUpdateMinutes = group.AutoUpdateMinutes;
     [ObservableProperty] private string _error = "";
@@ -267,10 +276,21 @@ public sealed partial class GroupEditor(GroupEntity group) : ObservableObject
     /// <summary>Servers that go with the group.</summary>
     public int ServerCount { get; init; }
 
+    /// <summary>Remove was picked straight from a menu: "Keep it" then closes the sheet instead of opening the editor.</summary>
+    public bool OpenedOnDelete { get; init; }
+
+    public string DeleteQuestion => Loc.F("Remove “{0}”?", _shownName);
+
     public string DeleteWarning =>
-        (IsSubscription ? $"Remove the subscription \"{Source.Name}\"" : $"Remove the group \"{Source.Name}\"")
-        + (ServerCount == 1 ? " and its 1 server?" : $" and its {ServerCount} servers?")
-        + (IsSubscription ? " Neoray stops updating it. You can add the link again later." : " This can't be undone.");
+        (ServerCount switch
+        {
+            0 => Loc.T("It has no servers in it."),
+            1 => Loc.T("The 1 server in it is deleted from Neoray too."),
+            _ => Loc.F("The {0} servers in it are deleted from Neoray too.", ServerCount),
+        })
+        + " " + Loc.T(IsSubscription ? "It also stops updating. You can add the same link again later." : "This can't be undone.");
+
+    public string DeleteButtonText => Loc.T(IsSubscription ? "Remove subscription" : "Remove group");
 }
 
 /// <summary>
@@ -280,6 +300,9 @@ public partial class MainViewModel
 {
     /// <summary>Set by the window: writes text to the system clipboard.</summary>
     public Func<string, Task>? WriteClipboard { get; set; }
+
+    /// <summary>Reading direction of the app's language, for sentences inside boxes that stay left to right.</summary>
+    public Avalonia.Media.FlowDirection TextFlow => Neoray.App.Services.Loc.IsRtl ? Avalonia.Media.FlowDirection.RightToLeft : Avalonia.Media.FlowDirection.LeftToRight;
 
     [ObservableProperty] private ServerEditor? _editor;
     [ObservableProperty] private bool _isEditSheetOpen;
@@ -495,6 +518,9 @@ public partial class MainViewModel
         IsGroupSheetOpen = true;
     }
 
+    /// <summary>The app's own group names follow the language; the user's stay as typed.</summary>
+    internal static string GroupDisplayName(string name) => name.Trim() is "Local" or "Locked" ? Loc.T(name.Trim()) : name;
+
     public bool IsSubscriptionGroup(string groupId) =>
         Groups.Any(g => g.Id == groupId && g.Type == nameof(GroupType.Subscription));
 
@@ -504,7 +530,7 @@ public partial class MainViewModel
     {
         var g = string.IsNullOrEmpty(groupId) ? null : await _engine.Database.GetGroupAsync(groupId);
         if (g is null) return;
-        GroupEditor = new GroupEditor(g) { ServerCount = Profiles.Count(p => p.GroupId == g.Id), ConfirmingDelete = true };
+        GroupEditor = new GroupEditor(g) { ServerCount = Profiles.Count(p => p.GroupId == g.Id), OpenedOnDelete = true, ConfirmingDelete = true };
         IsGroupSheetOpen = true;
     }
 
@@ -518,7 +544,11 @@ public partial class MainViewModel
     [RelayCommand]
     private void CancelRemoveGroup()
     {
-        if (GroupEditor is { } ed)
+        if (GroupEditor is not { } ed)
+            return;
+        if (ed.OpenedOnDelete)
+            IsGroupSheetOpen = false;
+        else
             ed.ConfirmingDelete = false;
     }
 
@@ -546,7 +576,8 @@ public partial class MainViewModel
             await RefreshListsAsync();
             await SelectFirstIfNoneAsync();
             Toast(ed.IsSubscription ? "Subscription removed" : "Group removed",
-                ed.ServerCount == 1 ? $"{g.Name}: 1 server removed" : $"{g.Name}: {ed.ServerCount} servers removed");
+                ed.ServerCount == 1 ? Loc.F("“{0}” and its 1 server are gone.", GroupDisplayName(g.Name))
+                : Loc.F("“{0}” and its {1} servers are gone.", GroupDisplayName(g.Name), ed.ServerCount));
         }
         catch (Exception ex)
         {
@@ -573,7 +604,7 @@ public partial class MainViewModel
 
         var g = ed.Source;
         var urlChanged = ed.IsSubscription && !string.Equals(g.Url, ed.Url.Trim(), StringComparison.Ordinal);
-        g.Name = ed.Name.Trim();
+        g.Name = ed.NameToSave;
         if (ed.IsSubscription) g.Url = ed.Url.Trim();
         g.AutoUpdateMinutes = (int)Math.Clamp(ed.AutoUpdateMinutes, 0, 10080);
         await _engine.Database.UpsertGroupAsync(g);
@@ -581,7 +612,7 @@ public partial class MainViewModel
         IsGroupSheetOpen = false;
         await RefreshListsAsync();
         Toast(ed.IsSubscription ? "Subscription saved" : "Group saved",
-            urlChanged ? "Press Update to fetch servers from the new URL." : g.Name);
+            urlChanged ? "Press Update to fetch servers from the new URL." : GroupDisplayName(g.Name));
     }
 
     [RelayCommand]

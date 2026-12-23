@@ -38,7 +38,11 @@ public partial class MainViewModel
         _engine.Connection.Dropped += (_, reason) =>
         {
             FileLog.Write("drop", reason);
-            Dispatcher.UIThread.Post(() => BeginRecover("The connection dropped", excludeCurrent: false));
+            Dispatcher.UIThread.Post(() =>
+            {
+                TellDropped();
+                BeginRecover("The connection dropped", excludeCurrent: false);
+            });
         };
         NetworkChange.NetworkAddressChanged += (_, _) => Dispatcher.UIThread.Post(OnNetworkChanged);
         NetworkChange.NetworkAvailabilityChanged += (_, _) => Dispatcher.UIThread.Post(OnNetworkChanged);
@@ -186,6 +190,7 @@ public partial class MainViewModel
     {
         var ct = cts.Token;
         IsReconnecting = true;
+        TellDropped();
         FileLog.Write("reconnect", why);
         try
         {
@@ -223,7 +228,6 @@ public partial class MainViewModel
                         return;
                     FileLog.Write("reconnect", $"back online after {attempt} tr{(attempt == 1 ? "y" : "ies")}");
                     StatusMessage = "Reconnected";
-                    Toast("Reconnected", UsesAutoServer ? SelectedServerDisplay : "Your connection is back.");
                     KillSwitchActive = _engine.Safeguard.KillSwitchActive;
                     return;
                 }

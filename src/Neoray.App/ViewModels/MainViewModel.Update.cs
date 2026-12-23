@@ -41,7 +41,7 @@ public partial class MainViewModel
 
     public string AppVersionText => $"v{CurrentVersion.ToString(3)}";
 
-    public string UpdateReadyText => $"Update to {UpdateReadyVersion}";
+    public string UpdateReadyText => Loc.F("Update to {0}", UpdateReadyVersion);
     public string UpdateSheetTitle => Loc.F("Neoray {0} is available", UpdateAvailableVersion);
     public string UpdateSheetSub => Loc.F("You have {0}. The new version installs over it and keeps your servers and settings.", AppVersionText);
     public bool HasUpdateNotes => UpdateNotes.Count > 0;
@@ -66,6 +66,7 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(ShowUpdateProgress));
         OnPropertyChanged(nameof(CanUpdateNow));
         NotifyUpdateIcon();
+        NotifyAppOffer();
     }
     partial void OnIsUpdateReadyChanged(bool value)
     {
@@ -73,6 +74,7 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(ShowUpdateProgress));
         OnPropertyChanged(nameof(CanUpdateNow));
         NotifyUpdateIcon();
+        NotifyAppOffer();
     }
     partial void OnUpdateProgressChanged(double value)
     {
@@ -143,13 +145,7 @@ public partial class MainViewModel
     {
         if (!await _updateGate.WaitAsync(0))
         {
-            // A check or download is already running: show its progress instead of a dead end.
-            if (manual && !string.IsNullOrEmpty(UpdateAvailableVersion))
-            {
-                Avalonia.Threading.Dispatcher.UIThread.Post(() => IsUpdateSheetOpen = true);
-                return $"Downloading {UpdateAvailableVersion}…";
-            }
-            return "Checking…";
+            return IsUpdateDownloading ? "" : "Checking…";
         }
         try
         {
@@ -170,10 +166,10 @@ public partial class MainViewModel
             if (info is null || string.IsNullOrEmpty(info.AssetUrl) || !AppUpdateService.IsNewer(info.Version, CurrentVersion))
             {
                 FileLog.Write("update", $"up to date ({AppVersionText}, latest {info?.Version ?? "none"})");
-                return Loc.F("Up to date ({0})", AppVersionText);
+                return "You have the newest version";
             }
             if (!AppUpdateService.IsInstaller(info.AssetName))
-                return $"{info.Version} is out; download it from GitHub.";
+                return Loc.F("{0} is out; download it from GitHub.", info.Version);
 
             FileLog.Write("update", $"{info.Version} available");
             var notes = ParseReleaseNotes(info.Notes);
@@ -189,15 +185,18 @@ public partial class MainViewModel
                 UpdateError = "";
                 UpdateProgress = 0;
                 UpdateProgressText = "";
-                // Nothing downloads until the user says so. Ask once per version per run, and always when asked from Settings.
-                if (manual || _updatePopupShownFor != info.Version)
+                // Nothing downloads until the user says so. Ask once per version per run, and not when asked from Settings: the offer shows right there.
+                if (manual)
+                    _updatePopupShownFor = info.Version;
+                else if (_updatePopupShownFor != info.Version)
                 {
                     _updatePopupShownFor = info.Version;
                     IsUpdateSheetOpen = true;
                 }
                 NotifyUpdateIcon();
+                NotifyAppOffer();
             });
-            return Loc.F("{0} is available", info.Version);
+            return "";
         }
         finally
         {

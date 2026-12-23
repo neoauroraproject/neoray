@@ -44,7 +44,7 @@
           <Path Classes="ic" Data="{StaticResource IcTerminal}"/>
           <TextBlock Classes="h3" Text="{l:T 'Core log'}" VerticalAlignment="Center"/>
         </StackPanel>
-        <TextBox Grid.Row="1" Classes="console mono" Text="{Binding Logs}" IsReadOnly="True"
+        <TextBox Grid.Row="1" Classes="console mono" FlowDirection="LeftToRight" Text="{Binding Logs}" IsReadOnly="True"
 />
       </Grid>
     </Border>

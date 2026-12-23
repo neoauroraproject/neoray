@@ -1,0 +1,97 @@
+<!-- The menu of the icon next to the clock: state, one big button, the two switches people reach for. -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="using:Neoray.App.Services"
+        xmlns:vm="using:Neoray.App.ViewModels"
+        xmlns:views="using:Neoray.App.Views"
+        xmlns:conv="using:Neoray.App.Converters"
+        x:Class="Neoray.App.Views.TrayMenu"
+        x:DataType="vm:MainViewModel"
+        SystemDecorations="None" ShowInTaskbar="False" Topmost="True" CanResize="False"
+        SizeToContent="WidthAndHeight" WindowStartupLocation="Manual"
+        Background="Transparent" TransparencyLevelHint="Transparent" Title="Neoray">
+  <Window.Styles>
+    <Style Selector="Button.menu-item TextBlock"><Setter Property="FontSize" Value="13.5"/></Style>
+    <Style Selector="Border.seg Button">
+      <Setter Property="MinHeight" Value="32"/>
+      <Setter Property="Padding" Value="6,0"/>
+      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    </Style>
+  </Window.Styles>
+  <Border x:Name="Card" Classes="tray-card" Margin="16" Width="308" CornerRadius="24" Padding="14" Background="{DynamicResource SurfaceBrush}"
+          BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" BoxShadow="0 8 14 -3 #30000000">
+    <StackPanel Spacing="12">
+      <Grid ColumnDefinitions="Auto,*,Auto" Margin="4,2,4,0">
+        <views:BrandMark FlowDirection="LeftToRight" Width="36" Height="36"/>
+        <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center" Spacing="1">
+          <TextBlock Text="{Binding HomeTitle, Converter={x:Static conv:LocText.Instance}}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+          <TextBlock Classes="sub" FontSize="12" Text="{Binding ConnectTargetText, Converter={x:Static conv:LocText.Instance}}" TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+        <Ellipse Grid.Column="2" Width="10" Height="10" VerticalAlignment="Center" Fill="{DynamicResource ToggleOffBrush}" IsVisible="{Binding !IsConnected}"/>
+        <Ellipse Grid.Column="2" Width="10" Height="10" VerticalAlignment="Center" Fill="{DynamicResource GoodBrush}" IsVisible="{Binding IsConnected}"/>
+      </Grid>
+
+      <Button Classes="btn primary lg" Classes.stop="{Binding IsConnected}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+              Command="{Binding ConnectToggleCommand}">
+        <StackPanel Orientation="Horizontal" Spacing="9">
+          <Path Classes="ic sm" Data="{StaticResource IcPower}"/>
+          <TextBlock Text="{Binding ConnectButtonText, Converter={x:Static conv:LocText.Instance}}" FontWeight="SemiBold"/>
+        </StackPanel>
+      </Button>
+
+      <Border Classes="panel" Padding="14,10" IsVisible="{Binding IsConnected}">
+        <Grid ColumnDefinitions="*,*">
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <Path Classes="ic sm accent" Data="{StaticResource IcArrowDown}"/>
+            <TextBlock Classes="num" Text="{Binding DownRateText}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+          </StackPanel>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="7">
+            <Path Classes="ic sm accent" Data="{StaticResource IcArrowUp}"/>
+            <TextBlock Classes="num" Text="{Binding UpRateText}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <StackPanel Spacing="6">
+        <TextBlock Classes="eyebrow" Text="{l:T 'Routing'}" Margin="6,0"/>
+        <Border Classes="seg">
+          <UniformGrid Rows="1">
+            <Button Classes.on="{Binding IsRouteSmart}" Command="{Binding SetRoutingCommand}" CommandParameter="Smart" Content="{l:T 'Smart'}"/>
+            <Button Classes.on="{Binding IsRouteGlobal}" Command="{Binding SetRoutingCommand}" CommandParameter="Global" Content="{l:T 'Everything'}"/>
+            <Button Classes.on="{Binding IsRouteDirect}" Command="{Binding SetRoutingCommand}" CommandParameter="Direct" Content="{l:T 'Direct'}"/>
+          </UniformGrid>
+        </Border>
+      </StackPanel>
+      <StackPanel Spacing="6">
+        <TextBlock Classes="eyebrow" Text="{l:T 'What uses the VPN'}" Margin="6,0"/>
+        <Border Classes="seg">
+          <UniformGrid Rows="1">
+            <Button Classes.on="{Binding !IsProxyMode}" Command="{Binding SetTunModeCommand}" Content="{l:T 'TUN · all apps'}"/>
+            <Button Classes.on="{Binding IsProxyMode}" Command="{Binding SetProxyModeCommand}" Content="{l:T 'Proxy'}"/>
+          </UniformGrid>
+        </Border>
+      </StackPanel>
+
+      <Border Classes="divider" Margin="4,0"/>
+      <StackPanel Spacing="0" Margin="0,-6,0,-4">
+        <Button Classes="menu-item" Click="OnOpen" Tag="Home">
+          <StackPanel Orientation="Horizontal" Spacing="12"><Path Classes="ic sm" Data="{StaticResource IcLayers}"/><TextBlock Text="{l:T 'Open Neoray'}"/></StackPanel>
+        </Button>
+        <Button Classes="menu-item" Click="OnOpen" Tag="Servers">
+          <StackPanel Orientation="Horizontal" Spacing="12"><Path Classes="ic sm" Data="{StaticResource IcGlobe}"/><TextBlock Text="{l:T 'Choose another server'}"/></StackPanel>
+        </Button>
+        <Button Classes="menu-item" Click="OnOpen" Tag="Settings">
+          <StackPanel Orientation="Horizontal" Spacing="12"><Path Classes="ic sm" Data="{StaticResource IcSettings}"/><TextBlock Text="{l:T 'Settings'}"/></StackPanel>
+        </Button>
+        <Button Classes="menu-item" Click="OnQuit">
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <Path Classes="ic sm" Data="{StaticResource IcClose}" Stroke="{DynamicResource BadBrush}"/>
+            <TextBlock Text="{l:T 'Quit Neoray'}" Foreground="{DynamicResource BadBrush}"/>
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </StackPanel>
+  </Border>
+</Window>

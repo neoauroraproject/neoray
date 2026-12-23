@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>نئوری · کلاینت V2Ray برای ویندوز</title>
-<meta name="description" content="نئوری: کلاینت ویندوزی V2Ray و sing-box با اتصال هوشمند، سایت‌های داخلی مستقیم، تست نشت و تست دسترسی ChatGPT و Gemini. رایگان برای ویندوز ۱۰ و ۱۱.">
-<meta name="theme-color" content="#F3F4F9">
-<meta property="og:title" content="Neoray: V2Ray client for Windows">
+<title>نئوری · کلاینت V2Ray برای ویندوز و اندروید</title>
+<meta name="description" content="نئوری: کلاینت V2Ray و sing-box با اتصال هوشمند، سایت‌های داخلی مستقیم، تست نشت و تست دسترسی ChatGPT و Gemini. رایگان برای ویندوز ۱۰ و ۱۱ و اندروید ۷ به بعد.">
+<meta name="theme-color" content="#EFECE5">
+<meta property="og:title" content="Neoray: V2Ray client for Windows and Android">
 <meta property="og:description" content="One click to connect. Smart failover, direct local sites, leak tests and an AI access check.">
 <meta property="og:image" content="https://neoauroraproject.github.io/neoray/screenshots/windows-home.png">
 <meta property="og:type" content="website">
@@ -18,14 +18,14 @@
   @font-face { font-family: "Vazir"; src: url(assets/Vazir-Bold.woff2) format("woff2"); font-weight: 700; font-display: swap; }
 
   :root {
-    --canvas: #F3F4F9;
+    --canvas: #EFECE5;
     --surface: #FFFFFF;
-    --ink: #0E1222;
-    --ink-soft: #4A5168;
-    --muted: #7C8399;
-    --line: #E3E6F0;
+    --ink: #111111;
+    --ink-soft: #4C4A46;
+    --muted: #6E6B65;
+    --line: #DAD5CC;
     --indigo: #5B5CF6;
-    --indigo-soft: #EEEEFF;
+    --indigo-soft: #E9E8FF;
     --green: #12B886;
     --green-deep: #0E9B71;
     --green-soft: #E6F8F1;
@@ -33,7 +33,7 @@
     --amber-soft: #FFF6E0;
     --red: #E03550;
     --red-soft: #FFECEF;
-    --rail: #0F1326;
+    --rail: #111111;
     --wrap: 1120px;
   }
 
@@ -78,12 +78,16 @@
   .btn-download {
     display: inline-flex; align-items: center; gap: 14px;
     padding: 16px 26px 16px 30px;
-    background: var(--green); color: #fff; text-decoration: none;
+    background: var(--indigo); color: #fff; text-decoration: none;
     border-radius: 16px;
-    box-shadow: 0 10px 24px -10px rgba(18, 184, 134, 0.65);
+    box-shadow: 0 10px 24px -12px rgba(91, 92, 246, 0.7);
     transition: background-color .15s ease, transform .15s ease;
   }
-  .btn-download:hover { background: var(--green-deep); }
+  .btn-download:hover { background: #4748DE; }
+  .btn-download.alt { background: var(--ink); box-shadow: none; }
+  .btn-download.alt:hover { background: #2B2A28; }
+  .band .btn-download.alt { background: #fff; color: #111; }
+  .band .btn-download.alt:hover { background: #E9E6DF; }
   .btn-download:active { transform: translateY(1px); }
   .btn-download svg { width: 26px; height: 26px; flex: none; }
   .btn-download b { display: block; font-size: 19px; line-height: 1.3; }
@@ -97,10 +101,10 @@
     background: var(--surface);
     box-shadow: 0 1px 2px rgba(14, 18, 34, .08), 0 30px 60px -24px rgba(42, 47, 107, .35);
     overflow: hidden;
-    border: 1px solid #E8EAF2;
+    border: 1px solid #E3DED5;
   }
-  .shot .bar { display: flex; gap: 7px; padding: 10px 14px; direction: ltr; justify-content: flex-end; border-bottom: 1px solid #EEF0F6; }
-  .shot .bar i { width: 11px; height: 11px; border-radius: 50%; background: #E3E6EF; }
+  .shot .bar { display: flex; gap: 7px; padding: 10px 14px; direction: ltr; justify-content: flex-end; border-bottom: 1px solid #EFECE5; }
+  .shot .bar i { width: 11px; height: 11px; border-radius: 50%; background: #DAD5CC; }
   .hero .shot { animation: rise .9s cubic-bezier(.2, .8, .2, 1) both .1s; }
   @keyframes rise { from { opacity: 0; transform: translateY(18px) scale(.985); } to { opacity: 1; transform: none; } }
 
@@ -128,31 +132,37 @@
 
   .verdicts { display: grid; gap: 10px; margin-top: 26px; }
   .verdict { display: grid; grid-template-columns: 9.5em 1fr; align-items: baseline; gap: 14px; }
-  .pill { display: inline-block; justify-self: start; padding: 2px 12px; border-radius: 999px; font-size: 14px; font-weight: 500; direction: ltr; }
-  .pill.ok { background: var(--green-soft); color: var(--green-deep); }
+  .pill { display: inline-block; justify-self: start; padding: 2px 12px; border-radius: 999px; font-size: 14px; font-weight: 500; }
+  .pill.ok { background: var(--indigo-soft); color: #4243CF; }
   .pill.region { background: var(--amber-soft); color: var(--amber); }
   .pill.ip { background: var(--red-soft); color: var(--red); }
-  .pill.err { background: #EEF0F5; color: var(--ink-soft); }
+  .pill.err { background: #E2DED6; color: var(--ink-soft); }
   .verdict p { margin: 0; color: var(--ink-soft); font-size: 16px; }
   .services { margin-top: 22px; font-size: 15px; color: var(--muted); }
 
-  .more { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 40px; margin-top: 96px; }
+  /* ── Android ─────────────────────────────── */
+  .phones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; direction: ltr; }
+  .phones img { border-radius: 26px; box-shadow: 0 24px 44px -26px rgba(17, 17, 17, .5); }
+  .phones img:nth-child(2) { transform: translateY(22px); }
+  .split .get { margin-top: 28px; }
+
+  .more { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 40px; margin-top: 110px; }
   .more div { padding-top: 18px; border-top: 1px solid var(--ink); }
   .more h3 { margin: 0 0 6px; font-size: 18px; }
   .more p { margin: 0 0 28px; color: var(--ink-soft); font-size: 15.5px; }
 
   /* ── Download band ───────────────────────── */
-  .band { background: var(--rail); color: #E8EAF6; padding: 88px 0; }
+  .band { background: var(--rail); color: #F1EEE8; padding: 88px 0; }
   .band .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: start; }
   .band h2 { color: #fff; }
-  .band .intro { color: #AEB4CC; }
+  .band .intro { color: #B9B5AD; }
   .band dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 12px 22px; font-size: 15.5px; }
-  .band dt { color: #8C93AE; }
-  .band dd { margin: 0; color: #E8EAF6; }
-  .band .help { margin-top: 30px; padding: 18px 20px; border: 1px solid #2A3050; border-radius: 14px; font-size: 15px; color: #C4C9DD; }
+  .band dt { color: #A19D95; }
+  .band dd { margin: 0; color: #F1EEE8; }
+  .band .help { margin-top: 30px; padding: 18px 20px; border: 1px solid #33312E; border-radius: 14px; font-size: 15px; color: #CFCBC3; }
   .band .help b { color: #fff; white-space: nowrap; }
   .steps p, .band .help { text-wrap: pretty; }
-  .band .get .meta, .band .get .meta a { color: #AEB4CC; }
+  .band .get .meta, .band .get .meta a { color: #B9B5AD; }
 
   /* ── English + footer ────────────────────── */
   .en { border-top: 1px solid var(--line); direction: ltr; text-align: left; font-size: 16px; }
@@ -203,11 +213,12 @@
   <header class="top">
     <a class="brand" href="#">
       <img src="icon.png" alt="" width="40" height="40">
-      <span>نئوری<small class="latin">Neoray for Windows</small></span>
+      <span>نئوری<small class="latin">Windows · Android</small></span>
     </a>
     <nav aria-label="بخش‌ها">
       <a href="#steps">نصب</a>
       <a href="#features">امکانات</a>
+      <a href="#android">اندروید</a>
       <a href="#download" class="keep">دانلود</a>
       <a href="https://t.me/neoaurora">کانال تلگرام</a>
     </nav>
@@ -217,23 +228,27 @@
     <section class="hero" aria-labelledby="hero-title">
       <div>
         <h1 id="hero-title">یک کلیک،<span>وصل.</span></h1>
-        <p class="lead">نئوری کانفیگ‌های V2Ray و sing-box را روی ویندوز اجرا می‌کند. خودش سریع‌ترین سرور سالم را پیدا می‌کند، اگر قطع شد سراغ بعدی می‌رود و سایت‌های داخلی را بدون VPN باز نگه می‌دارد.</p>
+        <p class="lead">نئوری کانفیگ‌های V2Ray و sing-box را روی ویندوز و اندروید اجرا می‌کند. خودش سریع‌ترین سرور سالم را پیدا می‌کند، اگر قطع شد سراغ بعدی می‌رود و سایت‌های داخلی را بدون VPN باز نگه می‌دارد.</p>
         <div class="get">
           <a class="btn-download" href="https://github.com/neoauroraproject/neoray/releases/latest/download/Neoray-Setup.exe" data-download>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
             <span><b>دانلود برای ویندوز</b><small data-version>آخرین نسخه · رایگان</small></span>
           </a>
-          <div class="meta">ویندوز ۱۰ و ۱۱، ۶۴ بیتی<br><a href="https://github.com/neoauroraproject/neoray/releases">همه‌ی نسخه‌ها در گیت‌هاب</a></div>
+          <a class="btn-download alt" href="https://github.com/neoauroraproject/neoray/releases/download/android-v1.1.1/Neoray-Android-1.1.1.apk" data-download-android>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M11 18h2"/></svg>
+            <span><b>دانلود برای اندروید</b><small data-version-android>نسخه‌ی ۱.۱.۱ · فایل APK</small></span>
+          </a>
+          <div class="meta">ویندوز ۱۰ و ۱۱ · اندروید ۷ به بعد<br><a href="https://github.com/neoauroraproject/neoray/releases">همه‌ی نسخه‌ها در گیت‌هاب</a></div>
         </div>
       </div>
       <figure class="shot" style="margin:0">
         <div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
-        <img src="assets/connect.webp" width="1830" height="1170" alt="صفحه‌ی اتصال نئوری: دکمه‌ی اتصال، پروفایل هوشمند و لیست سرورها">
+        <img src="assets/connect.webp" width="1860" height="1200" alt="صفحه‌ی خانه‌ی نئوری: دکمه‌ی اتصال، نمودار سرعت، پینگ، مسیریابی ایران و انتخاب سرور">
       </figure>
     </section>
 
     <section id="steps" aria-labelledby="steps-title">
-      <h2 id="steps-title">نصب و اتصال در سه قدم</h2>
+      <h2 id="steps-title">نصب روی ویندوز در سه قدم</h2>
       <p class="intro">لازم نیست چیز دیگری نصب کنید؛ همه‌چیز داخل همین یک فایل است.</p>
       <ol class="steps">
         <li>
@@ -243,13 +258,13 @@
         </li>
         <li>
           <div class="n">۲</div>
-          <h3>کانفیگ را Paste کنید</h3>
-          <p>لینک کانفیگ یا اشتراک را از تلگرام یا هر جای دیگر کپی کنید و در برنامه <kbd>Ctrl</kbd> + <kbd>V</kbd> بزنید.</p>
+          <h3>کانفیگ را بچسبانید</h3>
+          <p>لینک کانفیگ یا اشتراک را از تلگرام یا هر جای دیگر کپی کنید و در برنامه «چسباندن» یا <kbd>Ctrl</kbd> + <kbd>V</kbd> بزنید.</p>
         </li>
         <li>
           <div class="n">۳</div>
           <h3>دکمه‌ی اتصال</h3>
-          <p>پروفایل را روی Smart بگذارید و دکمه‌ی بزرگ وسط را بزنید. انتخاب سرور با نئوری.</p>
+          <p>«انتخاب سرور» را روی هوشمند بگذارید و دکمه‌ی اتصال را بزنید. بقیه با نئوری.</p>
         </li>
       </ol>
     </section>
@@ -259,14 +274,14 @@
         <div class="text">
           <h2 id="features-title">برای اینترنت ایران ساخته شده</h2>
           <ul class="feature-list">
-            <li><b>حالت هوشمند</b><span>همه‌ی سرورها را هم‌زمان تست می‌کند و به سریع‌ترین وصل می‌شود. هر ۳۰ ثانیه چک می‌کند و اگر سرور افتاد، خودکار عوضش می‌کند.</span></li>
-            <li><b>سایت‌های داخلی مستقیم</b><span>بانک‌ها و سایت‌های ایرانی (و اگر بخواهید روسیه، چین و ترکیه) بدون VPN باز می‌شوند.</span></li>
+            <li><b>حالت هوشمند</b><span>همه‌ی سرورها را هم‌زمان تست می‌کند و به سریع‌ترین وصل می‌شود. اگر سرور افتاد عوضش می‌کند و اگر اینترنت قطع و وصل شد، خودش دوباره وصل می‌شود.</span></li>
+            <li><b>سایت‌های داخلی مستقیم</b><span>بانک‌ها و سایت‌های ایرانی (و اگر بخواهید روسیه، چین و ترکیه) بدون VPN باز می‌شوند. با انتخاب زبان فارسی، مسیر ایران خودکار روشن می‌شود و هر وقت بخواهید عوضش می‌کنید.</span></li>
             <li><b>پروفایل گیمینگ</b><span>حالت TUN برای کل ویندوز با کمترین تأخیر؛ بازی‌هایی که پروکسی نمی‌فهمند هم از تانل رد می‌شوند.</span></li>
           </ul>
         </div>
         <figure class="shot" style="margin:0">
           <div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
-          <img src="assets/profiles.webp" width="1372" height="875" loading="lazy" alt="انتخاب پروفایل اتصال: دستی، هوشمند، گیمینگ و حریم خصوصی">
+          <img src="assets/profiles.webp" width="1860" height="1200" loading="lazy" alt="روش انتخاب سرور: دستی، هوشمند، گیمینگ و حریم خصوصی">
         </figure>
       </div>
 
@@ -275,26 +290,63 @@
           <h2>قبل از باز کردن ChatGPT، بدانید باز می‌شود یا نه</h2>
           <p class="intro" style="margin-bottom:0">بعد از هر اتصال، نئوری صفحه‌ی واقعی هر سرویس را از همان سرور باز می‌کند و نتیجه را این‌طور نشان می‌دهد:</p>
           <div class="verdicts">
-            <div class="verdict"><span class="pill ok">Works</span><p>از این سرور باز می‌شود.</p></div>
-            <div class="verdict"><span class="pill region">Region blocked</span><p>سرویس کشورِ این سرور را پشتیبانی نمی‌کند.</p></div>
-            <div class="verdict"><span class="pill ip">IP blocked</span><p>IP سرور پرچم خورده و صفحه‌ی چالش می‌آید.</p></div>
-            <div class="verdict"><span class="pill err">Error</span><p>اتصال به سرویس برقرار نشد.</p></div>
+            <div class="verdict"><span class="pill ok">کار می‌کند</span><p>از این سرور باز می‌شود.</p></div>
+            <div class="verdict"><span class="pill region">در این کشور مسدود</span><p>سرویس کشورِ این سرور را پشتیبانی نمی‌کند.</p></div>
+            <div class="verdict"><span class="pill ip">IP مسدود</span><p>IP سرور پرچم خورده و صفحه‌ی چالش می‌آید.</p></div>
+            <div class="verdict"><span class="pill err">خطا</span><p>اتصال به سرویس برقرار نشد.</p></div>
           </div>
           <p class="services latin" style="text-align:right">ChatGPT, Claude, Gemini, Copilot, Perplexity, Grok</p>
         </div>
         <figure class="shot" style="margin:0">
           <div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
-          <img src="assets/safeguard-ai.webp" width="1830" height="1170" loading="lazy" alt="تست دسترسی سرویس‌های هوش مصنوعی در نئوری">
+          <img src="assets/safeguard-ai.webp" width="1860" height="1200" loading="lazy" alt="تست دسترسی سرویس‌های هوش مصنوعی در نئوری">
         </figure>
+      </div>
+
+      <div class="split">
+        <div class="text">
+          <h2>مسیر هر سایت را خودتان تعیین کنید</h2>
+          <ul class="feature-list">
+            <li><b>هوشمند، همه از VPN، یا همه مستقیم</b><span>بالای صفحه همیشه نوشته چه چیزی مستقیم می‌رود و چه چیزی از VPN.</span></li>
+            <li><b>قانون برای سایت، IP یا برنامه</b><span>مثلاً تلگرام همیشه از VPN و یک سایت خاص همیشه مستقیم.</span></li>
+          </ul>
+        </div>
+        <figure class="shot" style="margin:0">
+          <div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
+          <img src="assets/routing.webp" width="1860" height="1200" loading="lazy" alt="صفحه‌ی مسیریابی نئوری: سایت‌های ایران مستقیم و بقیه از VPN">
+        </figure>
+      </div>
+
+      <div class="split flip" id="android">
+        <div class="text">
+          <h2>روی گوشی اندرویدی هم هست</h2>
+          <ul class="feature-list">
+            <li><b>افزودن سرور به هر روشی</b><span>چسباندن لینک، اشتراک، اسکن QR با دوربین یا از گالری، فایل WireGuard و کانفیگ قفل‌شده‌ی نئوری.</span></li>
+            <li><b>وصل می‌ماند</b><span>با عوض شدن وای‌فای و دیتا یا بسته شدن برنامه، خودش دوباره وصل می‌شود.</span></li>
+            <li><b>آپدیت از داخل برنامه</b><span>نسخه‌ی جدید را خبر می‌دهد، سالم بودن فایل را بررسی می‌کند و بعد نصب می‌کند.</span></li>
+          </ul>
+          <div class="get">
+            <a class="btn-download alt" href="https://github.com/neoauroraproject/neoray/releases/download/android-v1.1.1/Neoray-Android-1.1.1.apk" data-download-android>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M11 18h2"/></svg>
+            <span><b>دانلود برای اندروید</b><small data-version-android>نسخه‌ی ۱.۱.۱ · فایل APK</small></span>
+          </a>
+            <div class="meta">اندروید ۷ به بعد، گوشی ۶۴ بیتی</div>
+          </div>
+        </div>
+        <div class="phones">
+          <img src="assets/android-home.webp" width="420" height="933" loading="lazy" alt="صفحه‌ی اتصال نئوری در اندروید">
+          <img src="assets/android-servers.webp" width="420" height="933" loading="lazy" alt="لیست سرورها در اندروید">
+          <img src="assets/android-dark.webp" width="420" height="933" loading="lazy" alt="حالت تیره‌ی نئوری در اندروید">
+        </div>
       </div>
 
       <div class="more">
         <div><h3>محافظ نشت</h3><p>تست نشت DNS، WebRTC و IPv6، هم‌زمان کردن ساعت ویندوز با کشور سرور و کیل‌سوییچ.</p></div>
-        <div><h3>همه‌ی پروتکل‌ها</h3><p class="latin" style="text-align:right">VLESS · VMess · Trojan · Shadowsocks · Hysteria2 · TUIC · AnyTLS · WireGuard</p></div>
+        <div><h3>همه‌ی پروتکل‌ها</h3><p class="latin" style="text-align:right">VLESS · VMess · Trojan · Shadowsocks · Hysteria2 · TUIC · AnyTLS · WireGuard · OpenVPN</p></div>
         <div><h3>اشتراک‌گذاری و ویرایش</h3><p>QR کد و لینک هر سرور، ویرایش کامل کانفیگ و اشتراک، با کلیک راست؛ مثل v2rayN.</p></div>
         <div><h3>تست سرعت Ookla</h3><p>سرعت خط خودتان و سرعت داخل VPN را کنار هم ببینید.</p></div>
-        <div><h3>آپدیت خودکار</h3><p>نسخه‌ی جدید را خودش دانلود می‌کند (اگر گیت‌هاب فیلتر بود، از داخل تانل) و با یک کلیک نصب می‌شود.</p></div>
-        <div><h3>سبک و بی‌صدا</h3><p>در tray می‌ماند و وقتی کاری ندارد، کارت گرافیک و پردازنده را درگیر نمی‌کند.</p></div>
+        <div><h3>آپدیت، هر وقت خواستید</h3><p>خود برنامه، هسته‌های sing-box و Xray و لیست‌های GeoIP جدا بررسی می‌شوند، نسخه‌ی پایدار یا بتا. تا نخواهید چیزی نصب نمی‌شود.</p></div>
+        <div><h3>سبک و بی‌صدا</h3><p>کنار ساعت ویندوز می‌ماند و وصل شدن، قطع شدن و کیل‌سوییچ را با اعلان ویندوز خبر می‌دهد.</p></div>
       </div>
     </section>
   </main>
@@ -310,17 +362,22 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
           <span><b>دانلود برای ویندوز</b><small data-version>آخرین نسخه · رایگان</small></span>
         </a>
+          <a class="btn-download alt" href="https://github.com/neoauroraproject/neoray/releases/download/android-v1.1.1/Neoray-Android-1.1.1.apk" data-download-android>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M11 18h2"/></svg>
+            <span><b>دانلود برای اندروید</b><small data-version-android>نسخه‌ی ۱.۱.۱ · فایل APK</small></span>
+          </a>
         <div class="meta"><a href="https://github.com/neoauroraproject/neoray/releases">نسخه‌های قبلی</a></div>
       </div>
     </div>
     <div>
       <dl>
         <dt>ویندوز</dt><dd>ویندوز ۱۰ (۱۶۰۷ به بعد) یا ۱۱، ۶۴ بیتی</dd>
-        <dt>حجم</dt><dd data-size>حدود ۳۹ مگابایت</dd>
-        <dt>نسخه</dt><dd data-tag>آخرین نسخه</dd>
-        <dt>حالت TUN</dt><dd>نیاز به دسترسی ادمین؛ حالت Proxy بدون آن کار می‌کند</dd>
+        <dt>اندروید</dt><dd>اندروید ۷ به بعد، گوشی ۶۴ بیتی</dd>
+        <dt>حجم</dt><dd>ویندوز <span data-size>۷۴ مگابایت</span>، اندروید <span data-size-android>۸۲ مگابایت</span></dd>
+        <dt>نسخه</dt><dd>ویندوز <span data-tag>آخرین نسخه</span>، اندروید <span data-tag-android>۱.۱.۱</span></dd>
+        <dt>حالت TUN ویندوز</dt><dd>نیاز به دسترسی ادمین؛ حالت Proxy بدون آن کار می‌کند</dd>
       </dl>
-      <p class="help">فایل نصب هنوز امضای دیجیتال ندارد، برای همین ویندوز ممکن است پیام «Windows protected your PC» نشان دهد. روی <b>More info</b> و بعد <b>Run anyway</b> بزنید.</p>
+      <p class="help">فایل نصب ویندوز هنوز امضای دیجیتال ندارد، برای همین ویندوز ممکن است پیام «Windows protected your PC» نشان دهد. روی <b>More info</b> و بعد <b>Run anyway</b> بزنید.</p>
     </div>
   </div>
 </section>
@@ -348,8 +405,8 @@
 
   <section class="en" lang="en" aria-labelledby="en-title">
     <h2 id="en-title">In English</h2>
-    <p>Neoray is a Windows client for V2Ray, Xray and sing-box configs. Paste a link, press connect: Smart mode picks the fastest working server and switches if it drops, local sites stay direct, and an AI check tells you whether ChatGPT, Gemini and others open from that server.</p>
-    <p>Windows 10 (1607+) or 11, 64-bit. <a href="https://github.com/neoauroraproject/neoray/releases/latest/download/Neoray-Setup.exe">Download the installer</a> or see <a href="https://github.com/neoauroraproject/neoray/releases">all releases</a>.</p>
+    <p>Neoray is a Windows and Android client for V2Ray, Xray and sing-box configs. Paste a link, press connect: Smart mode picks the fastest working server and switches if it drops, local sites stay direct, and an AI check tells you whether ChatGPT, Gemini and others open from that server.</p>
+    <p>Windows 10 (1607+) or 11, 64-bit. <a href="https://github.com/neoauroraproject/neoray/releases/latest/download/Neoray-Setup.exe">Download the installer</a>. Android 7.0+, 64-bit: <a href="https://github.com/neoauroraproject/neoray/releases/download/android-v1.1.1/Neoray-Android-1.1.1.apk" data-download-android>download the APK</a>. Or see <a href="https://github.com/neoauroraproject/neoray/releases">all releases</a>.</p>
   </section>
 
 
@@ -366,20 +423,37 @@
 </div>
 
 <script>
-  // Version and size from the latest GitHub release; the static text stays if this fails.
+  // Versions, sizes and the APK link from GitHub; the static text stays if this fails.
+  // Android releases never carry GitHub's "latest" mark, so both come from the list.
   (function () {
     var fa = function (s) { return String(s).replace(/\d/g, function (d) { return "۰۱۲۳۴۵۶۷۸۹"[d]; }); };
-    fetch("https://api.github.com/repos/neoauroraproject/neoray/releases/latest")
+    var each = function (sel, fn) { document.querySelectorAll(sel).forEach(fn); };
+    var text = function (sel, t) { each(sel, function (el) { el.textContent = t; }); };
+    var size = function (a) { return fa(Math.round(a.size / 1048576)) + " مگابایت"; };
+    fetch("https://api.github.com/repos/neoauroraproject/neoray/releases?per_page=30")
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (rel) {
-        if (!rel || !rel.tag_name) return;
-        var v = rel.tag_name.replace(/^v/, "");
-        var asset = (rel.assets || []).filter(function (a) { return a.name === "Neoray-Setup.exe"; })[0];
-        document.querySelectorAll("[data-version]").forEach(function (el) { el.textContent = "نسخه‌ی " + fa(v) + " · رایگان"; });
-        document.querySelectorAll("[data-tag]").forEach(function (el) { el.textContent = fa(v); });
-        if (asset) {
-          var mb = Math.round(asset.size / 1048576);
-          document.querySelectorAll("[data-size]").forEach(function (el) { el.textContent = fa(mb) + " مگابایت"; });
+      .then(function (list) {
+        if (!Array.isArray(list)) return;
+        var find = function (tag, file) {
+          for (var i = 0; i < list.length; i++) {
+            if (list[i].prerelease || list[i].draft || !tag.test(list[i].tag_name)) continue;
+            var asset = (list[i].assets || []).filter(function (a) { return file.test(a.name); })[0];
+            if (asset) return { version: fa(list[i].tag_name.replace(tag, "")), asset: asset };
+          }
+          return null;
+        };
+        var win = find(/^v(?=\d)/, /^Neoray-Setup\.exe$/);
+        if (win) {
+          text("[data-version]", "نسخه‌ی " + win.version + " · رایگان");
+          text("[data-tag]", win.version);
+          text("[data-size]", size(win.asset));
+        }
+        var droid = find(/^android-v(?=\d)/, /\.apk$/);
+        if (droid) {
+          text("[data-version-android]", "نسخه‌ی " + droid.version + " · فایل APK");
+          text("[data-tag-android]", droid.version);
+          text("[data-size-android]", size(droid.asset));
+          each("[data-download-android]", function (el) { el.href = droid.asset.browser_download_url; });
         }
       })
       .catch(function () {});

@@ -25,6 +25,21 @@
     <Setter Property="FlowDirection" Value="LeftToRight"/>
     <Setter Property="TextAlignment" Value="Right"/>
   </Style>
+  <!-- Avalonia lays a TextBlock out left-aligned whenever its text changes before it is measured again, which
+       throws a stretched Persian label to the far side of its card. A label as wide as its own text can't move. -->
+  <Style Selector="Window.rtl TextBlock">
+    <Setter Property="HorizontalAlignment" Value="Left"/>
+  </Style>
+  <Style Selector="Window.rtl TextBlock.center">
+    <Setter Property="HorizontalAlignment" Value="Center"/>
+  </Style>
+  <!-- Icons are pictures, not text: only arrows that point along the page (class "dir") turn around. -->
+  <Style Selector="Window.rtl Path">
+    <Setter Property="FlowDirection" Value="LeftToRight"/>
+  </Style>
+  <Style Selector="Window.rtl Path.dir">
+    <Setter Property="FlowDirection" Value="RightToLeft"/>
+  </Style>
 
 
   <!-- ── Type ─────────────────────────────────────────────────────── -->
@@ -59,6 +74,7 @@
   </Style>
   <!-- Small label above a value. Sentence case, never all caps. -->
   <Style Selector="TextBlock.eyebrow">
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     <Setter Property="FontSize" Value="13" />
     <Setter Property="FontWeight" Value="Normal" />
     <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
@@ -198,6 +214,7 @@
   </Style>
   <Style Selector="Border.pill.good"><Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" /></Style>
   <Style Selector="Border.pill.good > TextBlock"><Setter Property="Foreground" Value="{DynamicResource AccentInkBrush}" /></Style>
+  <Style Selector="Border.pill.plan-days"><Setter Property="Background" Value="{DynamicResource SurfaceBrush}" /></Style>
   <Style Selector="Border.pill.warn"><Setter Property="Background" Value="{DynamicResource WarnSoftBrush}" /></Style>
   <Style Selector="Border.pill.warn > TextBlock"><Setter Property="Foreground" Value="{DynamicResource WarnBrush}" /></Style>
   <Style Selector="Border.pill.bad"><Setter Property="Background" Value="{DynamicResource BadSoftBrush}" /></Style>
@@ -1082,6 +1099,81 @@
     <Setter Property="Opacity" Value="1" />
   </Style>
 
+  <!-- Updates -->
+  <Style Selector="Border.seg.small Button">
+    <Setter Property="MinHeight" Value="30" />
+    <Setter Property="Padding" Value="13,0" />
+    <Setter Property="FontSize" Value="12.5" />
+  </Style>
+  <Style Selector="Border.offer">
+    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadiusTile}" />
+    <Setter Property="Padding" Value="16" />
+  </Style>
+  <Style Selector="Border.lead-ic">
+    <Setter Property="Width" Value="44" />
+    <Setter Property="Height" Value="44" />
+    <Setter Property="CornerRadius" Value="999" />
+    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="TextBlock.sub.bad"><Setter Property="Foreground" Value="{DynamicResource BadBrush}" /></Style>
+
+  <!-- Home: the routing and server-choice cards -->
+  <Style Selector="Border.card.choice">
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="ClipToBounds" Value="True" />
+  </Style>
+  <Style Selector="Button.choice">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Padding" Value="16,14" />
+    <Setter Property="MinHeight" Value="98" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadiusCard}" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.choice:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.choice:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SoftBrush}" />
+  </Style>
+  <Style Selector="Border.choice-ic">
+    <Setter Property="Width" Value="48" />
+    <Setter Property="Height" Value="48" />
+    <Setter Property="CornerRadius" Value="999" />
+    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Border.choice-ic Path.ic">
+    <Setter Property="Width" Value="21" />
+    <Setter Property="Height" Value="21" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
+  </Style>
+  <Style Selector="Border.flag.ring">
+    <Setter Property="Width" Value="38" />
+    <Setter Property="Height" Value="38" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SurfaceBrush}" />
+    <Setter Property="BorderThickness" Value="2" />
+  </Style>
+  <!-- The clickable place (country or server) under the title of the server-choice card -->
+  <Style Selector="Button.place">
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="VerticalAlignment" Value="Bottom" />
+    <Setter Property="Margin" Value="74,0,0,12" />
+    <Setter Property="MinHeight" Value="24" />
+    <Setter Property="Padding" Value="9,3" />
+    <Setter Property="CornerRadius" Value="999" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Background" Value="{DynamicResource SoftBrush}" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.place:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource TileBrush}" />
+  </Style>
+
   <!-- Profile pills on Home: black when chosen -->
   <Style Selector="Button.profile-chip">
     <Setter Property="MinHeight" Value="40" />
@@ -1328,25 +1420,6 @@
     <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, monospace" />
     <Setter Property="FontSize" Value="13" />
   </Style>
-  <Style Selector="TextBox.console">
-    <Setter Property="Background" Value="{DynamicResource ActiveBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource OnActiveBrush}" />
-    <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="CornerRadius" Value="{DynamicResource RadiusTile}" />
-    <Setter Property="Padding" Value="16" />
-    <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, monospace" />
-    <Setter Property="FontSize" Value="12" />
-    <Setter Property="IsReadOnly" Value="True" />
-    <Setter Property="TextWrapping" Value="Wrap" />
-    <Setter Property="VerticalContentAlignment" Value="Top" />
-  </Style>
-  <Style Selector="TextBox.console:pointerover /template/ Border#PART_BorderElement, TextBox.console:focus /template/ Border#PART_BorderElement">
-    <Setter Property="Background" Value="{DynamicResource ActiveBrush}" />
-    <Setter Property="BorderThickness" Value="0" />
-  </Style>
-  <Style Selector="TextBox.console:pointerover, TextBox.console:focus">
-    <Setter Property="Foreground" Value="{DynamicResource OnActiveBrush}" />
-  </Style>
   <!-- Text fields: a soft well; white with a blue ring while typing. No Fluent underline. -->
   <Style Selector="TextBox /template/ Border#PART_BorderElement">
     <Setter Property="Background" Value="{DynamicResource SoftBrush}" />
@@ -1387,6 +1460,30 @@
     <Setter Property="Foreground" Value="{DynamicResource FaintBrush}" />
   </Style>
 
+  <!-- Log output: one look in every state. Kept after the field styles, whose hover and focus colours would
+       otherwise repaint half of it (dark text on a dark box). -->
+  <Style Selector="TextBox.console">
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadiusTile}" />
+    <Setter Property="Padding" Value="16" />
+    <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, monospace" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="IsReadOnly" Value="True" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="VerticalContentAlignment" Value="Top" />
+  </Style>
+  <Style Selector="TextBox.console /template/ Border#PART_BorderElement, TextBox.console:pointerover /template/ Border#PART_BorderElement, TextBox.console:focus /template/ Border#PART_BorderElement, TextBox.console:focus:pointerover /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource SoftBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="BoxShadow" Value="none" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadiusTile}" />
+  </Style>
+  <Style Selector="TextBox.console, TextBox.console:pointerover, TextBox.console:focus">
+    <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+    <Setter Property="CaretBrush" Value="Transparent" />
+  </Style>
+
   <!-- Dropdowns: the same well as a field, a muted chevron, a floating white menu -->
   <Style Selector="ComboBox">
     <Setter Property="MinHeight" Value="44" />
@@ -1397,6 +1494,7 @@
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     <Setter Property="MaxDropDownHeight" Value="320" />
   </Style>
   <Style Selector="ComboBox /template/ Border#Background">
@@ -1529,36 +1627,55 @@
     <Setter Property="Margin" Value="0,0,-12,0" />
   </Style>
 
-  <!-- ── Toast ────────────────────────────────────────────────────── -->
+  <!-- ── Notifications (Views/ToastHost) ─────────────────────────── -->
   <Style Selector="Border.toast">
-    <Setter Property="Background" Value="{DynamicResource ActiveBrush}" />
-    <Setter Property="CornerRadius" Value="{DynamicResource RadiusTile}" />
-    <Setter Property="Padding" Value="16,12" />
+    <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="20" />
+    <Setter Property="ClipToBounds" Value="True" />
+    <Setter Property="Margin" Value="0,0,0,10" />
     <Setter Property="Opacity" Value="0" />
     <Setter Property="IsHitTestVisible" Value="False" />
-    <Setter Property="RenderTransform" Value="translateY(12px)" />
+    <Setter Property="RenderTransform" Value="translateY(-14px) scale(0.97)" />
     <Setter Property="Transitions">
       <Transitions>
-        <DoubleTransition Property="Opacity" Duration="0:0:0.16" />
-        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.2" Easing="CubicEaseOut" />
+        <DoubleTransition Property="Opacity" Duration="0:0:0.2" />
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.24" Easing="CubicEaseOut" />
       </Transitions>
     </Setter>
   </Style>
   <Style Selector="Border.toast.show">
     <Setter Property="Opacity" Value="1" />
     <Setter Property="IsHitTestVisible" Value="True" />
-    <Setter Property="RenderTransform" Value="translateY(0px)" />
+    <Setter Property="RenderTransform" Value="translateY(0px) scale(1)" />
   </Style>
-  <Style Selector="Border.toast TextBlock">
-    <Setter Property="Foreground" Value="{DynamicResource OnActiveBrush}" />
+  <Style Selector="Border.toast-ic">
+    <Setter Property="Width" Value="34" />
+    <Setter Property="Height" Value="34" />
+    <Setter Property="CornerRadius" Value="999" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
   </Style>
-  <Style Selector="Border.toast TextBlock.sub">
-    <Setter Property="Foreground" Value="{DynamicResource OnActiveMutedBrush}" />
+  <Style Selector="Border.toast-ic Path.ic"><Setter Property="Stroke" Value="{DynamicResource AccentBrush}" /><Setter Property="StrokeThickness" Value="2.2" /></Style>
+  <Style Selector="Border.toast.good Border.toast-ic"><Setter Property="Background" Value="{DynamicResource GoodSoftBrush}" /></Style>
+  <Style Selector="Border.toast.good Border.toast-ic Path.ic"><Setter Property="Stroke" Value="{DynamicResource GoodBrush}" /></Style>
+  <Style Selector="Border.toast.warn Border.toast-ic"><Setter Property="Background" Value="{DynamicResource WarnSoftBrush}" /></Style>
+  <Style Selector="Border.toast.warn Border.toast-ic Path.ic"><Setter Property="Stroke" Value="{DynamicResource WarnBrush}" /></Style>
+  <Style Selector="Border.toast.bad Border.toast-ic"><Setter Property="Background" Value="{DynamicResource BadSoftBrush}" /></Style>
+  <Style Selector="Border.toast.bad Border.toast-ic Path.ic"><Setter Property="Stroke" Value="{DynamicResource BadBrush}" /></Style>
+  <!-- Time left before the card fades -->
+  <Style Selector="ProgressBar.toast-left">
+    <Setter Property="Height" Value="3" />
+    <Setter Property="MinHeight" Value="3" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
   </Style>
-  <Style Selector="Border.toast Path.ic">
-    <Setter Property="Stroke" Value="{DynamicResource OnActiveBrush}" />
-  </Style>
-  <!-- Close on the dark toast: a quiet X that lifts on hover, never a light disc -->
+  <Style Selector="Border.toast.good ProgressBar.toast-left"><Setter Property="Foreground" Value="{DynamicResource GoodBrush}" /></Style>
+  <Style Selector="Border.toast.warn ProgressBar.toast-left"><Setter Property="Foreground" Value="{DynamicResource WarnBrush}" /></Style>
+  <Style Selector="Border.toast.bad ProgressBar.toast-left"><Setter Property="Foreground" Value="{DynamicResource BadBrush}" /></Style>
   <Style Selector="Button.toast-close">
     <Setter Property="Width" Value="28" />
     <Setter Property="Height" Value="28" />
@@ -1569,18 +1686,12 @@
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
-  <Style Selector="Button.toast-close:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="#26FFFFFF" />
+  <Style Selector="Button.toast-close:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.toast-close:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SoftBrush}" />
   </Style>
-  <Style Selector="Button.toast-close:pressed /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="#40FFFFFF" />
-  </Style>
-  <Style Selector="Border.toast Button.toast-close Path.ic">
-    <Setter Property="Stroke" Value="{DynamicResource OnActiveMutedBrush}" />
+  <Style Selector="Button.toast-close Path.ic">
+    <Setter Property="Stroke" Value="{DynamicResource MutedBrush}" />
     <Setter Property="StrokeThickness" Value="2" />
-  </Style>
-  <Style Selector="Border.toast Button.toast-close:pointerover Path.ic">
-    <Setter Property="Stroke" Value="{DynamicResource OnActiveBrush}" />
   </Style>
 
   <!-- ── Modal sheet ──────────────────────────────────────────────── -->

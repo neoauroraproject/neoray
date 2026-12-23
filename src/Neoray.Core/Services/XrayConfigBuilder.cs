@@ -135,135 +135,52 @@ public sealed class XrayConfigBuilder
         return outbound;
     }
 
-    private static JsonObject BuildVless(ProxyProfile profile)
+    // Server and user sit directly in "settings". Xray 26.12 removed the older "vnext" / "servers"
+    // lists and refuses to start on them; the flat form also works on the versions before it.
+    private static JsonObject Outbound(string protocol, ProxyProfile profile, JsonObject? stream, params (string Key, string? Value)[] user)
     {
-        var user = new JsonObject
-        {
-            ["id"] = profile.Uuid ?? string.Empty,
-            ["encryption"] = string.IsNullOrEmpty(profile.Encryption) ? "none" : profile.Encryption,
-        };
-        if (!string.IsNullOrEmpty(profile.Flow))
-            user["flow"] = profile.Flow;
-
-        var o = new JsonObject
-        {
-            ["protocol"] = "vless",
-            ["settings"] = new JsonObject
-            {
-                ["vnext"] = new JsonArray
-                {
-                    new JsonObject
-                    {
-                        ["address"] = profile.Address,
-                        ["port"] = profile.Port,
-                        ["users"] = new JsonArray(user),
-                    },
-                },
-            },
-            ["streamSettings"] = BuildStreamSettings(profile),
-        };
-        return o;
-    }
-
-    private static JsonObject BuildVmess(ProxyProfile profile)
-    {
-        return new JsonObject
-        {
-            ["protocol"] = "vmess",
-            ["settings"] = new JsonObject
-            {
-                ["vnext"] = new JsonArray
-                {
-                    new JsonObject
-                    {
-                        ["address"] = profile.Address,
-                        ["port"] = profile.Port,
-                        ["users"] = new JsonArray
-                        {
-                            new JsonObject
-                            {
-                                ["id"] = profile.Uuid ?? string.Empty,
-                                ["alterId"] = 0,
-                                ["security"] = string.IsNullOrEmpty(profile.Encryption) ? "auto" : profile.Encryption,
-                            },
-                        },
-                    },
-                },
-            },
-            ["streamSettings"] = BuildStreamSettings(profile),
-        };
-    }
-
-    private static JsonObject BuildTrojan(ProxyProfile profile)
-    {
-        return new JsonObject
-        {
-            ["protocol"] = "trojan",
-            ["settings"] = new JsonObject
-            {
-                ["servers"] = new JsonArray
-                {
-                    new JsonObject
-                    {
-                        ["address"] = profile.Address,
-                        ["port"] = profile.Port,
-                        ["password"] = profile.Password ?? profile.Uuid ?? string.Empty,
-                    },
-                },
-            },
-            ["streamSettings"] = BuildStreamSettings(profile, defaultTls: true),
-        };
-    }
-
-    private static JsonObject BuildShadowsocks(ProxyProfile profile)
-    {
-        return new JsonObject
-        {
-            ["protocol"] = "shadowsocks",
-            ["settings"] = new JsonObject
-            {
-                ["servers"] = new JsonArray
-                {
-                    new JsonObject
-                    {
-                        ["address"] = profile.Address,
-                        ["port"] = profile.Port,
-                        ["method"] = string.IsNullOrEmpty(profile.Encryption) ? "aes-128-gcm" : profile.Encryption,
-                        ["password"] = profile.Password ?? string.Empty,
-                    },
-                },
-            },
-        };
-    }
-
-    private static JsonObject BuildSocks(ProxyProfile profile)
-    {
-        var server = new JsonObject
+        var settings = new JsonObject
         {
             ["address"] = profile.Address,
             ["port"] = profile.Port,
         };
-        if (!string.IsNullOrEmpty(profile.Username))
+        foreach (var (key, value) in user)
         {
-            server["users"] = new JsonArray
-            {
-                new JsonObject
-                {
-                    ["user"] = profile.Username,
-                    ["pass"] = profile.Password ?? string.Empty,
-                },
-            };
+            if (value is not null)
+                settings[key] = value;
         }
-
-        return new JsonObject
-        {
-            ["protocol"] = "socks",
-            ["settings"] = new JsonObject
-            {
-                ["servers"] = new JsonArray(server),
-            },
-        };
+        var outbound = new JsonObject { ["protocol"] = protocol, ["settings"] = settings };
+        if (stream is not null)
+            outbound["streamSettings"] = stream;
+        return outbound;
     }
+
+    private static string? NullIfEmpty(string? value) => string.IsNullOrEmpty(value) ? null : value;
+
+    private static JsonObject BuildVless(ProxyProfile profile) =>
+        Outbound("vless", profile, BuildStreamSettings(profile),
+            ("id", profile.Uuid ?? string.Empty),
+            ("encryption", string.IsNullOrWhiteSpace(profile.Encryption) ? "none" : profile.Encryption.Trim()),
+            ("flow", NullIfEmpty(profile.Flow)));
+
+    private static JsonObject BuildVmess(ProxyProfile profile) =>
+        Outbound("vmess", profile, BuildStreamSettings(profile),
+            ("id", profile.Uuid ?? string.Empty),
+            ("security", NullIfEmpty(profile.Encryption) ?? "auto"));
+
+    private static JsonObject BuildTrojan(ProxyProfile profile) =>
+        Outbound("trojan", profile, BuildStreamSettings(profile, defaultTls: true),
+            ("password", profile.Password ?? profile.Uuid ?? string.Empty));
+
+    private static JsonObject BuildShadowsocks(ProxyProfile profile) =>
+        Outbound("shadowsocks", profile, null,
+            ("method", NullIfEmpty(profile.Encryption) ?? "aes-128-gcm"),
+            ("password", profile.Password ?? string.Empty));
+
+    private static JsonObject BuildSocks(ProxyProfile profile) =>
+        string.IsNullOrEmpty(profile.Username)
+            ? Outbound("socks", profile, null)
+            : Outbound("socks", profile, null, ("user", profile.Username), ("pass", profile.Password ?? string.Empty));
 
     private static JsonObject BuildStreamSettings(ProxyProfile profile, bool defaultTls = false)
     {
@@ -331,6 +248,19 @@ public sealed class XrayConfigBuilder
                 var xhttp = new JsonObject { ["path"] = profile.Path ?? "/", ["mode"] = ProfileExtras.Get(profile, "mode") ?? "auto" };
                 if (!string.IsNullOrEmpty(profile.Host))
                     xhttp["host"] = profile.Host;
+                // The panel's extra XHTTP settings (padding, header names…): the server expects the same ones.
+                if (ProfileExtras.Get(profile, "extra") is { Length: > 1 } extra)
+                {
+                    try
+                    {
+                        if (JsonNode.Parse(extra) is JsonObject parsed)
+                            xhttp["extra"] = parsed;
+                    }
+                    catch (JsonException)
+                    {
+                        // A damaged "extra" shouldn't stop the server from being tried without it.
+                    }
+                }
                 stream["xhttpSettings"] = xhttp;
                 break;
             case "h2" or "http":
@@ -371,8 +301,13 @@ public sealed class XrayConfigBuilder
                 var tls = new JsonObject
                 {
                     ["serverName"] = profile.Sni ?? profile.Host ?? profile.Address,
-                    ["allowInsecure"] = ProfileExtras.Insecure(profile),
                 };
+                // Xray removed "allowInsecure" and refuses to start on it. What replaced it comes in the
+                // link: the certificate's fingerprint (pcs) or the name it must carry (vcn).
+                if (NullIfEmpty(ProfileExtras.Get(profile, "pcs")) is { } pin)
+                    tls["pinnedPeerCertSha256"] = pin;
+                if (NullIfEmpty(ProfileExtras.Get(profile, "vcn")) is { } certName)
+                    tls["verifyPeerCertByName"] = certName;
                 if (!string.IsNullOrEmpty(profile.Fp))
                     tls["fingerprint"] = profile.Fp;
                 if (!string.IsNullOrEmpty(profile.Alpn))

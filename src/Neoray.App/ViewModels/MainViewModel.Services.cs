@@ -32,10 +32,10 @@ public partial class MainViewModel
 
     public bool HasServiceCodeEntry => DefaultService is not null;
 
-    public string ServiceCodeTitle => DefaultService is { } s ? $"Have a {s.Name} code?" : "";
+    public string ServiceCodeTitle => DefaultService is { } s ? Loc.F("Have a {0} code?", s.Name) : "";
 
     public string ServiceCodeHint => DefaultService is { } s
-        ? $"Enter the code {s.Name} gave you. Your servers are added and kept up to date; nothing else to type."
+        ? Loc.F("Enter the code {0} gave you. Your servers are added and kept up to date; nothing else to type.", s.Name)
         : "";
 
     // ── Lock & share sheet ─────────────────────────────────────────────
@@ -112,8 +112,8 @@ public partial class MainViewModel
             var group = await _engine.ImportServiceCodeAsync(code);
             await RefreshListsAsync();
             var added = Math.Max(0, Profiles.Count - before);
-            Toast($"{code.Provider.Name} added", added > 0
-                ? $"{added} server{(added == 1 ? "" : "s")} ready. Updates on its own."
+            Toast(Loc.F("{0} added", code.Provider.Name), added > 0
+                ? Loc.F("{0} servers ready. Updates on its own.", added)
                 : "Your service was saved. It has no servers right now; it updates on its own.");
             OpenGroupInServers(group.Id);
             await SelectFirstIfNoneAsync();
@@ -169,8 +169,8 @@ public partial class MainViewModel
         var group = await _engine.ImportLockedAsync(result.Payload!);
         LockPassword = "";
         await RefreshListsAsync();
-        var until = result.Payload!.ExpiresUtc is { } e ? $"Works until {e.ToLocalTime():d MMM yyyy}." : "It doesn't expire.";
-        Toast("Locked config added", $"{group.Name} is ready. {until}");
+        var until = result.Payload!.ExpiresUtc is { } e ? Loc.F("Works until {0}.", e.ToLocalTime().ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)) : "It doesn't expire.";
+        Toast("Locked config added", Loc.F("{0} is ready.", GroupDisplayName(group.Name)) + " " + Loc.Message(until));
         await SelectFirstIfNoneAsync();
         return true;
     }
@@ -217,7 +217,7 @@ public partial class MainViewModel
         var group = string.IsNullOrEmpty(entity.GroupId) ? null : await _engine.Database.GetGroupAsync(entity.GroupId);
         _lockGroupName = group?.Name ?? "My servers";
         LockGroupCount = string.IsNullOrEmpty(entity.GroupId) ? 0 : (await GroupLockItemsAsync(entity.GroupId)).Count;
-        LockGroupLabel = $"Lock all {LockGroupCount} servers of {_lockGroupName} in one file";
+        LockGroupLabel = Loc.F("Lock all {0} servers of {1} in one file", LockGroupCount, _lockGroupName);
         LockWholeGroup = false;
         LockShareName = _lockServerName;
         LockSharePassword = "";
@@ -286,9 +286,9 @@ public partial class MainViewModel
 
     private string LockHint(LockedPayload payload, string? password, string what) =>
         (string.IsNullOrEmpty(password)
-            ? $"Only Neoray can open this {what}. Add a password next time for real protection."
-            : $"Only Neoray can open this {what}, with the password. Send the password separately.")
-        + (payload.ExpiresUtc is { } x ? $" Stops working on {x.ToLocalTime():d MMM yyyy}." : "");
+            ? Loc.F("Only Neoray can open this {0}. Add a password next time for real protection.", Loc.T(what))
+            : Loc.F("Only Neoray can open this {0}, with the password. Send the password separately.", Loc.T(what)))
+        + (payload.ExpiresUtc is { } x ? " " + Loc.F("Stops working on {0}.", x.ToLocalTime().ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)) : "");
 
     /// <summary>Lock &amp; share as a <c>.neoray</c> file: the main way to hand out a locked config.</summary>
     [RelayCommand]
@@ -350,6 +350,9 @@ public partial class ProfileRow
     public bool IsProtected { get; init; }
 
     public bool CanShare => !IsProtected;
+
+    /// <summary>Address and port may be shown: not locked, and the config has them.</summary>
+    public bool HasAddress => !IsProtected && Address.Length > 0 && Port > 0;
 }
 
 public partial class GroupTab

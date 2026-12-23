@@ -296,7 +296,7 @@ public sealed class UsageTrendChart : Control
         ctx.DrawEllipse(LineBrush, new Pen(Brushes.White, 2), mapped[^1], 4.5, 4.5);
 
         var first = ChartText.Make(t0.ToLocalTime().ToString("d MMM", CultureInfo.InvariantCulture), 10.5, label);
-        var lastT = ChartText.Make(pts.Count == 1 ? "now" : t1.ToLocalTime().ToString("d MMM", CultureInfo.InvariantCulture), 10.5, label);
+        var lastT = ChartText.Make(pts.Count == 1 ? Neoray.App.Services.Loc.T("now") : t1.ToLocalTime().ToString("d MMM", CultureInfo.InvariantCulture), 10.5, label);
         ctx.DrawText(first, new Point(plot.Left, plot.Bottom + 5));
         ctx.DrawText(lastT, new Point(plot.Right - lastT.Width, plot.Bottom + 5));
     }

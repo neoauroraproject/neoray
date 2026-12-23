@@ -168,27 +168,28 @@ public partial class MainViewModel
             if (t.IsAll || !_latestUsage.TryGetValue(t.Id, out var u))
             {
                 t.QuotaText = null;
+                t.DaysText = null;
                 continue;
             }
 
-            var parts = new List<string>();
+            string data;
             var dataPct = 100.0;
             if (u.Total > 0)
             {
                 var left = Math.Max(0, u.Total - u.Used);
                 dataPct = 100.0 * left / u.Total;
-                parts.Add(Loc.F("{0} left of {1}", FormatBytes(left), FormatBytes(u.Total)));
+                data = Loc.F("{0} left of {1}", Loc.Size(FormatBytes(left)), Loc.Size(FormatBytes(u.Total)));
             }
             else
             {
-                parts.Add(u.Used > 0 ? Loc.F("Unlimited · {0} used", FormatBytes(u.Used)) : Loc.T("Unlimited data"));
+                data = u.Used > 0 ? Loc.F("Unlimited · {0} used", Loc.Size(FormatBytes(u.Used))) : Loc.T("Unlimited data");
             }
 
             double? days = u.Expire is { } exp ? (exp - now).TotalDays : null;
-            if (days is { } d)
-                parts.Add(d <= 0 ? Loc.T("expired") : d < 1 ? Loc.F("{0} h left", Math.Max(1, (int)(d * 24))) : Loc.F("{0} days left", (int)Math.Floor(d)));
-
-            t.QuotaText = string.Join(" · ", parts);
+            t.DaysText = days is not { } d ? null
+                : d <= 0 ? Loc.T("expired") : d < 1 ? Loc.F("{0} h left", Math.Max(1, (int)(d * 24))) : Loc.F("{0} days left", (int)Math.Floor(d));
+            t.QuotaText = data;
+            t.HasDataLimit = u.Total > 0;
             t.QuotaPercent = dataPct;
             t.QuotaBad = dataPct <= 5 || days is <= 1;
             t.QuotaWarn = !t.QuotaBad && (dataPct <= 20 || days is <= 5);
@@ -240,7 +241,7 @@ public partial class MainViewModel
         }
         catch (Exception ex)
         {
-            StatusMessage = $"Couldn't check usage: {ex.Message}";
+            StatusMessage = Loc.F("Couldn't check usage: {0}", ex.Message);
         }
         finally
         {
@@ -282,7 +283,7 @@ public partial class MainViewModel
             {
                 StatusMessage = groups.Count == 0
                     ? "No subscriptions to check"
-                    : failed == 0 ? $"Usage updated for {ok} subscription(s)" : $"Usage updated for {ok}, {failed} failed";
+                    : failed == 0 ? Loc.F("Usage updated for {0} subscription(s)", ok) : Loc.F("Usage updated for {0}, {1} failed", ok, failed);
             }
         }
         catch (Exception ex)
@@ -362,6 +363,9 @@ public sealed class UsageView
 
     public string RemainingValue { get; private init; } = "—";
     public string RemainingUnit { get; private init; } = "";
+
+    /// <summary>The unit in words for Persian ("گیگابایت").</summary>
+    public string RemainingUnitText => RemainingUnit.Length == 0 ? "" : Loc.Size("0 " + RemainingUnit)[2..];
     public string RemainingCaption { get; private init; } = "";
     public double RemainingPercent { get; private init; }
     public string RemainingPercentText { get; private init; } = "";
@@ -398,6 +402,9 @@ public sealed class UsageView
     public bool HasForecast => !string.IsNullOrEmpty(ForecastText);
     public bool ForecastWarn { get; private init; }
 
+    /// <summary>The forecast in a few words; the full sentence is its tooltip.</summary>
+    public string Verdict { get; private init; } = "";
+
     // ── This device ──
     public bool HasLocalTraffic { get; private init; }
     public string TodayText { get; private init; } = "0 B";
@@ -418,6 +425,8 @@ public sealed class UsageView
     // ── Servers ──
     public IReadOnlyList<ServerUsageRow> Servers { get; private init; } = [];
     public bool HasServers => Servers.Count > 0;
+    public IReadOnlyList<ServerUsageRow> TopServers => Servers.Where(r => r.HasTraffic).OrderByDescending(r => r.SharePercent).Take(3).ToList();
+    public bool HasTopServers => Servers.Any(r => r.HasTraffic);
     public string ServersCaption { get; private init; } = "";
 
     // ── Provider ──
@@ -456,7 +465,7 @@ public sealed class UsageView
             {
                 daysValue = "0";
                 daysUnit = Loc.T("days");
-                expiryCaption = Loc.F("Expired {0} · {1}", Ago(now - expLocal), expLocal.ToString("d MMM yyyy", CultureInfo.InvariantCulture));
+                expiryCaption = Loc.F("Expired {0} · {1}", Ago(now - expLocal), Ltr(expLocal.ToString("d MMM yyyy", CultureInfo.InvariantCulture)));
                 timeSweep = 0;
             }
             else
@@ -474,7 +483,7 @@ public sealed class UsageView
                     daysUnit = Loc.T(d == 1 ? "day" : "days");
                 }
 
-                expiryCaption = Loc.F("Ends {0}", expLocal.ToString("d MMM yyyy, HH:mm", CultureInfo.InvariantCulture));
+                expiryCaption = Loc.F("Ends {0}", Ltr(expLocal.ToString("d MMM yyyy, HH:mm", CultureInfo.InvariantCulture)));
                 timeSweep = 360 * Math.Clamp(dl / PeriodDays(snapshots, latest, dl, now), 0.02, 1);
             }
         }
@@ -536,7 +545,7 @@ public sealed class UsageView
         var rateFromProvider = providerRate is not null;
 
         // ── Forecast ──
-        string? forecast = null;
+        string? forecast = null, verdict = null;
         var forecastWarn = false;
         if (hasLimit && !expired && rate is > 0)
         {
@@ -550,15 +559,18 @@ public sealed class UsageView
             else if (daysLeft is { } d0 && daysOfData < d0)
             {
                 forecast = Loc.F("{0}, your data runs out in {1}, {2} before the plan ends.", at, Span(daysOfData), Span(d0 - daysOfData));
+                verdict = Loc.F("Runs out in about {0}, before the plan ends", Span(daysOfData));
                 forecastWarn = true;
             }
             else if (daysLeft is { } d1)
             {
                 forecast = Loc.F("{0}, your data lasts until the plan ends in {1} (about {2} of data left).", at, Span(d1), Span(daysOfData));
+                verdict = Loc.T("Your data is enough until the plan ends");
             }
             else
             {
                 forecast = Loc.F("{0}, your data lasts about {1}.", at, Span(daysOfData));
+                verdict = Loc.F("Your data is enough for about {0}", Span(daysOfData));
                 forecastWarn = daysOfData < 3;
             }
         }
@@ -621,7 +633,7 @@ public sealed class UsageView
                 : last is null || last == default ? "Not used yet"
                 : last == today ? "Used today"
                 : last == today.AddDays(-1) ? "Used yesterday"
-                : $"Last used {last.Value.ToString("d MMM", CultureInfo.InvariantCulture)}";
+                : Loc.F("Last used {0}", last.Value.ToString("d MMM", CultureInfo.InvariantCulture));
             var share = 100.0 * total / totalAll;
             return new ServerUsageRow(
                 display, CountryHint.FromName(raw), meta3,
@@ -705,6 +717,7 @@ public sealed class UsageView
                 : rateFromProvider ? "a day · all devices, last 7 days" : "a day · this device, last 7 days"),
             ForecastText = forecast,
             ForecastWarn = forecastWarn,
+            Verdict = verdict ?? forecast ?? "",
 
             HasLocalTraffic = traffic.Count > 0,
             TodayText = MainViewModel.FormatBytes(todayBytes),
@@ -767,6 +780,9 @@ public sealed class UsageView
         var d = (int)Math.Floor(days);
         return d == 1 ? Loc.T("1 day") : Loc.F("{0} days", d);
     }
+
+    /// <summary>Keeps "30 Dec 2026" in that order inside a Persian sentence (left-to-right marks around it).</summary>
+    private static string Ltr(string date) => "\u200E" + date + "\u200E";
 
     public static string Ago(TimeSpan span)
     {

@@ -1,0 +1,45 @@
+<!-- In-app notifications: small cards in the top corner that slide in, count down and fade out. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Neoray.App.Services"
+             xmlns:vm="using:Neoray.App.ViewModels"
+             xmlns:conv="using:Neoray.App.Converters"
+             x:Class="Neoray.App.Views.ToastHost"
+             x:DataType="vm:MainViewModel">
+  <ItemsControl ItemsSource="{Binding Toasts}" Width="372">
+    <ItemsControl.ItemTemplate>
+      <DataTemplate x:DataType="vm:ToastItem">
+        <Border Classes="toast" Classes.show="{Binding IsShown}" Classes.good="{Binding IsGood}" Classes.warn="{Binding IsWarn}" Classes.bad="{Binding IsBad}"
+                PointerEntered="OnEnter" PointerExited="OnExit">
+          <Grid RowDefinitions="Auto,Auto">
+            <Grid ColumnDefinitions="Auto,*,Auto" Margin="14,14,10,14">
+              <Border Classes="toast-ic">
+                <Path Classes="ic sm" Data="{Binding IconKey, Converter={x:Static conv:ResourceGeometry.Instance}}" HorizontalAlignment="Center"/>
+              </Border>
+              <StackPanel Grid.Column="1" Spacing="2" Margin="12,0,8,0" VerticalAlignment="Center">
+                <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                <TextBlock Classes="sub" Text="{Binding Body}" TextWrapping="Wrap" MaxLines="5" TextTrimming="CharacterEllipsis" IsVisible="{Binding HasBody}"/>
+                <Button Classes="btn soft sm" Content="{Binding ActionText}" HorizontalAlignment="Left" Margin="0,8,0,0" IsVisible="{Binding HasAction}"
+                        Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).RunToastActionCommand}" CommandParameter="{Binding}"/>
+                <Button Classes="btn primary sm" Content="{l:T 'Download components'}" HorizontalAlignment="Left" Margin="0,8,0,0"
+                        Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).DownloadAssetsCommand}" IsVisible="{Binding CanDownload}"/>
+                <Button Classes="btn primary sm" HorizontalAlignment="Left" Margin="0,8,0,0"
+                        Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).RestartAsAdminCommand}" IsVisible="{Binding CanElevate}">
+                  <StackPanel Orientation="Horizontal" Spacing="7">
+                    <Path Classes="ic sm" Data="{StaticResource IcShield}"/>
+                    <TextBlock Text="{l:T 'Restart as Administrator'}"/>
+                  </StackPanel>
+                </Button>
+              </StackPanel>
+              <Button Grid.Column="2" Classes="toast-close" VerticalAlignment="Top" ToolTip.Tip="{l:T 'Close'}"
+                      Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).CloseToastCommand}" CommandParameter="{Binding}">
+                <Path Classes="ic" Width="10" Height="10" Data="{StaticResource IcClose}"/>
+              </Button>
+            </Grid>
+            <ProgressBar Grid.Row="1" Classes="toast-left" Minimum="0" Maximum="100" Value="{Binding PercentLeft}" IsVisible="{Binding !Stays}"/>
+          </Grid>
+        </Border>
+      </DataTemplate>
+    </ItemsControl.ItemTemplate>
+  </ItemsControl>
+</UserControl>

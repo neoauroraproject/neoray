@@ -34,6 +34,16 @@ public partial class MainViewModel
         : IsConnected ? "Switch to this server"
         : "Connect";
 
+    /// <summary>Copies the open server's address or port. Locked servers have neither here.</summary>
+    [RelayCommand]
+    private async Task CopyViewed(string? what)
+    {
+        if (ViewedRow is not { HasAddress: true } row)
+            return;
+        var text = what == "port" ? row.Port.ToString(System.Globalization.CultureInfo.InvariantCulture) : row.Address;
+        await CopyAsync(text, "Copied", text);
+    }
+
     /// <summary>Server the connection is on (or being made to); null when disconnected.</summary>
     private string? LiveProfileId =>
         ConnectionState is Neoray.Engine.Models.ConnectionState.Connected or Neoray.Engine.Models.ConnectionState.Connecting
