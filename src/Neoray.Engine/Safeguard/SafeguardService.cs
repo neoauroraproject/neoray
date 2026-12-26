@@ -19,6 +19,18 @@ public sealed class SafeguardService : IAsyncDisposable
     private readonly KillSwitch? _killSwitch;
     private readonly SemaphoreSlim _runGate = new(1, 1);
 
+    /// <summary>Guards system changes, the monitor and the two fields below.</summary>
+    private readonly object _sessionLock = new();
+
+    /// <summary>
+    /// Changes on every connect and disconnect. A pass that started in an earlier session must not
+    /// touch the system any more: it would undo the restore that disconnecting just did.
+    /// </summary>
+    private int _session;
+
+    /// <summary>Exit time zone (IANA) the monitor keeps in place; null when not synced.</summary>
+    private string? _heldTimeZone;
+
     private CancellationTokenSource? _monitorCts;
     private GeoVerdict? _home;
     private DateTimeOffset _homeAt;
@@ -109,7 +121,7 @@ public sealed class SafeguardService : IAsyncDisposable
 
     public void PrepareForConnect(bool tun)
     {
-        StopMonitor();
+        EndSession(restore: false);
         if (!tun)
             _killSwitch?.Release();
     }
@@ -162,17 +174,24 @@ public sealed class SafeguardService : IAsyncDisposable
         if (!settings.SafeguardEnabled)
             return null;
 
+        var session = Volatile.Read(ref _session);
         await _runGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            var report = await BuildReportAsync(settings, tun, cancellationToken).ConfigureAwait(false);
-            LastReport = report;
+            var report = await BuildReportAsync(settings, tun, session, cancellationToken).ConfigureAwait(false);
+            lock (_sessionLock)
+            {
+                if (report is null || session != _session)
+                    return null;
+                LastReport = report;
+                StartMonitor(settings, tun);
+            }
+
             ReportUpdated?.Invoke(this, report);
 
             if (report.Checks.FirstOrDefault(c => c.Id == "exit-ip") is { Status: CheckStatus.Fail } leak)
                 Alert?.Invoke(this, leak.Detail);
 
-            StartMonitor(settings, tun);
             return report;
         }
         finally
@@ -184,12 +203,24 @@ public sealed class SafeguardService : IAsyncDisposable
     /// <summary>Normal disconnect: stop watching, drop the kill switch, restore the system.</summary>
     public Task DeactivateAsync()
     {
-        StopMonitor();
         _killSwitch?.Release();
-        if (OperatingSystem.IsWindows())
-            _sync!.Restore();
-        LastReport = null;
+        EndSession(restore: true);
         return Task.CompletedTask;
+    }
+
+    private void EndSession(bool restore)
+    {
+        lock (_sessionLock)
+        {
+            _session++;
+            _heldTimeZone = null;
+            StopMonitor();
+            if (!restore)
+                return;
+            if (OperatingSystem.IsWindows())
+                _sync!.Restore();
+            LastReport = null;
+        }
     }
 
     /// <summary>
@@ -205,7 +236,8 @@ public sealed class SafeguardService : IAsyncDisposable
 
     // ── Report ───────────────────────────────────────────────────────────────
 
-    private async Task<SafeguardReport> BuildReportAsync(AppSettings settings, bool tun, CancellationToken ct)
+    /// <summary>Null when the session ended while the exit was being located.</summary>
+    private async Task<SafeguardReport?> BuildReportAsync(AppSettings settings, bool tun, int session, CancellationToken ct)
     {
         var checks = new List<SafeguardCheck>();
         var exit = await _geo.LocateAsync(settings, throughCore: true, cancellationToken: ct).ConfigureAwait(false);
@@ -219,40 +251,49 @@ public sealed class SafeguardService : IAsyncDisposable
         var trusted = exit.Success && exit.Confidence >= 0.6 && !IsIran(exit.CountryCode);
         if (OperatingSystem.IsWindows())
         {
-            var sync = _sync!;
-            var exitTzWin = SystemGeoSync.ToWindowsTimeZone(exit.TimeZone);
+            lock (_sessionLock)
+            {
+                if (session != _session)
+                    return null;
 
-            if (settings.SafeguardSyncTimezone && trusted && exitTzWin is not null)
-            {
-                appliedTz = sync.ApplyTimeZone(exit.TimeZone);
-                checks.Add(appliedTz is not null
-                    ? new("timezone", "Time zone", CheckStatus.Pass, $"System time zone set to {appliedTz} ({exit.TimeZone}).")
-                    : new("timezone", "Time zone", CheckStatus.Warn, $"Could not switch time zone to {exit.TimeZone}. Websites can compare your clock with your IP."));
-            }
-            else if (exitTzWin is not null)
-            {
-                var current = SystemGeoSync.CurrentTimeZoneId;
-                checks.Add(string.Equals(current, exitTzWin, StringComparison.OrdinalIgnoreCase)
-                    ? new("timezone", "Time zone", CheckStatus.Pass, $"System time zone matches the exit ({current}).")
-                    : new("timezone", "Time zone", CheckStatus.Warn, $"System time zone {current} does not match the exit ({exit.TimeZone}). Websites can compare the two."));
-            }
-            else
-            {
-                checks.Add(new("timezone", "Time zone", CheckStatus.Info, "Exit time zone unknown; time zone left unchanged."));
-            }
+                var sync = _sync!;
+                if (!settings.SafeguardSyncTimezone)
+                    _heldTimeZone = null;
+                var exitTzWin = SystemGeoSync.ToWindowsTimeZone(exit.TimeZone);
 
-            if (settings.SafeguardSyncRegion && trusted)
-            {
-                var ok = sync.ApplyRegion(exit.CountryCode);
-                checks.Add(new("region", "Windows region", ok ? CheckStatus.Pass : CheckStatus.Info,
-                    ok ? $"Windows home region set to {exit.CountryCode}." : "Windows home region left unchanged."));
-            }
+                if (settings.SafeguardSyncTimezone && trusted && exitTzWin is not null)
+                {
+                    appliedTz = sync.ApplyTimeZone(exit.TimeZone);
+                    _heldTimeZone = exit.TimeZone;
+                    checks.Add(appliedTz is not null
+                        ? new("timezone", "Time zone", CheckStatus.Pass, $"System time zone set to {appliedTz} ({exit.TimeZone}).")
+                        : new("timezone", "Time zone", CheckStatus.Warn, $"Could not switch time zone to {exit.TimeZone}. Websites can compare your clock with your IP."));
+                }
+                else if (exitTzWin is not null)
+                {
+                    var current = SystemGeoSync.CurrentTimeZoneId;
+                    checks.Add(string.Equals(current, exitTzWin, StringComparison.OrdinalIgnoreCase)
+                        ? new("timezone", "Time zone", CheckStatus.Pass, $"System time zone matches the exit ({current}).")
+                        : new("timezone", "Time zone", CheckStatus.Warn, $"System time zone {current} does not match the exit ({exit.TimeZone}). Websites can compare the two."));
+                }
+                else
+                {
+                    checks.Add(new("timezone", "Time zone", CheckStatus.Info, "Exit time zone unknown; time zone left unchanged."));
+                }
 
-            if (settings.SafeguardBlockLocation)
-                sync.BlockLocation();
-            checks.Add(SystemGeoSync.IsLocationBlocked()
-                ? new("location", "Location services", CheckStatus.Pass, "Windows Location Services are off; apps cannot read GPS/Wi-Fi position.")
-                : new("location", "Location services", CheckStatus.Warn, "Windows Location Services are on. Apps and browsers can get your real position from nearby Wi-Fi networks."));
+                if (settings.SafeguardSyncRegion && trusted)
+                {
+                    var ok = sync.ApplyRegion(exit.CountryCode);
+                    checks.Add(new("region", "Windows region", ok ? CheckStatus.Pass : CheckStatus.Info,
+                        ok ? $"Windows home region set to {exit.CountryCode}." : "Windows home region left unchanged."));
+                }
+
+                if (settings.SafeguardBlockLocation)
+                    sync.BlockLocation();
+                checks.Add(SystemGeoSync.IsLocationBlocked()
+                    ? new("location", "Location services", CheckStatus.Pass, "Windows Location Services are off; apps cannot read GPS/Wi-Fi position.")
+                    : new("location", "Location services", CheckStatus.Warn, "Windows Location Services are on. Apps and browsers can get your real position from nearby Wi-Fi networks."));
+            }
         }
 
         AddRouteChecks(checks, settings, tun);
@@ -428,6 +469,8 @@ public sealed class SafeguardService : IAsyncDisposable
         {
             while (await timer.WaitForNextTickAsync(ct).ConfigureAwait(false))
             {
+                HoldTimeZone(ct);
+
                 var ip = await _geo.QuickIpAsync(settings, ct).ConfigureAwait(false);
                 if (ip is null || ip == LastReport?.Exit?.Ip)
                     continue;
@@ -447,6 +490,18 @@ public sealed class SafeguardService : IAsyncDisposable
         catch (Exception ex)
         {
             Alert?.Invoke(this, $"Safeguard monitor stopped: {ex.Message}");
+        }
+    }
+
+    /// <summary>Puts the exit time zone back if Windows or another program changed it.</summary>
+    private void HoldTimeZone(CancellationToken ct)
+    {
+        if (!OperatingSystem.IsWindows())
+            return;
+        lock (_sessionLock)
+        {
+            if (!ct.IsCancellationRequested && _heldTimeZone is { } zone)
+                _sync!.ApplyTimeZone(zone);
         }
     }
 

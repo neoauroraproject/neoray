@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="w_power_name">Power button</string>
+  <string name="w_power_about">Connect and disconnect with one tap</string>
+  <string name="w_panel_name">Connection panel</string>
+  <string name="w_panel_about">Live speed, time and quick locations</string>
+  <string name="w_places_name">Locations</string>
+  <string name="w_places_about">Every location, one tap to switch</string>
+  <string name="w_bar_name">Slim bar</string>
+  <string name="w_bar_about">Status and switch in one row</string>
+</resources>

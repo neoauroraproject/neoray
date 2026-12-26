@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/w_card" android:clipToOutline="true" android:orientation="vertical" android:padding="16dp">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="top">
+    <ImageView android:id="@+id/w_flag" android:layout_width="28dp" android:layout_height="28dp"  android:src="@drawable/w_badge_globe" />
+    <FrameLayout android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1" />
+    <FrameLayout android:id="@+id/w_power" android:layout_width="52dp" android:layout_height="52dp">
+      <ProgressBar android:id="@+id/w_spin" style="?android:attr/progressBarStyle" android:indeterminateDrawable="@drawable/w_spinner"
+          android:layout_width="match_parent" android:layout_height="match_parent" android:indeterminateOnly="true" android:visibility="gone" />
+      <ImageView android:id="@+id/w_power_icon" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/w_power_off" />
+    </FrameLayout>
+  </LinearLayout>
+  <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:id="@+id/w_open" android:layout_weight="1" android:orientation="vertical" android:gravity="bottom">
+    <TextView android:id="@+id/w_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:textAlignment="viewStart"
+        android:textColor="@color/w_ink" android:textSize="18sp" android:fontFamily="sans-serif-medium" android:text="Neoray" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp">
+      <TextView android:id="@+id/w_status" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:textAlignment="viewStart"
+          android:textColor="@color/w_muted" android:textSize="13sp" />
+      <Chronometer android:id="@+id/w_time" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:textAlignment="viewStart"
+          android:textColor="@color/w_muted" android:textSize="13sp" android:layout_marginStart="6dp" android:fontFeatureSettings="tnum" android:visibility="gone" />
+    </LinearLayout>
+  </LinearLayout>
+</LinearLayout>

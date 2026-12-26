@@ -10,6 +10,10 @@ public final class Bridge {
     private static volatile BridgeHost host;
     private static volatile BridgeListener listener;
     private static volatile String lastState;
+    private static volatile GlanceListener glanceListener;
+    private static volatile String lastGlance;
+    private static volatile NotificationFactory notificationFactory;
+    private static volatile Runnable notificationRefresher;
 
     private Bridge() {
     }
@@ -54,5 +58,44 @@ public final class Bridge {
             return;
         }
         h.call(method, argsJson == null ? "{}" : argsJson, reply);
+    }
+
+    /** Registers the widgets' side (when the process starts, before the core); it gets the latest state at once. */
+    public static void setGlanceListener(GlanceListener value) {
+        glanceListener = value;
+        String glance = lastGlance;
+        if (value != null && glance != null) {
+            value.onGlance(glance);
+        }
+    }
+
+    /** The core's small state for widgets, tile and notification; null-free, sent once the core has loaded. */
+    public static void pushGlance(String glanceJson) {
+        lastGlance = glanceJson;
+        GlanceListener l = glanceListener;
+        if (l != null) {
+            l.onGlance(glanceJson);
+        }
+    }
+
+    public static void setNotificationFactory(NotificationFactory value) {
+        notificationFactory = value;
+    }
+
+    public static NotificationFactory getNotificationFactory() {
+        return notificationFactory;
+    }
+
+    /** Set by the tunnel service while it lives. */
+    public static void setNotificationRefresher(Runnable value) {
+        notificationRefresher = value;
+    }
+
+    /** Draws the notification again, if the VPN is showing one. */
+    public static void refreshNotification() {
+        Runnable r = notificationRefresher;
+        if (r != null) {
+            r.run();
+        }
     }
 }

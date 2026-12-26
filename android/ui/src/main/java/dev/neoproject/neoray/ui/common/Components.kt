@@ -217,7 +217,7 @@ fun GlassIconButton(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                icon, contentDescription, Modifier.size(size * 0.45f),
+                icon, contentDescription?.let { Lang.t(it) }, Modifier.size(size * 0.45f),
                 tint = when {
                     accent -> Color.White
                     enabled -> MaterialTheme.colorScheme.onSurface

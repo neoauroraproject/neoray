@@ -1,5 +1,6 @@
 package dev.neoproject.neoray.ui.home
 
+import dev.neoproject.neoray.ui.common.Lang
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -168,7 +169,7 @@ fun ConnectButton(state: ConnState, onClick: () -> Unit, modifier: Modifier = Mo
                 .shadow(elevation, CircleShape, ambientColor = if (on || busy) accent else Color.Black, spotColor = if (on || busy) accent else Color.Black)
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.surfaceContainer)
-                .semantics { contentDescription = if (on || busy) "Disconnect" else "Connect" }
+                .semantics { contentDescription = Lang.t(if (on || busy) "Disconnect" else "Connect") }
                 .clickable(interaction, indication = null, role = Role.Button) {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     onClick()

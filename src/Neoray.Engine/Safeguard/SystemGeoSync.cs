@@ -60,7 +60,8 @@ public sealed class SystemGeoSync
             return null;
 
         var current = CurrentTimeZoneId;
-        if (string.Equals(current, target, StringComparison.OrdinalIgnoreCase))
+        var alreadySet = string.Equals(current, target, StringComparison.OrdinalIgnoreCase);
+        if (alreadySet && (ReadTzAutoUpdateStart() is null or 4))
             return target;
 
         _journal.Update(j =>
@@ -71,6 +72,8 @@ public sealed class SystemGeoSync
 
         SetTzAutoUpdateStart(4);
         RunQuiet("sc.exe", "stop tzautoupdate");
+        if (alreadySet)
+            return target;
 
         if (!RunQuiet("tzutil.exe", $"/s \"{target}\""))
             return null;
@@ -184,8 +187,17 @@ public sealed class SystemGeoSync
         }
     }
 
+    /// <summary>
+    /// Goes through the service manager: it keeps its own copy of the start type and ignores a
+    /// registry edit until reboot, so a "disabled" service would still be triggered and put the
+    /// real time zone back minutes later.
+    /// </summary>
     private static void SetTzAutoUpdateStart(int value)
     {
+        var mode = value switch { 2 => "auto", 4 => "disabled", _ => "demand" };
+        if (RunQuiet("sc.exe", $"config tzautoupdate start= {mode}"))
+            return;
+
         try
         {
             using var key = Registry.LocalMachine.OpenSubKey(TzAutoUpdateKey, writable: true);

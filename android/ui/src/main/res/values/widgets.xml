@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Home screen widgets: one quiet surface in every state; only the power button or switch takes
+       the accent, when connected. From Android 12 on the colours are the phone's own
+       (values-v31, values-night-v31). -->
+  <color name="w_card">#F4F3F1</color>
+  <color name="w_tile_fill">#E6E4E0</color>
+  <color name="w_ink">#1B1B1D</color>
+  <color name="w_muted">#5E5C59</color>
+  <color name="w_outline">#7A7773</color>
+  <color name="w_accent">#4B4DDB</color>
+  <color name="w_on_accent">#FFFFFF</color>
+  <color name="w_accent_soft">#E1E1FA</color>
+
+  <dimen name="w_radius">26dp</dimen>
+</resources>

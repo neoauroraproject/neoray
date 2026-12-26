@@ -115,7 +115,7 @@ private enum class Tab(val title: String, val icon: ImageVector) {
 }
 
 /** Full-screen pages that sit on top of the tabs. */
-private enum class Page { None, Safeguard, Manual, Editor, Scanner }
+private enum class Page { None, Safeguard, Manual, Editor, Scanner, Apps }
 
 private val BarHeight = 68.dp
 
@@ -272,6 +272,7 @@ fun App(actions: Actions, addRequest: MutableStateFlow<String?>) {
                         onKillSwitch = actions.killSwitch,
                         onOpenLink = actions.openLink,
                         onSafeguard = { page = Page.Safeguard },
+                        onApps = { page = Page.Apps },
                     )
                 }
             }
@@ -316,6 +317,14 @@ fun App(actions: Actions, addRequest: MutableStateFlow<String?>) {
                         onCheckAi = { scope.launch { Core.tryCall("checkAi") } },
                         onKillSwitch = actions.killSwitch,
                         onFixTimeZone = fixTimeZone,
+                    )
+                }
+                Page.Apps -> PageFrame {
+                    dev.neoproject.neoray.ui.pages.AppsScreen(
+                        s,
+                        onBack = { page = Page.None },
+                        onSetting = { k, v -> scope.launch { Core.tryCall("setting", json("key" to k, "value" to v)) } },
+                        onReconnect = { scope.launch { Core.tryCall("reapply") } },
                     )
                 }
                 Page.Manual -> PageFrame {

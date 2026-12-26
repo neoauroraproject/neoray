@@ -1,6 +1,7 @@
 package dev.neoproject.neoray.ui.common
 
 import android.content.Context
+import android.util.LruCache
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -17,6 +18,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.Text as M3Text
+import java.util.Locale
 
 /**
  * UI language. English text is the key; a language is a table of translations, and anything not in
@@ -35,10 +37,27 @@ object Lang {
 
     val isRtl: Boolean get() = code == "fa"
 
+    /** For what runs without the activity (widgets, tile, notification): loads the language once. */
+    @Synchronized
+    fun ensure(context: Context) {
+        if (!loaded || saved(context) != asked) init(context)
+    }
+
+    private var loaded = false
+    private var asked = ""
+
+    private fun saved(context: Context) = context.getSharedPreferences("neoray_ui", Context.MODE_PRIVATE).getString("lang", "en") ?: "en"
+
+    @Synchronized
     fun init(context: Context) {
+        asked = saved(context)
+        loaded = true
         code = context.getSharedPreferences("neoray_ui", Context.MODE_PRIVATE).getString("lang", "en") ?: "en"
         table = tableFor(code)
         if (table == null) code = "en"
+        cache.evictAll()
+        patterns = table?.let { patternsOf(it) } ?: emptyList()
+        countries = if (table == null) emptyMap() else countriesFor(code)
     }
 
     fun save(context: Context, newCode: String) {
@@ -48,9 +67,71 @@ object Lang {
     fun t(english: String): String {
         val tb = table ?: return english
         tb[english]?.let { return it }
-        // "Title\nbody" notices: translate each line.
-        if ('\n' in english) return english.split('\n').joinToString("\n") { tb[it] ?: it }
-        return english
+        return cache.get(english) ?: compose(english, tb).also { cache.put(english, it) }
+    }
+
+    /** Texts put together at run time, already looked up: templates are only matched once per text. */
+    private val cache = LruCache<String, String>(1024)
+
+    /**
+     * A text that isn't in the table as it stands: several lines, parts joined by " · ", or a
+     * template with values filled in ("Updated 5 min ago", "12 servers").
+     */
+    private fun compose(text: String, tb: Map<String, String>): String {
+        if ('\n' in text) return text.split('\n').joinToString("\n") { t(it) }
+        if (" · " in text) return text.split(" · ").joinToString(" · ") { part ->
+            val core = part.trim()
+            if (core.isEmpty()) part else part.replace(core, t(core))
+        }
+        for (p in patterns) {
+            val m = p.regex.matchEntire(text) ?: continue
+            var out = tb.getValue(p.key)
+            m.groupValues.drop(1).forEachIndexed { i, v -> out = out.replace("{${p.args[i]}}", value(v, tb)) }
+            return out
+        }
+        return text
+    }
+
+    /** A value inside a template: a known word, a country, or a smaller template such as "5 min ago". */
+    private fun value(v: String, tb: Map<String, String>): String =
+        tb[v] ?: countries[v] ?: if (v.firstOrNull()?.isDigit() == true) t(v) else v
+
+    private class Pattern(val key: String, val args: List<String>, val regex: Regex)
+
+    /** The table's templates as patterns, the most specific first. */
+    private var patterns: List<Pattern> = emptyList()
+
+    private val slot = Regex("\\{(\\d)\\}")
+
+    private fun patternsOf(tb: Map<String, String>): List<Pattern> = tb.keys.filter { slot.containsMatchIn(it) }
+        .sortedByDescending { slot.replace(it, "").length }
+        .map { key ->
+            // A short template that opens with a value ("{0} left") only takes numbers there, so
+            // that it can't match somebody's own text.
+            val short = key.startsWith("{") && slot.replace(key, "").length < 16
+            val rx = StringBuilder()
+            var at = 0
+            slot.findAll(key).forEach { m ->
+                rx.append(Regex.escape(key.substring(at, m.range.first)))
+                rx.append(if (at == 0 && m.range.first == 0 && short) "([0-9][0-9.,]*(?: [KMGT]?B)?)" else "(.+?)")
+                at = m.range.last + 1
+            }
+            rx.append(Regex.escape(key.substring(at)))
+            Pattern(key, slot.findAll(key).map { it.groupValues[1] }.toList(), Regex(rx.toString()))
+        }
+
+    /** Country names in English to the chosen language. */
+    private var countries: Map<String, String> = emptyMap()
+
+    /** A country, "City, Country", or a list of countries. */
+    fun country(name: String): String {
+        val tb = table ?: return name
+        return name.split(", ").joinToString(if (code == "fa") "، " else ", ") { tb[it] ?: countries[it] ?: it }
+    }
+
+    private fun countriesFor(code: String): Map<String, String> {
+        val to = Locale.forLanguageTag(code)
+        return Locale.getISOCountries().associate { c -> Locale("", c).let { it.getDisplayCountry(Locale.ENGLISH) to it.getDisplayCountry(to) } }
     }
 
     /** A translated template with {0}, {1}… filled in. */

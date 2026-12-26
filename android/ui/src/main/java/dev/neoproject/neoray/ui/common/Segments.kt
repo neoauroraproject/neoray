@@ -142,7 +142,7 @@ fun Fold(
                 )
             }
             Spacer(Modifier.width(12.dp))
-            Icon(NeoIcons.ChevronDown, if (open) "Close" else "Open", Modifier.size(20.dp).rotate(chevron), tint = Neo.colors.muted)
+            Icon(NeoIcons.ChevronDown, Lang.t(if (open) "Close" else "Open"), Modifier.size(20.dp).rotate(chevron), tint = Neo.colors.muted)
         }
         AnimatedVisibility(
             open,

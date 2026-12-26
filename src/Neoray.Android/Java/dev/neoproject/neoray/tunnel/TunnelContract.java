@@ -4,6 +4,10 @@ package dev.neoproject.neoray.tunnel;
 public final class TunnelContract {
     public static final String ACTION_START = "dev.neoproject.neoray.tunnel.START";
     public static final String ACTION_STOP = "dev.neoproject.neoray.tunnel.STOP";
+    /** Only the foreground notification, while the core picks a server: keeps the process alive and allowed to start. */
+    public static final String ACTION_HOLD = "dev.neoproject.neoray.tunnel.HOLD";
+    /** Disconnect in the notification: the person's own, so the app must not reconnect after it. */
+    public static final String ACTION_USER_STOP = "dev.neoproject.neoray.tunnel.USER_STOP";
     public static final String ACTION_STATUS = "dev.neoproject.neoray.tunnel.STATUS";
     public static final String EXTRA_CONFIG_PATH = "config_path";
     public static final String EXTRA_TITLE = "title";

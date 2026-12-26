@@ -27,7 +27,7 @@ public sealed partial class MobileViewModel
     private void OnVerified(bool ok)
     {
         _lastVerifyOk = ok;
-        if (!ok)
+        if (!ok || _wantOff)
             return;
         _stayConnected = true;
         StartHealth();

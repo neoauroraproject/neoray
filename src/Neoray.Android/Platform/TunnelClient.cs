@@ -21,6 +21,7 @@ public sealed class TunnelClient : IDisposable
     private const string ServiceClass = "dev.neoproject.neoray.tunnel.NeoVpnService";
     private const string ActionStart = "dev.neoproject.neoray.tunnel.START";
     private const string ActionStop = "dev.neoproject.neoray.tunnel.STOP";
+    private const string ActionHold = "dev.neoproject.neoray.tunnel.HOLD";
     private const string ActionStatus = "dev.neoproject.neoray.tunnel.STATUS";
     private const string ExtraConfigPath = "config_path";
     private const string ExtraTitle = "title";
@@ -64,11 +65,34 @@ public sealed class TunnelClient : IDisposable
             _context.StartService(intent);
     }
 
+    /// <summary>
+    /// Shows the service's notification before there is a config to run: a widget's tap leaves only
+    /// moments in which Android lets the app start it. <see cref="Start"/> or <see cref="Stop"/> follows.
+    /// </summary>
+    public void Hold()
+    {
+        var intent = new Intent(ActionHold).SetClassName(_context, ServiceClass);
+        try
+        {
+            if (Build.VERSION.SdkInt >= BuildVersionCodes.O) _context.StartForegroundService(intent);
+            else _context.StartService(intent);
+        }
+        catch (Java.Lang.IllegalStateException) { /* not allowed now: connecting may still work */ }
+    }
+
     public void Stop()
     {
         var intent = new Intent(ActionStop).SetClassName(_context, ServiceClass);
         // A plain startService is enough to deliver STOP to a running foreground service.
         try { _context.StartService(intent); } catch (Java.Lang.IllegalStateException) { /* not running */ }
+    }
+
+    /// <summary>The service's new state: from the bridge, or from the broadcast when the core was not up yet.</summary>
+    public void Report(TunnelState state, string? error)
+    {
+        State = state;
+        LastError = error;
+        StateChanged?.Invoke(state, error);
     }
 
     /// <summary>The service's own state, read once at start-up (the app may open while the VPN runs).</summary>
@@ -100,9 +124,7 @@ public sealed class TunnelClient : IDisposable
             if (intent?.Action != ActionStatus) return;
             var state = (TunnelState)intent.GetIntExtra(ExtraState, 0);
             var error = intent.GetStringExtra(ExtraError);
-            owner.State = state;
-            owner.LastError = error;
-            owner.StateChanged?.Invoke(state, error);
+            owner.Report(state, error);
         }
     }
 }

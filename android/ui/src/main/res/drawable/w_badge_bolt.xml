@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stands where a flag would: no country, or the fastest server. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+  <item><shape android:shape="oval"><solid android:color="@color/w_tile_fill" /></shape></item>
+  <item android:drawable="@drawable/w_ic_bolt" android:width="16dp" android:height="16dp" android:gravity="center" />
+</layer-list>

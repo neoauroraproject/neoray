@@ -124,6 +124,7 @@ fun SettingsScreen(
     onKillSwitch: () -> Unit,
     onOpenLink: (String) -> Unit,
     onSafeguard: () -> Unit,
+    onApps: () -> Unit,
 ) {
     val current = Sections.firstOrNull { it.id == section } ?: Sections[0]
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
@@ -141,7 +142,7 @@ fun SettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 when (sec.id) {
-                    "network" -> NetworkTab(s, onSetting, onCall)
+                    "network" -> NetworkTab(s, onSetting, onCall, onApps)
                     "advanced" -> AdvancedTab(s, onSetting, onCall)
                     else -> General(s, onCall, onSetting, onKillSwitch, onSafeguard, onOpenLink)
                 }
@@ -181,8 +182,57 @@ private fun General(
             icon = { if (it.first == "dark") MoreIcons.Moon else if (it.first == "light") NeoIcons.Sparkle else NeoIcons.Settings },
         )
     }
+    WidgetsFold()
     LanguageCard()
     AboutCard(s, onOpenLink)
+}
+
+/** The home screen widgets and the quick settings tile, each added from here with one tap. */
+@Composable
+private fun WidgetsFold() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val manager = remember { android.appwidget.AppWidgetManager.getInstance(context) }
+    val canPin = remember { android.os.Build.VERSION.SDK_INT >= 26 && manager?.isRequestPinAppWidgetSupported == true }
+    val canAddTile = android.os.Build.VERSION.SDK_INT >= 33
+    Fold(MoreIcons.Grid, "Widgets", summary = "Connect and change location from the home screen") {
+        if (canPin) {
+            listOf(
+                Triple(dev.neoproject.neoray.ui.widget.PowerWidget::class.java, "Power button", "Connect and disconnect with one tap"),
+                Triple(dev.neoproject.neoray.ui.widget.PanelWidget::class.java, "Connection panel", "Live speed, time and quick locations"),
+                Triple(dev.neoproject.neoray.ui.widget.PlacesWidget::class.java, "Locations", "Every location, one tap to switch"),
+                Triple(dev.neoproject.neoray.ui.widget.BarWidget::class.java, "Slim bar", "Status and switch in one row"),
+            ).forEach { (type, title, about) ->
+                AddRow(title, about) {
+                    if (android.os.Build.VERSION.SDK_INT >= 26) runCatching { manager?.requestPinAppWidget(android.content.ComponentName(context, type), null, null) }
+                }
+            }
+        } else {
+            Text("Touch and hold the home screen, then choose Widgets and Neoray.", style = MaterialTheme.typography.bodySmall, color = Neo.colors.muted)
+        }
+        if (canAddTile) {
+            AddRow("Quick settings switch", "Next to Wi-Fi when you swipe down") {
+                if (android.os.Build.VERSION.SDK_INT >= 33) runCatching {
+                    context.getSystemService(android.app.StatusBarManager::class.java)?.requestAddTileService(
+                        android.content.ComponentName(context, dev.neoproject.neoray.ui.widget.ConnectTile::class.java), "Neoray",
+                        android.graphics.drawable.Icon.createWithResource(context, dev.neoproject.neoray.ui.R.drawable.ic_stat_neoray),
+                        context.mainExecutor,
+                    ) { }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AddRow(title: String, sub: String, onAdd: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(sub, style = MaterialTheme.typography.bodySmall, color = Neo.colors.muted)
+        }
+        Spacer(Modifier.width(12.dp))
+        FilledTonalButton(onClick = onAdd) { Text("Add") }
+    }
 }
 
 /** English, Persian (right to left, Vazir), Russian, Chinese. Applying recreates the screen. */
@@ -196,6 +246,7 @@ private fun LanguageCard() {
             { (code, _) ->
                 if (code != Lang.code) {
                     Lang.save(context, code)
+                    dev.neoproject.neoray.ui.widget.Widgets.refresh(context)
                     (context as? android.app.Activity)?.recreate()
                 }
             },
@@ -261,7 +312,7 @@ private fun AboutCard(s: UiState, onOpenLink: (String) -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 when {
-                    update.available -> dev.neoproject.neoray.ui.common.Lang.f("Neoray {0} is available", update.version)
+                    update.available -> Lang.f("Neoray {0} is available", update.version)
                     result.isNotEmpty() -> result
                     else -> "Updates are checked on their own"
                 },
@@ -293,7 +344,7 @@ private fun AboutCard(s: UiState, onOpenLink: (String) -> Unit) {
 // ═══════════════════════════════ Routing ═══════════════════════════════
 
 @Composable
-private fun NetworkTab(s: UiState, onSetting: (String, Any) -> Unit, onCall: suspend (String, JSONObject) -> JSONObject?) {
+private fun NetworkTab(s: UiState, onSetting: (String, Any) -> Unit, onCall: suspend (String, JSONObject) -> JSONObject?, onApps: () -> Unit) {
     val r = s.routing
     val scope = rememberCoroutineScope()
     val privacy = s.mode == "Privacy"
@@ -343,6 +394,18 @@ private fun NetworkTab(s: UiState, onSetting: (String, Any) -> Unit, onCall: sus
                 }
             }
         }
+    }
+    Card("Apps") {
+        val n = r.packages.size
+        LinkRow(
+            MoreIcons.Grid, "Which apps use the VPN",
+            when {
+                privacy || r.apps == "off" || n == 0 -> "All apps"
+                r.apps == "skip" -> Lang.f("Skip the VPN: {0}", n)
+                else -> Lang.f("Only these use the VPN: {0}", n)
+            },
+            onApps,
+        )
     }
     Fold(
         NeoIcons.Route, "Custom rules",
@@ -411,7 +474,7 @@ private fun RuleRow(rule: Rule, onToggle: () -> Unit, onDelete: () -> Unit) {
         }
         Switch(rule.enabled, { onToggle() })
         Box(Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onDelete), contentAlignment = Alignment.Center) {
-            Icon(NeoIcons.Trash, "Delete rule", Modifier.size(18.dp), tint = Neo.colors.muted)
+            Icon(NeoIcons.Trash, Lang.t("Delete rule"), Modifier.size(18.dp), tint = Neo.colors.muted)
         }
     }
 }
@@ -522,7 +585,7 @@ private fun SaveField(value: String, hint: String, onSave: (String) -> Unit) {
 private fun AdvancedTab(s: UiState, onSetting: (String, Any) -> Unit, onCall: suspend (String, JSONObject) -> JSONObject?) {
     val st = s.settings
     val on = listOfNotNull("Mux".takeIf { st.mux }, "Sniff".takeIf { st.sniff }, "IPv6".takeIf { st.ipv6 }, "Fragment".takeIf { st.fragment })
-    Fold(NeoIcons.Layers, "Connection", if (on.isEmpty()) "Everything off" else on.joinToString(" · ") + " on") {
+    Fold(NeoIcons.Layers, "Connection", if (on.isEmpty()) "Everything off" else Lang.f("On: {0}", on.joinToString(if (Lang.code == "fa") "، " else ", "))) {
         SwitchRow(NeoIcons.Layers, "Multiplex (mux)", "Fewer handshakes on VLESS, VMess, Trojan and Shadowsocks.", st.mux) { onSetting("mux", it) }
         FullWidthDivider()
         SwitchRow(NeoIcons.Route, "Sniff destination", "Reads real host names, for better routing.", st.sniff) { onSetting("sniff", it) }
@@ -591,7 +654,7 @@ private fun DataFold(onCall: suspend (String, JSONObject) -> JSONObject?) {
         }
     }
     ask?.let { w ->
-        ConfirmDialog("${w.title}?", w.body, w.confirm, onDismiss = { ask = null }) {
+        ConfirmDialog(Lang.f("{0}?", Lang.t(w.title)), w.body, w.confirm, onDismiss = { ask = null }) {
             scope.launch { onCall("reset", json("what" to w.what)) }
         }
     }

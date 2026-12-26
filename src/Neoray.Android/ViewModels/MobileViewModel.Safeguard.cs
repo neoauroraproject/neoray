@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Neoray.Engine.Models;
 using Neoray.Engine.Safeguard;
 using Neoray.Android.Platform;
 using Neoray.Engine.Services;
@@ -156,7 +157,12 @@ public sealed partial class MobileViewModel
                     };
             }
             if (exit.Success) checks.Add(TimeZoneCheck());
-            checks.Add(new("mode", "Every app", CheckStatus.Pass, "Android sends every app through the VPN."));
+            checks.Add(_liveAppRouting switch
+            {
+                AppRoutingMode.Skip => new("mode", "Apps", CheckStatus.Info, "The apps you chose skip the VPN: websites see your real IP in them."),
+                AppRoutingMode.Only => new("mode", "Apps", CheckStatus.Info, "Only the apps you chose use the VPN: the rest show your real IP."),
+                _ => new("mode", "Every app", CheckStatus.Pass, "Android sends every app through the VPN."),
+            });
 
             if (!exposed)
             {

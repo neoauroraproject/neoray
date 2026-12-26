@@ -21,6 +21,9 @@ import android.os.Process;
 import android.system.OsConstants;
 import android.util.Log;
 
+import org.json.JSONException;
+import org.json.JSONObject;
+
 import java.io.File;
 import java.net.Inet6Address;
 import java.net.InetAddress;
@@ -32,7 +35,13 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 
+import dev.neoproject.neoray.bridge.Bridge;
+import dev.neoproject.neoray.bridge.BridgeReply;
+import dev.neoproject.neoray.bridge.NotificationFactory;
 import io.nekohasekai.libbox.BridgeOptions;
 import io.nekohasekai.libbox.BridgeSession;
 import io.nekohasekai.libbox.CommandServer;
@@ -72,15 +81,36 @@ public final class NeoVpnService extends VpnService implements PlatformInterface
     private ParcelFileDescriptor tun;
     private String title = "Neoray";
 
-    private static final int STOP = 0;
+    private final Object noticeLock = new Object();
+    /** Guarded by noticeLock: a refresh must not post the notification again once it was removed. */
+    private boolean noticeShown;
+    private final Runnable noticeRefresher = new Runnable() {
+        @Override
+        public void run() {
+            refreshNotification();
+        }
+    };
 
-    private void runInBackground(String name, final int what) {
-        new Thread(new Runnable() {
-            @Override
-            public void run() {
-                if (what == STOP) stopTunnel();
-            }
-        }, name).start();
+    /**
+     * Starts and stops, one at a time and in the order they were asked for. On threads of their own a
+     * late stop could end a newer start.
+     */
+    private final ExecutorService work = Executors.newSingleThreadExecutor();
+    private volatile int lastStartId;
+    private volatile boolean destroyed;
+
+    private void stopInBackground() {
+        final int startId = lastStartId;
+        try {
+            work.execute(new Runnable() {
+                @Override
+                public void run() {
+                    stopTunnel(startId);
+                }
+            });
+        } catch (RejectedExecutionException ignored) {
+            // destroyed: onDestroy stopped the tunnel
+        }
     }
 
     /** Read by the C# app through reflection when it opens while the VPN is already running. */
@@ -89,10 +119,19 @@ public final class NeoVpnService extends VpnService implements PlatformInterface
     }
 
     @Override
-    public int onStartCommand(Intent intent, int flags, int startId) {
+    public int onStartCommand(Intent intent, int flags, final int startId) {
+        lastStartId = startId;
         String action = intent == null ? null : intent.getAction();
         if (TunnelContract.ACTION_STOP.equals(action)) {
-            runInBackground("neoray-stop", STOP);
+            stopInBackground();
+            return START_NOT_STICKY;
+        }
+        if (TunnelContract.ACTION_USER_STOP.equals(action)) {
+            userStop();
+            return START_NOT_STICKY;
+        }
+        if (TunnelContract.ACTION_HOLD.equals(action)) {
+            if (state != TunnelContract.STATE_STARTED) showForeground("Connecting…");
             return START_NOT_STICKY;
         }
         if (TunnelContract.ACTION_START.equals(action)) {
@@ -101,14 +140,13 @@ public final class NeoVpnService extends VpnService implements PlatformInterface
             if (name != null && !name.isEmpty()) title = name;
             // Must be foreground within seconds of startForegroundService, before the slow start.
             showForeground("Connecting…");
-            setState(TunnelContract.STATE_STARTING, null);
             final String configPath = path;
-            new Thread(new Runnable() {
+            work.execute(new Runnable() {
                 @Override
                 public void run() {
-                    startTunnel(configPath);
+                    startTunnel(configPath, startId);
                 }
-            }, "neoray-start").start();
+            });
             // If Android kills the service (memory, battery savers), it starts it again with this
             // same intent, so the VPN comes back by itself instead of staying off.
             return START_REDELIVER_INTENT;
@@ -119,21 +157,46 @@ public final class NeoVpnService extends VpnService implements PlatformInterface
     }
 
     @Override
+    public void onCreate() {
+        super.onCreate();
+        Bridge.setNotificationRefresher(noticeRefresher);
+    }
+
+    @Override
     public void onRevoke() {
         // Another app took the VPN, or the user turned it off in Settings.
-        runInBackground("neoray-revoke", STOP);
+        userStop();
+    }
+
+    /** The person ended the VPN outside the app: the core hears it first, or it would reconnect. */
+    private void userStop() {
+        if (Bridge.getHost() != null) {
+            Bridge.call("disconnect", "{}", new BridgeReply() {
+                @Override
+                public void done(String resultJson, String error) {
+                    stopInBackground();
+                }
+            });
+        } else {
+            stopInBackground();
+        }
     }
 
     @Override
     public void onDestroy() {
-        stopTunnel();
+        Bridge.setNotificationRefresher(null);
+        destroyed = true;
+        work.shutdown();
+        stopTunnel(lastStartId);
         super.onDestroy();
     }
 
     // ── start / stop ────────────────────────────────────────────────────────
 
-    private void startTunnel(String configPath) {
+    private void startTunnel(String configPath, int startId) {
         synchronized (gate) {
+            if (destroyed) return;
+            setState(TunnelContract.STATE_STARTING, null);
             try {
                 if (configPath == null) throw new IllegalArgumentException("no config");
                 String config = new String(Files.readAllBytes(new File(configPath).toPath()), StandardCharsets.UTF_8);
@@ -149,21 +212,28 @@ public final class NeoVpnService extends VpnService implements PlatformInterface
             } catch (Exception e) {
                 Log.e(TAG, "start failed", e);
                 closeAll();
+                leaveForeground(startId);
+                stopSelf(startId);
                 setState(TunnelContract.STATE_STOPPED, cleanMessage(e));
-                stopForegroundCompat();
-                stopSelf();
             }
         }
     }
 
-    private void stopTunnel() {
+    /** @param startId ends the service only if nothing was asked of it since. */
+    private void stopTunnel(int startId) {
         synchronized (gate) {
-            if (state == TunnelContract.STATE_STOPPED && commandServer == null) return;
+            if (state == TunnelContract.STATE_STOPPED && commandServer == null) {
+                // Nothing runs, but the notification may be up (ACTION_HOLD).
+                leaveForeground(startId);
+                stopSelf(startId);
+                return;
+            }
             setState(TunnelContract.STATE_STOPPING, null);
             closeAll();
+            // Before the state goes out: whoever waits for "stopped" may start the service again at once.
+            leaveForeground(startId);
+            stopSelf(startId);
             setState(TunnelContract.STATE_STOPPED, null);
-            stopForegroundCompat();
-            stopSelf();
         }
     }
 
@@ -205,6 +275,22 @@ public final class NeoVpnService extends VpnService implements PlatformInterface
 
     private void setState(int newState, String error) {
         state = newState;
+        // Straight to the core: Android holds broadcasts back from an app whose last service just
+        // ended, so "stopped" could arrive seconds late, even after a newer start.
+        if (Bridge.getHost() != null) {
+            try {
+                JSONObject args = new JSONObject().put("state", newState);
+                if (error != null) args.put("error", error);
+                Bridge.call("tunnelState", args.toString(), new BridgeReply() {
+                    @Override
+                    public void done(String resultJson, String failure) {
+                    }
+                });
+                return;
+            } catch (JSONException e) {
+                Log.w(TAG, "state", e);
+            }
+        }
         Intent intent = new Intent(TunnelContract.ACTION_STATUS).setPackage(getPackageName());
         intent.putExtra(TunnelContract.EXTRA_STATE, newState);
         if (error != null) intent.putExtra(TunnelContract.EXTRA_ERROR, error);
@@ -218,44 +304,81 @@ public final class NeoVpnService extends VpnService implements PlatformInterface
 
     // ── notification ────────────────────────────────────────────────────────
 
+    /** The notification's few texts in the language chosen in the app (saved by the UI's Lang). */
+    private String translated(String english) {
+        String lang = getSharedPreferences("neoray_ui", Context.MODE_PRIVATE).getString("lang", "en");
+        String[] t;
+        if ("fa".equals(lang)) t = new String[] { "در حال اتصال…", "متصل", "قطع اتصال" };
+        else if ("ru".equals(lang)) t = new String[] { "Подключение…", "Подключено", "Отключить" };
+        else if ("zh".equals(lang)) t = new String[] { "正在连接…", "已连接", "断开" };
+        else return english;
+        return english.startsWith("Connecting") ? t[0] : english.equals("Connected") ? t[1] : english.equals("Disconnect") ? t[2] : english;
+    }
+
     private void showForeground(String status) {
-        NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if (Build.VERSION.SDK_INT >= 26) {
+            NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
             NotificationChannel channel = new NotificationChannel(CHANNEL, "VPN", NotificationManager.IMPORTANCE_LOW);
             channel.setShowBadge(false);
             manager.createNotificationChannel(channel);
         }
-        int immutable = Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0;
-        Intent open = getPackageManager().getLaunchIntentForPackage(getPackageName());
-        PendingIntent openIntent = open == null ? null
-                : PendingIntent.getActivity(this, 0, open, immutable | PendingIntent.FLAG_UPDATE_CURRENT);
-        PendingIntent stopIntent = PendingIntent.getService(this, 1,
-                new Intent(TunnelContract.ACTION_STOP).setClass(this, NeoVpnService.class),
-                immutable | PendingIntent.FLAG_UPDATE_CURRENT);
+        Notification notification = buildNotification(status,
+                status.equals("Connected") ? TunnelContract.STATE_STARTED : TunnelContract.STATE_STARTING);
+        synchronized (noticeLock) {
+            if (Build.VERSION.SDK_INT >= 34) {
+                startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+            } else {
+                startForeground(NOTIFICATION_ID, notification);
+            }
+            noticeShown = true;
+        }
+    }
 
+    private void refreshNotification() {
+        int now = state;
+        if (now == TunnelContract.STATE_STOPPING) return;
+        Notification notification = buildNotification(now == TunnelContract.STATE_STARTED ? "Connected" : "Connecting…", now);
+        synchronized (noticeLock) {
+            if (!noticeShown) return;
+            ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).notify(NOTIFICATION_ID, notification);
+        }
+    }
+
+    /** The full notification comes from the screens' side (ui/widget/Notice.kt); this plain one is the fallback. */
+    private Notification buildNotification(String status, int tunnelState) {
+        NotificationFactory factory = Bridge.getNotificationFactory();
+        if (factory != null) {
+            try {
+                return (Notification) factory.build(this, CHANNEL, title, tunnelState);
+            } catch (RuntimeException e) {
+                Log.w(TAG, "notification", e);
+            }
+        }
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+        Intent open = getPackageManager().getLaunchIntentForPackage(getPackageName());
+        PendingIntent stopIntent = PendingIntent.getService(this, 1,
+                new Intent(TunnelContract.ACTION_USER_STOP).setClass(this, NeoVpnService.class), flags);
         Notification.Builder builder = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(this, CHANNEL)
                 : new Notification.Builder(this);
         builder.setSmallIcon(getApplicationInfo().icon)
                 .setContentTitle(title)
-                .setContentText(status)
+                .setContentText(translated(status))
                 .setOngoing(true)
                 .setShowWhen(false)
                 .setOnlyAlertOnce(true)
-                .addAction(new Notification.Action.Builder(0, "Disconnect", stopIntent).build());
-        if (openIntent != null) builder.setContentIntent(openIntent);
-        Notification notification = builder.build();
-
-        if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
-        } else {
-            startForeground(NOTIFICATION_ID, notification);
-        }
+                .addAction(new Notification.Action.Builder(0, translated("Disconnect"), stopIntent).build());
+        if (open != null) builder.setContentIntent(PendingIntent.getActivity(this, 0, open, flags));
+        return builder.build();
     }
 
-    private void stopForegroundCompat() {
-        if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE);
-        else stopForeground(true);
+    /** Not when something newer was asked for: its notification is already up and has to stay. */
+    private void leaveForeground(int startId) {
+        if (startId != lastStartId && !destroyed) return;
+        synchronized (noticeLock) {
+            noticeShown = false;
+            stopForeground(STOP_FOREGROUND_REMOVE);
+        }
     }
 
     // ── PlatformInterface: the tunnel ───────────────────────────────────────
@@ -549,7 +672,7 @@ public final class NeoVpnService extends VpnService implements PlatformInterface
 
     @Override
     public void serviceStop() {
-        runInBackground("neoray-stop", STOP);
+        stopInBackground();
     }
 
     @Override

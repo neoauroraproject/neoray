@@ -1,5 +1,6 @@
 package dev.neoproject.neoray.ui.add
 
+import dev.neoproject.neoray.ui.common.Lang
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -116,7 +117,7 @@ fun ScannerScreen(onResult: (String) -> Unit, onPhoto: () -> Unit, onClose: () -
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onClose, colors = IconButtonDefaults.iconButtonColors(containerColor = Color.White.copy(alpha = 0.14f), contentColor = Color.White)) {
-                Icon(NeoIcons.Close, "Close")
+                Icon(NeoIcons.Close, Lang.t("Close"))
             }
             Spacer(Modifier.width(12.dp))
             Text("Scan a QR code", style = MaterialTheme.typography.titleMedium, color = Color.White)
@@ -218,7 +219,7 @@ private fun CameraPreview(onResult: (String) -> Unit) {
                 containerColor = if (torch) Color.White else Color.White.copy(alpha = 0.14f),
                 contentColor = if (torch) Color.Black else Color.White,
             ),
-        ) { Icon(NeoIcons.Bolt, "Torch") }
+        ) { Icon(NeoIcons.Bolt, Lang.t("Torch")) }
     }
 }
 

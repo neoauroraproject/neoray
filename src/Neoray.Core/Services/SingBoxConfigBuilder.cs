@@ -264,10 +264,30 @@ public sealed class SingBoxConfigBuilder
                 tun["route_exclude_address"] = exclude;
             }
 
+            AddPackageRule(tun, settings);
             inbounds.Add(tun);
         }
 
         return inbounds;
+    }
+
+    /// <summary>
+    /// Android decides per app who enters the tunnel, so the choice goes on the tunnel, not in a route rule.
+    /// Neoray itself always stays inside: it checks the connection through the tunnel.
+    /// </summary>
+    private static void AddPackageRule(JsonObject tun, AppSettings settings)
+    {
+        const string self = "dev.neoproject.neoray";
+        var packages = (settings.RoutedPackages ?? []).Select(p => p.Trim())
+            .Where(p => p.Length > 0 && p != self).Distinct().ToList();
+        if (settings.AppRouting == AppRoutingMode.Off || packages.Count == 0)
+            return;
+
+        var only = settings.AppRouting == AppRoutingMode.Only;
+        if (only)
+            packages.Add(self);
+        tun[only ? "include_package" : "exclude_package"] =
+            new JsonArray(packages.Select(p => (JsonNode)JsonValue.Create(p)!).ToArray());
     }
 
     private static void ApplyInboundAuth(JsonObject inbound, AppSettings settings)

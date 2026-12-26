@@ -52,6 +52,7 @@ public static class StateWriter
         try
         {
             Bridge.PushState(_vm.WriteState());
+            if (_vm.WriteGlance() is { } glance) Bridge.PushGlance(glance);
         }
         catch (Exception ex)
         {

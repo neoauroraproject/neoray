@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_item" android:layout_width="match_parent" android:layout_height="48dp"
+    android:gravity="center_vertical" android:paddingStart="12dp" android:paddingEnd="10dp">
+  <ImageView android:id="@+id/w_item_flag" android:layout_width="24dp" android:layout_height="24dp" android:layout_marginEnd="8dp" />
+  <TextView android:id="@+id/w_item_text" android:layout_width="0dp" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:textAlignment="viewStart"
+      android:textColor="@color/w_ink" android:textSize="13sp" android:layout_weight="1" />
+  <TextView android:id="@+id/w_item_ping" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:textAlignment="viewStart"
+      android:textColor="@color/w_muted" android:textSize="11sp" android:layout_marginStart="4dp" android:textDirection="ltr" android:fontFeatureSettings="tnum" />
+  <ImageView android:id="@+id/w_item_check" android:layout_width="18dp" android:layout_height="18dp" android:layout_marginStart="4dp" android:visibility="gone" android:src="@drawable/w_ic_check" />
+</LinearLayout>

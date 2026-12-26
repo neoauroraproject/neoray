@@ -143,6 +143,21 @@ public sealed class DeviceAndAppRoutingTests
     }
 
     [Theory]
+    [InlineData(AppRoutingMode.Skip, "exclude_package", "a.b")]
+    [InlineData(AppRoutingMode.Only, "include_package", "a.b,dev.neoproject.neoray")]
+    [InlineData(AppRoutingMode.Off, null, "")]
+    public void AndroidPackages_GoOnTheTunnel_AndNeorayStaysInside(AppRoutingMode mode, string? field, string expected)
+    {
+        var json = new SingBoxConfigBuilder().Build(ShareLinkParser.Parse("trojan://pw@example.com:443?security=tls#a")!,
+            new AppSettings { ClashApiPort = 0, AppRouting = mode, RoutedPackages = ["a.b", "dev.neoproject.neoray", " "] }, includeTun: true);
+        var tun = JsonNode.Parse(json)!["inbounds"]!.AsArray().Single(i => (string?)i!["type"] == "tun")!;
+        foreach (var name in new[] { "include_package", "exclude_package" })
+            Assert.Equal(name == field ? expected : null, tun[name] is { } a ? string.Join(',', a.AsArray().Select(x => (string)x!)) : null);
+        Assert.Equal(-1, AppRule(Rules(json)));
+        JsonConfigTests.AssertCoreAccepts(json, singBox: true);
+    }
+
+    [Theory]
     [InlineData(AppRoutingMode.Off, RoutingMode.Smart, "chrome.exe")]
     [InlineData(AppRoutingMode.Only, RoutingMode.Smart, "")]
     [InlineData(AppRoutingMode.Only, RoutingMode.Direct, "chrome.exe")]

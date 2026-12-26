@@ -2,6 +2,7 @@
 
 package dev.neoproject.neoray.ui.pages
 
+import dev.neoproject.neoray.ui.common.Lang
 import dev.neoproject.neoray.ui.home.TimeZoneWarning
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedContent
@@ -82,10 +83,10 @@ fun ShieldScreen(s: UiState, onBack: () -> Unit, onRecheck: () -> Unit, onCheckA
         topBar = {
             TopAppBar(
                 title = { Text("Safeguard", style = MaterialTheme.typography.headlineMedium) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(NeoIcons.Back, "Back") } },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(NeoIcons.Back, Lang.t("Back")) } },
                 actions = {
                     IconButton(onClick = { reveal = !reveal }) {
-                        Icon(if (reveal) NeoIcons.EyeOff else NeoIcons.Eye, if (reveal) "Hide IP addresses" else "Show IP addresses")
+                        Icon(if (reveal) NeoIcons.EyeOff else NeoIcons.Eye, Lang.t(if (reveal) "Hide IP addresses" else "Show IP addresses"))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
@@ -208,7 +209,7 @@ private fun PlaceRow(label: String, p: Place?, reveal: Boolean, nameColor: Color
             Flag(p?.flag, 52.dp)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(p?.where?.ifBlank { null } ?: "Finding…", style = MaterialTheme.typography.titleLarge,
+                Text(p?.where?.ifBlank { null }?.let { Lang.country(it) } ?: "Finding…", style = MaterialTheme.typography.titleLarge,
                     color = if (nameColor == Color.Unspecified) MaterialTheme.colorScheme.onSurface else nameColor)
                 Text(maskIps(p?.ip?.ifBlank { null } ?: "—", reveal), style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"))
                 val extra = listOfNotNull(p?.isp?.ifBlank { null }, p?.timeZone?.ifBlank { null }).joinToString("  ·  ")

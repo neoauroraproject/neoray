@@ -152,6 +152,9 @@ public sealed class AppSettings
     /// <summary>Programs <see cref="AppRouting"/> is about: a path or a file name. Matched by file name, so an update that moves the program changes nothing.</summary>
     public List<string> RoutedApps { get; set; } = [];
 
+    /// <summary>The same choice on Android, as package names. Empty on Windows.</summary>
+    public List<string> RoutedPackages { get; set; } = [];
+
     /// <summary>Loopback port for sing-box's Clash API (live traffic stats). 0 disables it.</summary>
     public int ClashApiPort { get; set; } = 9097;
 

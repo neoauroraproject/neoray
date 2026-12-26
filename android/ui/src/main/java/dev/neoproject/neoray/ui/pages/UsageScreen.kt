@@ -2,6 +2,7 @@
 
 package dev.neoproject.neoray.ui.pages
 
+import dev.neoproject.neoray.ui.common.Lang
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -69,7 +70,7 @@ fun UsageScreen(s: UiState, onRefresh: suspend () -> Unit, onPaste: () -> Unit) 
         topBar = {
             TopAppBar(
                 title = { Text("Usage", style = MaterialTheme.typography.headlineMedium) },
-                actions = { if (s.usage.isNotEmpty()) IconButton(onClick = { refresh() }, enabled = !refreshing) { Icon(NeoIcons.Refresh, "Check all") } },
+                actions = { if (s.usage.isNotEmpty()) IconButton(onClick = { refresh() }, enabled = !refreshing) { Icon(NeoIcons.Refresh, Lang.t("Check all")) } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
             )
         },
@@ -107,7 +108,7 @@ private fun UsageCard(u: Usage) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(u.name, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("${u.servers}  ·  ${u.updated}", style = MaterialTheme.typography.bodySmall, color = Neo.colors.muted)
+                Text(listOf(u.servers, u.updated).filter { it.isNotBlank() }.joinToString("  ·  "), style = MaterialTheme.typography.bodySmall, color = Neo.colors.muted)
             }
             if (u.bad) Pill("Running out", "bad") else if (u.warn) Pill("Low", "warn")
         }
@@ -119,7 +120,7 @@ private fun UsageCard(u: Usage) {
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(if (u.hasQuota) u.remaining else "∞", style = MaterialTheme.typography.headlineMedium)
-                    Text(if (u.hasQuota) "${u.remainingUnit} left" else "unlimited", style = MaterialTheme.typography.labelSmall, color = Neo.colors.muted)
+                    Text(if (u.hasQuota) Lang.f("{0} left", u.remainingUnit) else "unlimited", style = MaterialTheme.typography.labelSmall, color = Neo.colors.muted)
                 }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {

@@ -2,6 +2,7 @@
 
 package dev.neoproject.neoray.ui.add
 
+import dev.neoproject.neoray.ui.common.Lang
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
@@ -124,7 +125,7 @@ fun ManualScreen(
         topBar = {
             TopAppBar(
                 title = { Text(if (edit != null) "Edit server" else "Add a server") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(NeoIcons.Back, "Back") } },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(NeoIcons.Back, Lang.t("Back")) } },
                 actions = { TextButton(onClick = ::save, enabled = !busy) { Text("Save") } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
@@ -373,7 +374,7 @@ private fun Field(
         visualTransformation = if (secret && !visible) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = KeyboardOptions(keyboardType = if (secret) KeyboardType.Password else keyboard, autoCorrectEnabled = false),
         trailingIcon = trailing ?: if (secret) ({
-            IconButton(onClick = { visible = !visible }) { Icon(if (visible) NeoIcons.EyeOff else NeoIcons.Eye, if (visible) "Hide" else "Show") }
+            IconButton(onClick = { visible = !visible }) { Icon(if (visible) NeoIcons.EyeOff else NeoIcons.Eye, Lang.t(if (visible) "Hide" else "Show")) }
         }) else null,
     )
 }

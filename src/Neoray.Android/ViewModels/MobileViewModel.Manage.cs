@@ -404,6 +404,14 @@ public sealed partial class MobileViewModel
                     : [];
                 if (!HasRuleSets()) _ = DownloadRuleSetsAsync(false);
                 break;
+            case "appRouting":
+                _settings.AppRouting = Text() switch { "skip" => AppRoutingMode.Skip, "only" => AppRoutingMode.Only, _ => AppRoutingMode.Off };
+                break;
+            case "routedPackages":
+                _settings.RoutedPackages = v.ValueKind == JsonValueKind.Array
+                    ? v.EnumerateArray().Select(x => x.GetString()).OfType<string>().Where(p => p.Length > 0).Distinct().ToList()
+                    : [];
+                break;
             case "dnsStrategy":
                 _settings.DnsStrategy = Text() is "prefer_ipv4" or "prefer_ipv6" or "ipv4_only" or "ipv6_only" ? Text() : "prefer_ipv4";
                 break;
@@ -441,6 +449,10 @@ public sealed partial class MobileViewModel
         w.WriteString("mode", _settings.RoutingMode == RoutingMode.Smart ? "smart" : "global");
         w.WriteStartArray("countries");
         foreach (var c in _settings.DirectCountries ?? []) w.WriteStringValue(c);
+        w.WriteEndArray();
+        w.WriteString("apps", _settings.AppRouting switch { AppRoutingMode.Skip => "skip", AppRoutingMode.Only => "only", _ => "off" });
+        w.WriteStartArray("packages");
+        foreach (var p in _settings.RoutedPackages ?? []) w.WriteStringValue(p);
         w.WriteEndArray();
         w.WriteStartArray("regions");
         foreach (var r in GeoRuleService.Regions)

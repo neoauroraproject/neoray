@@ -10,6 +10,14 @@
 
   <uses-permission android:name="android.permission.CAMERA" />
 
+  <!-- See the apps that have an icon in the launcher, to choose which of them use the VPN. -->
+  <queries>
+    <intent>
+      <action android:name="android.intent.action.MAIN" />
+      <category android:name="android.intent.category.LAUNCHER" />
+    </intent>
+  </queries>
+
   <!-- Application attributes come from Host/NeorayApp.cs; the screens (MainActivity) from ui.aar. -->
   <application>
 

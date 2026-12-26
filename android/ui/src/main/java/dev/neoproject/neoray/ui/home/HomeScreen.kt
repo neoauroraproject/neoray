@@ -2,6 +2,7 @@
 
 package dev.neoproject.neoray.ui.home
 
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -197,7 +198,7 @@ private fun title(s: UiState) = when (s.conn.state) {
         s.tz.blocked -> "Internet paused"
         !s.safeguard.has -> "Connected"
         s.safeguard.score >= 90 -> "You're protected"
-        else -> "Connected · ${s.safeguard.grade.lowercase()}"
+        else -> "${Lang.t("Connected")} · ${Lang.t(s.safeguard.grade).lowercase()}"
     }
     ConnState.Connecting -> if (s.conn.stage == "reconnect") "Reconnecting…" else "Connecting…"
     ConnState.Error -> "Couldn't connect"
@@ -337,13 +338,13 @@ private fun ServerCard(s: UiState, onServers: () -> Unit, onLocation: (String) -
             else Flag(server?.flag, 48.dp, fallback = server?.initials)
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
-                Eyebrow(if (s.autoServer) "${s.mode} picks the server" else "Server")
+                Eyebrow(if (s.autoServer) Lang.f("{0} picks the server", Lang.t(s.mode)) else "Server")
+                // The server's own name is shown as it is, never translated.
                 Text(
-                    when {
-                        s.autoServer -> s.locations.firstOrNull { it.code == s.location && it.code.isNotEmpty() }?.let { "Fastest in ${it.label}" } ?: "Fastest server"
-                        server != null -> server.displayName
+                    if (!s.autoServer && server != null) AnnotatedString(server.displayName) else AnnotatedString(Lang.t(when {
+                        s.autoServer -> s.locations.firstOrNull { it.code == s.location && it.code.isNotEmpty() }?.let { Lang.f("Fastest in {0}", Lang.country(it.label)) } ?: "Fastest server"
                         else -> "Choose a server"
-                    },
+                    })),
                     style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 Text(
@@ -371,13 +372,13 @@ private fun LocationPicker(s: UiState, onLocation: (String) -> Unit) {
         TextButton(onClick = { open = true }) {
             Icon(NeoIcons.Pin, null, Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
-            Text(s.locations.firstOrNull { it.code == s.location }?.label ?: "Any location")
+            Text(s.locations.firstOrNull { it.code == s.location }?.label?.let { Lang.country(it) } ?: "Any location")
             Icon(NeoIcons.ChevronDown, null, Modifier.size(16.dp).padding(start = 2.dp))
         }
         DropdownMenu(open, onDismissRequest = { open = false }) {
             s.locations.forEach { l ->
                 DropdownMenuItem(
-                    text = { Text(l.label) },
+                    text = { Text(Lang.country(l.label)) },
                     leadingIcon = { Flag(l.code.ifEmpty { null }, 24.dp) },
                     trailingIcon = { if (l.code == s.location) Icon(NeoIcons.Check, null, tint = MaterialTheme.colorScheme.primary) },
                     onClick = { open = false; onLocation(l.code) },
@@ -390,7 +391,7 @@ private fun LocationPicker(s: UiState, onLocation: (String) -> Unit) {
 internal fun routingLabel(s: UiState): String {
     if (s.mode == "Privacy" || s.routing.mode != "smart") return "All traffic through VPN"
     val names = s.routing.countries.map { c -> s.routing.regions.firstOrNull { it.code == c }?.name ?: c.uppercase() }
-    return if (names.isEmpty()) "All traffic through VPN" else "${names.joinToString(", ")} direct"
+    return if (names.isEmpty()) "All traffic through VPN" else Lang.f("{0} direct", Lang.country(names.joinToString(", ")))
 }
 
 /** One glass chip for how the connection works: only what's active shows; the rest is inside. */
@@ -405,7 +406,7 @@ private fun RoutingChip(s: UiState, onClick: () -> Unit) {
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 AnimatedContent(profile.title, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "prof") {
-                    Text("$it profile", style = MaterialTheme.typography.titleSmall)
+                    Text(Lang.f("{0} profile", Lang.t(it)), style = MaterialTheme.typography.titleSmall)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(NeoIcons.Route, null, Modifier.size(13.dp), tint = Neo.colors.muted)
@@ -463,7 +464,7 @@ private fun ConnectionSheet(
                 OptionTile("Everything", "All apps and sites go through the VPN.", NeoIcons.Globe, !smart, Modifier.weight(1f)) { onRouting("global") }
                 OptionTile(
                     "Bypass local",
-                    if (countries.isEmpty()) "Pick countries in routing settings." else "${countries.joinToString(", ")} sites skip the VPN.",
+                    if (countries.isEmpty()) "Pick countries in routing settings." else Lang.f("{0} sites skip the VPN.", Lang.country(countries.joinToString(", "))),
                     MoreIcons.Split, smart, Modifier.weight(1f), enabled = !privacy,
                 ) { onRouting("smart") }
             }

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="w_power_name">دکمه اتصال</string>
+  <string name="w_power_about">اتصال و قطع با یک لمس</string>
+  <string name="w_panel_name">پنل اتصال</string>
+  <string name="w_panel_about">سرعت زنده، زمان و لوکیشن‌های سریع</string>
+  <string name="w_places_name">لوکیشن‌ها</string>
+  <string name="w_places_about">همه لوکیشن‌ها، تغییر با یک لمس</string>
+  <string name="w_bar_name">نوار باریک</string>
+  <string name="w_bar_about">وضعیت و کلید اتصال در یک ردیف</string>
+</resources>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The notification opened: speeds with this session's totals, then server, address and plan. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/n_root" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+  <TextView android:id="@+id/n_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@android:style/TextAppearance.Material.Notification.Title" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:textAlignment="viewStart" />
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp">
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" 
+        android:background="@drawable/w_notice_tile" android:orientation="vertical" android:paddingStart="12dp" android:paddingEnd="12dp" android:paddingTop="8dp" android:paddingBottom="8dp">
+      <TextView android:id="@+id/n_down_label" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@android:style/TextAppearance.Material.Notification.Line2" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" android:textAlignment="viewStart" />
+      <TextView android:id="@+id/n_down" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@android:style/TextAppearance.Material.Notification.Title" android:textSize="17sp" android:textStyle="bold" android:fontFeatureSettings="tnum" android:maxLines="1" android:ellipsize="end" android:textAlignment="viewStart" />
+      <TextView android:id="@+id/n_down_total" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@android:style/TextAppearance.Material.Notification.Line2" android:textSize="12sp" android:fontFeatureSettings="tnum" android:maxLines="1" android:ellipsize="end" android:textAlignment="viewStart" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="8dp"
+        android:background="@drawable/w_notice_tile" android:orientation="vertical" android:paddingStart="12dp" android:paddingEnd="12dp" android:paddingTop="8dp" android:paddingBottom="8dp">
+      <TextView android:id="@+id/n_up_label" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@android:style/TextAppearance.Material.Notification.Line2" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" android:textAlignment="viewStart" />
+      <TextView android:id="@+id/n_up" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@android:style/TextAppearance.Material.Notification.Title" android:textSize="17sp" android:textStyle="bold" android:fontFeatureSettings="tnum" android:maxLines="1" android:ellipsize="end" android:textAlignment="viewStart" />
+      <TextView android:id="@+id/n_up_total" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@android:style/TextAppearance.Material.Notification.Line2" android:textSize="12sp" android:fontFeatureSettings="tnum" android:maxLines="1" android:ellipsize="end" android:textAlignment="viewStart" />
+    </LinearLayout>
+  </LinearLayout>
+  <LinearLayout android:id="@+id/n_row_server" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp">
+    <TextView android:id="@+id/n_server_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textAppearance="@android:style/TextAppearance.Material.Notification.Line2" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" android:textAlignment="viewStart" />
+    <TextView android:id="@+id/n_server" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="16dp" android:textAppearance="@android:style/TextAppearance.Material.Notification.Title" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" android:textAlignment="viewEnd" />
+  </LinearLayout>
+  <LinearLayout android:id="@+id/n_row_ip" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp">
+    <TextView android:id="@+id/n_ip_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textAppearance="@android:style/TextAppearance.Material.Notification.Line2" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" android:textAlignment="viewStart" />
+    <TextView android:id="@+id/n_ip" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="16dp" android:textAppearance="@android:style/TextAppearance.Material.Notification.Title" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" android:textAlignment="viewEnd" />
+  </LinearLayout>
+  <LinearLayout android:id="@+id/n_row_isp" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp">
+    <TextView android:id="@+id/n_isp_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textAppearance="@android:style/TextAppearance.Material.Notification.Line2" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" android:textAlignment="viewStart" />
+    <TextView android:id="@+id/n_isp" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="16dp" android:textAppearance="@android:style/TextAppearance.Material.Notification.Title" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" android:textAlignment="viewEnd" />
+  </LinearLayout>
+  <LinearLayout android:id="@+id/n_row_plan" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp">
+    <TextView android:id="@+id/n_plan_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textAppearance="@android:style/TextAppearance.Material.Notification.Line2" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" android:textAlignment="viewStart" />
+    <TextView android:id="@+id/n_plan" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="16dp" android:textAppearance="@android:style/TextAppearance.Material.Notification.Title" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" android:textAlignment="viewEnd" />
+  </LinearLayout>
+</LinearLayout>

@@ -84,7 +84,7 @@ internal fun ProtectionCard(s: UiState, onOpen: () -> Unit, onFixTimeZone: () ->
     val exit = s.exit
     val c = Neo.colors
     val tone = scoreTone(g.has, g.score)
-    val where = exit?.where?.takeIf { it.isNotBlank() && it != "—" }
+    val where = exit?.where?.takeIf { it.isNotBlank() && it != "—" }?.let { Lang.country(it) }
 
     NeoCard(onClick = onOpen, contentPadding = PaddingValues(20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -221,7 +221,7 @@ internal fun ScoreRing(score: Int?, tone: Color, modifier: Modifier = Modifier) 
     )
     val track = Neo.colors.line
     Box(
-        modifier.semantics { contentDescription = if (score == null) "Checking protection" else "Protection $score percent" },
+        modifier.semantics { contentDescription = Lang.t(if (score == null) "Checking protection" else "Protection $score percent") },
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.fillMaxSize()) {
@@ -298,8 +298,8 @@ internal fun TimeZoneWarning(tz: TimeZoneState, onFix: () -> Unit, modifier: Mod
                     style = MaterialTheme.typography.bodySmall, color = c.muted,
                 )
                 Text(
-                    "Websites compare your clock with your IP. Turn off automatic time zone and pick ${zoneCity(tz.exit)}." +
-                        if (tz.blocked) " The internet comes back once it matches." else "",
+                    Lang.f("Websites compare your clock with your IP. Turn off automatic time zone and pick {0}.", zoneCity(tz.exit)) +
+                        if (tz.blocked) " " + Lang.t("The internet comes back once it matches.") else "",
                     style = MaterialTheme.typography.bodySmall, color = c.muted,
                 )
             }

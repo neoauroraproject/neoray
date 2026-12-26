@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="w_power_name">连接按钮</string>
+  <string name="w_power_about">一键连接或断开</string>
+  <string name="w_panel_name">连接面板</string>
+  <string name="w_panel_about">实时速度、时长和快捷位置</string>
+  <string name="w_places_name">位置</string>
+  <string name="w_places_about">所有位置，一键切换</string>
+  <string name="w_bar_name">细条</string>
+  <string name="w_bar_about">一行显示状态和开关</string>
+</resources>

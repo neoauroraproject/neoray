@@ -2,6 +2,8 @@
 
 package dev.neoproject.neoray.ui.servers
 
+import androidx.compose.ui.text.AnnotatedString
+import dev.neoproject.neoray.ui.common.Lang
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -426,7 +428,7 @@ private fun SelectionBar(
                 .background(Neo.colors.bad)
                 .clickable(onClick = onDelete),
             contentAlignment = Alignment.Center,
-        ) { Icon(NeoIcons.Trash, "Delete selected", Modifier.size(18.dp), tint = Color.White) }
+        ) { Icon(NeoIcons.Trash, Lang.t("Delete selected"), Modifier.size(18.dp), tint = Color.White) }
     }
 }
 
@@ -449,7 +451,7 @@ private fun SearchField(value: String, onChange: (String) -> Unit) {
         }
         AnimatedVisibility(value.isNotEmpty(), enter = fadeIn() + scaleIn(), exit = fadeOut() + scaleOut()) {
             Box(Modifier.size(38.dp).clip(CircleShape).clickable { onChange("") }, contentAlignment = Alignment.Center) {
-                Icon(NeoIcons.Close, "Clear", Modifier.size(18.dp), tint = Neo.colors.muted)
+                Icon(NeoIcons.Close, Lang.t("Clear"), Modifier.size(18.dp), tint = Neo.colors.muted)
             }
         }
     }
@@ -583,7 +585,7 @@ private fun RoundAction(icon: ImageVector, label: String, busy: Boolean = false,
         contentAlignment = Alignment.Center,
     ) {
         if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-        else Icon(icon, label, Modifier.size(20.dp), tint = Neo.colors.muted)
+        else Icon(icon, Lang.t(label), Modifier.size(20.dp), tint = Neo.colors.muted)
     }
 }
 
@@ -643,8 +645,8 @@ private fun SourceSheet(g: Group, count: Int, onCall: suspend (String, JSONObjec
     }
     if (confirm) AlertDialog(
         onDismissRequest = { confirm = false },
-        title = { Text("Delete ${g.name}?") },
-        text = { Text("Its $count servers are removed too." + if (g.isSubscription) " You can add the link again later." else "") },
+        title = { Text(Lang.f("Delete {0}?", Lang.t(g.name))) },
+        text = { Text(Lang.t("Its $count servers are removed too.") + if (g.isSubscription) " " + Lang.t("You can add the link again later.") else "") },
         confirmButton = {
             TextButton(onClick = {
                 confirm = false
@@ -667,7 +669,7 @@ private fun SectionHeader(g: Group, count: Int, collapsed: Boolean, modifier: Mo
             .padding(start = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(NeoIcons.ChevronDown, if (collapsed) "Expand" else "Collapse", Modifier.size(18.dp).rotate(angle), tint = Neo.colors.muted)
+        Icon(NeoIcons.ChevronDown, Lang.t(if (collapsed) "Expand" else "Collapse"), Modifier.size(18.dp).rotate(angle), tint = Neo.colors.muted)
         Spacer(Modifier.width(8.dp))
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
             Text(g.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
@@ -765,7 +767,7 @@ private fun ServerRow(row: Server, s: UiState, selecting: Boolean, picked: Boole
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(row.displayName, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    Text(AnnotatedString(row.displayName), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     AnimatedVisibility(live || dialing) {
                         Pill(if (live) "Live" else "…", if (live) "good" else "neutral", modifier = Modifier.padding(start = 6.dp))
                     }

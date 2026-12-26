@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The arc that turns around the power button while connecting. -->
+<animated-rotate xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@drawable/w_spinner_arc" android:pivotX="50%" android:pivotY="50%" />

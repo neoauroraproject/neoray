@@ -95,6 +95,8 @@ public sealed partial class MobileViewModel : ObservableObject
         }
 
         OnTunnelState(_tunnel.State, null);
+        _loaded.TrySetResult();
+        StateWriter.Schedule();
         if (_tunnel.State == TunnelState.Stopped)
             _ = DetectHomeAsync();
     }
@@ -224,6 +226,7 @@ public sealed partial class MobileViewModel : ObservableObject
 
     private async Task ConnectAsync(string? profileId)
     {
+        var generation = ++_connectGeneration;
         StatusMessage = "";
         SetStage("prepare");
         try
@@ -252,6 +255,12 @@ public sealed partial class MobileViewModel : ObservableObject
             var config = new SingBoxConfigBuilder { RuleSetDir = _paths.Geo }
                 .Build(ProfileMapper.ToProxyProfile(entity), settings, PhoneRules(), includeTun: true);
             config = WithTimeZoneBlockRule(config);
+            if (generation != _connectGeneration)
+            {
+                SetStage(""); // disconnected while a server was being chosen
+                return;
+            }
+            _stopping = _wantOff = false;
             _liveProfileId = profileId;
             if (profileId != SelectedProfileId) await SelectServerAsync(profileId);
             MarkLive();
@@ -271,12 +280,19 @@ public sealed partial class MobileViewModel : ObservableObject
 
     private async Task DisconnectAsync(bool waitStopped = false)
     {
+        _connectGeneration++;
+        _wantOff = true;
         StopStayingConnected();
+        _stopping = _tunnel.State != TunnelState.Stopped;
+        StateWriter.Schedule();
         _tunnel.Stop();
         if (!waitStopped) return;
         for (var i = 0; i < 50 && _tunnel.State != TunnelState.Stopped; i++)
             await Task.Delay(100);
     }
+
+    /// <summary>What the current connection was started with, whatever the settings say by now.</summary>
+    private AppRoutingMode _liveAppRouting;
 
     /// <summary>Settings for this connection: the profile's preset over the saved settings.</summary>
     private AppSettings EffectiveSettings()
@@ -290,7 +306,12 @@ public sealed partial class MobileViewModel : ObservableObject
             s.FragmentEnabled = false;
         }
         if (ConnectProfileId == "Privacy")
-            s.RoutingMode = RoutingMode.Global; // Privacy: everything through the VPN
+        {
+            // Privacy: everything through the VPN
+            s.RoutingMode = RoutingMode.Global;
+            s.AppRouting = AppRoutingMode.Off;
+        }
+        _liveAppRouting = (s.RoutedPackages ?? []).Count > 0 ? s.AppRouting : AppRoutingMode.Off;
         return s;
     }
 
@@ -433,10 +454,11 @@ public sealed partial class MobileViewModel : ObservableObject
     }
 
     /// <summary>Smart and Gaming: ping the candidates, take the fastest that answered.</summary>
-    private async Task<string?> PickFastestAsync(string? exclude = null)
+    private async Task<string?> PickFastestAsync(string? exclude = null, string? location = null)
     {
-        var candidates = _allRows.Where(r => string.IsNullOrEmpty(SmartLocation) ||
-                                             string.Equals(r.FlagCode, SmartLocation, StringComparison.OrdinalIgnoreCase)).ToList();
+        var where = location ?? SmartLocation;
+        var candidates = _allRows.Where(r => string.IsNullOrEmpty(where) ||
+                                             string.Equals(r.FlagCode, where, StringComparison.OrdinalIgnoreCase)).ToList();
         // Skip the server that just failed, unless it is the only one there is.
         if (exclude is not null && candidates.Count > 1)
             candidates.RemoveAll(r => r.Id == exclude);

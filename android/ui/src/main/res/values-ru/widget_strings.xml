@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="w_power_name">Кнопка подключения</string>
+  <string name="w_power_about">Подключение и отключение одним касанием</string>
+  <string name="w_panel_name">Панель подключения</string>
+  <string name="w_panel_about">Скорость, время и быстрый выбор страны</string>
+  <string name="w_places_name">Локации</string>
+  <string name="w_places_about">Все локации, смена одним касанием</string>
+  <string name="w_bar_name">Узкая панель</string>
+  <string name="w_bar_about">Статус и переключатель в одной строке</string>
+</resources>

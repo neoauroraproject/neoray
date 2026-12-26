@@ -29,8 +29,18 @@ public sealed partial class MobileViewModel
                 return "{}";
             }
             case "disconnect":
+                _glanceOp = null;
                 await DisconnectAsync();
                 return "{}";
+            case "reapply":
+            {
+                // Same server again with the settings as they are now.
+                var live = _liveProfileId;
+                if (live is null || ConnectionState is not (ConnectionState.Connected or ConnectionState.Connecting)) return "{}";
+                await DisconnectAsync(waitStopped: true);
+                await ConnectAsync(live);
+                return "{}";
+            }
             case "select":
             {
                 var id = Str("id") ?? throw new InvalidOperationException("No server given.");
@@ -113,7 +123,8 @@ public sealed partial class MobileViewModel
                 ApplySetting(Str("key") ?? "", a.TryGetProperty("value", out var value) ? value : default);
                 return "{}";
             default:
-                return await HandleManageAsync(method, a)
+                return await HandleGlanceAsync(method, a)
+                       ?? await HandleManageAsync(method, a)
                        ?? throw new InvalidOperationException($"Unknown operation: {method}");
         }
     }

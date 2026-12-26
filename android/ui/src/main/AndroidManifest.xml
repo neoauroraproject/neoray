@@ -17,6 +17,11 @@
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
       </intent-filter>
+      <!-- A long press on the quick settings tile. -->
+      <intent-filter>
+        <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
+        <category android:name="android.intent.category.DEFAULT" />
+      </intent-filter>
       <!-- Share a link or a text from Telegram or the browser straight into Neoray. -->
       <intent-filter>
         <action android:name="android.intent.action.SEND" />
@@ -39,6 +44,71 @@
         <data android:scheme="neoray" />
       </intent-filter>
     </activity>
+    <!-- Home screen widgets, the quick settings tile, and what their taps need (ui/widget). -->
+    <receiver
+        android:name="dev.neoproject.neoray.ui.widget.PowerWidget"
+        android:exported="false"
+        android:label="@string/w_power_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_power" />
+    </receiver>
+    <receiver
+        android:name="dev.neoproject.neoray.ui.widget.PanelWidget"
+        android:exported="false"
+        android:label="@string/w_panel_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_panel" />
+    </receiver>
+    <receiver
+        android:name="dev.neoproject.neoray.ui.widget.PlacesWidget"
+        android:exported="false"
+        android:label="@string/w_places_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_places" />
+    </receiver>
+    <receiver
+        android:name="dev.neoproject.neoray.ui.widget.BarWidget"
+        android:exported="false"
+        android:label="@string/w_bar_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_bar" />
+    </receiver>
+    <service
+        android:name="dev.neoproject.neoray.ui.widget.PlacesService"
+        android:exported="false"
+        android:permission="android.permission.BIND_REMOTEVIEWS" />
+    <receiver android:name="dev.neoproject.neoray.ui.widget.TapReceiver" android:exported="false" />
+    <activity
+        android:name="dev.neoproject.neoray.ui.widget.PlacesActivity"
+        android:exported="false"
+        android:excludeFromRecents="true"
+        android:launchMode="singleTop"
+        android:taskAffinity=""
+        android:theme="@style/Theme.Neoray.Overlay" />
+    <service
+        android:name="dev.neoproject.neoray.ui.widget.ConnectTile"
+        android:exported="true"
+        android:icon="@drawable/ic_stat_neoray"
+        android:label="Neoray"
+        android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+      <intent-filter>
+        <action android:name="android.service.quicksettings.action.QS_TILE" />
+      </intent-filter>
+      <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
+    </service>
+    <provider
+        android:name="dev.neoproject.neoray.ui.widget.GlanceInit"
+        android:authorities="dev.neoproject.neoray.glance"
+        android:exported="false"
+        android:initOrder="100" />
     <provider
         android:name="androidx.core.content.FileProvider"
         android:authorities="dev.neoproject.neoray.updates"

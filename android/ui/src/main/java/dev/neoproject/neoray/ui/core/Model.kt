@@ -142,6 +142,8 @@ data class Routing(
     val mode: String = "smart", // global | smart
     val countries: List<String> = emptyList(),
     val regions: List<Region> = emptyList(),
+    val apps: String = "off", // off | skip | only
+    val packages: List<String> = emptyList(),
     val rulesReady: Boolean = false,
     val rulesAge: String? = null,
     val downloading: Boolean = false,
@@ -269,6 +271,8 @@ data class UiState(
                         mode = r.optString("mode", "smart"),
                         countries = r.optJSONArray("countries")?.let { a -> List(a.length()) { i -> a.optString(i) } } ?: emptyList(),
                         regions = r.optJSONArray("regions").map { Region(it.optString("code"), it.optString("name")) },
+                        apps = r.optString("apps", "off"),
+                        packages = r.optJSONArray("packages")?.let { a -> List(a.length()) { i -> a.optString(i) } } ?: emptyList(),
                         rulesReady = r.optBoolean("rulesReady"),
                         rulesAge = r.optStr("rulesAge"),
                         downloading = r.optBoolean("downloading"),
