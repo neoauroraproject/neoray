@@ -20,9 +20,9 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** A 24 × 24 line icon in the Windows style: 1.7 strokes, round ends. Tinted by Icon(). */
-internal fun strokeIcon(name: String, pathData: String): ImageVector =
-    ImageVector.Builder(name = name, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
+/** A 24 × 24 line icon in the Windows style: 1.7 strokes, round ends. Tinted by Icon(). [mirror]: points the other way in right-to-left languages. */
+internal fun strokeIcon(name: String, pathData: String, mirror: Boolean = false): ImageVector =
+    ImageVector.Builder(name = name, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f, autoMirror = mirror)
         .addPath(
             pathData = PathParser().parsePathString(pathData).toNodes(),
             stroke = SolidColor(Color.Black),

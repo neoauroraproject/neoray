@@ -21,6 +21,9 @@ public sealed partial class ProfileRow(string id, string name, string type, stri
     public string GroupId { get; } = groupId;
     public string? FlagCode { get; init; }
     public string Meta { get; init; } = "";
+
+    /// <summary>"host:port"; empty for a locked or service server, whose address is never shown.</summary>
+    public string Endpoint { get; init; } = "";
     public bool IsProtected { get; init; }
     public bool CanShare => !IsProtected;
 

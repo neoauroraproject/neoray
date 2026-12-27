@@ -28,8 +28,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -42,7 +40,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -51,12 +48,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.neoproject.neoray.ui.theme.Neo
 import dev.neoproject.neoray.ui.theme.NeoIcons
-import dev.neoproject.neoray.ui.theme.glass
-import dev.neoproject.neoray.ui.theme.glassAccent
+import dev.neoproject.neoray.ui.theme.CardShape
+import dev.neoproject.neoray.ui.theme.ControlShape
+import dev.neoproject.neoray.ui.theme.panel
 
 /**
- * Equal-width tabs in a glass track, the picked one on a raised pill that slides under it.
- * The pill is a circle inset 4 inside a circle, so its corners run parallel to the track's.
+ * Equal-width tabs in a track, the picked one on a block that slides under it.
  * Tab switches are frequent, so the slide and the color change take 150 ms.
  */
 @Composable
@@ -68,19 +65,19 @@ fun <T> SegmentedTabs(
     modifier: Modifier = Modifier,
     icon: ((T) -> ImageVector?)? = null,
 ) {
-    val index = options.indexOf(selected).coerceAtLeast(0)
+    // -1: nothing picked, so no block.
+    val index = options.indexOf(selected)
     val dark = Neo.colors.isDark
-    BoxWithConstraints(modifier.fillMaxWidth().height(52.dp).glass(CircleShape).padding(4.dp)) {
+    BoxWithConstraints(modifier.fillMaxWidth().height(48.dp).clip(ControlShape).background(Neo.colors.tile).padding(4.dp)) {
         val w = maxWidth / options.size
-        val x by animateDpAsState(w * index, tween(150, easing = LinearOutSlowInEasing), label = "segment")
-        Box(
+        val x by animateDpAsState(w * index.coerceAtLeast(0), tween(150, easing = LinearOutSlowInEasing), label = "segment")
+        if (index >= 0) Box(
             Modifier
                 .offset(x = x)
                 .width(w)
                 .fillMaxHeight()
-                .shadow(if (dark) 0.dp else 6.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.05f), spotColor = Color.Black.copy(alpha = 0.16f))
-                .clip(CircleShape)
-                .background(if (dark) Color.White.copy(alpha = 0.14f) else Color.White),
+                .clip(ControlShape)
+                .background(if (dark) Color(0xFF3F3F3F) else Color.White),
         )
         Row(Modifier.fillMaxSize()) {
             options.forEachIndexed { i, o ->
@@ -90,7 +87,7 @@ fun <T> SegmentedTabs(
                     Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .clip(CircleShape)
+                        .clip(ControlShape)
                         .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Tab) { onPick(o) },
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center,
@@ -125,12 +122,12 @@ fun Fold(
 ) {
     var open by rememberSaveable(title) { mutableStateOf(startOpen) }
     val chevron by animateFloatAsState(if (open) 180f else 0f, tween(200), label = "fold")
-    Column(modifier.fillMaxWidth().glass(RoundedCornerShape(28.dp))) {
+    Column(modifier.fillMaxWidth().panel(CardShape)) {
         Row(
             Modifier.fillMaxWidth().clickable(role = Role.Button) { open = !open }.padding(horizontal = 20.dp, vertical = 18.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconBadge(icon, size = 40.dp, bg = Neo.colors.glassAccent, tint = Neo.colors.accentInk)
+            Icon(icon, null, Modifier.size(22.dp), tint = Neo.colors.ink)
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleSmall)

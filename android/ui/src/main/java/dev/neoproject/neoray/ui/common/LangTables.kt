@@ -4,6 +4,8 @@ package dev.neoproject.neoray.ui.common
 internal object LangTables {
     private val rows: Array<Array<String>> = arrayOf(
         // Tabs and common actions
+        arrayOf("Home", "خانه", "Главная", "主页"),
+        arrayOf("Total", "کل", "Всего", "总计"),
         arrayOf("Connect", "اتصال", "Подключить", "连接"),
         arrayOf("Disconnect", "قطع اتصال", "Отключить", "断开"),
         arrayOf("Servers", "سرورها", "Серверы", "服务器"),
@@ -556,6 +558,8 @@ internal object LangTables {
         arrayOf("Ping all", "پینگ همه", "Пинг всех", "全部测速"),
         arrayOf("Ping", "پینگ", "Пинг", "延迟"),
         arrayOf("Timeout", "بی‌پاسخ", "Нет ответа", "超时"),
+        arrayOf("This link has no servers in it.", "این لینک هیچ سروری ندارد.", "По этой ссылке нет серверов.", "该链接中没有服务器。"),
+        arrayOf("Subscription", "اشتراک", "Подписка", "订阅"),
         arrayOf("1 subscription", "1 اشتراک", "1 подписка", "1 个订阅"),
         arrayOf("{0} subscriptions", "{0} اشتراک", "Подписок: {0}", "{0} 个订阅"),
         arrayOf("Updating…", "در حال به‌روزرسانی…", "Обновление…", "正在更新…"),

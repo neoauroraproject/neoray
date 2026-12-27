@@ -2,6 +2,7 @@
 
 package dev.neoproject.neoray.ui.update
 
+import dev.neoproject.neoray.ui.theme.RowShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,7 +21,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import dev.neoproject.neoray.ui.common.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -32,7 +33,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.dp
 import dev.neoproject.neoray.ui.common.Eyebrow
@@ -49,8 +49,8 @@ fun UpdateSheet(u: UpdateState, current: String, onUpdate: () -> Unit, onDismiss
     ModalBottomSheet(
         onDismissRequest = { if (!u.downloading) onDismiss() },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = if (c.isDark) Color(0xFF16161B) else Color(0xFFF7F5F1),
-        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+        containerColor = Neo.colors.card,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
     ) {
         Column(
             Modifier.navigationBarsPadding().padding(start = 24.dp, end = 24.dp, bottom = 20.dp),
@@ -68,8 +68,8 @@ fun UpdateSheet(u: UpdateState, current: String, onUpdate: () -> Unit, onDismiss
             if (u.notes.isNotEmpty()) {
                 Eyebrow("What's new")
                 Column(
-                    Modifier.fillMaxWidth().heightIn(max = 320.dp).clip(RoundedCornerShape(20.dp))
-                        .background(if (c.isDark) Color.White.copy(alpha = 0.05f) else Color.White.copy(alpha = 0.7f))
+                    Modifier.fillMaxWidth().heightIn(max = 320.dp).clip(RowShape)
+                        .background(c.card)
                         .verticalScroll(rememberScrollState()).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {

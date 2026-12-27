@@ -36,6 +36,8 @@ public sealed partial class MobileViewModel : ObservableObject
     private List<GroupEntity> _groups = [];
     private IReadOnlyDictionary<string, string> _serviceGroups = new Dictionary<string, string>();
     private IReadOnlyDictionary<string, UsageSnapshot> _usage = new Dictionary<string, UsageSnapshot>();
+    /// <summary>What each provider calls its subscription (the profile-title header), by group.</summary>
+    private Dictionary<string, string> _subTitles = [];
 
     private readonly global::Android.Content.Context _context;
 

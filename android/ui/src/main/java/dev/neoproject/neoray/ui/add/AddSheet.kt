@@ -2,6 +2,7 @@
 
 package dev.neoproject.neoray.ui.add
 
+import dev.neoproject.neoray.ui.theme.RowShape
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
@@ -21,16 +22,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import dev.neoproject.neoray.ui.common.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
+import dev.neoproject.neoray.ui.common.OutlinedTextField
 import dev.neoproject.neoray.ui.common.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -119,7 +119,7 @@ fun AddSheet(
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Option(NeoIcons.Upload, "QR in a photo", "A screenshot", Modifier.weight(1f)) { hideThen(onPhoto) }
-                Option(NeoIcons.File, "Import file", ".conf · .neoray · .txt", Modifier.weight(1f)) { hideThen(onFile) }
+                Option(NeoIcons.File, "Import file", "\u2066.conf · .neoray · .txt\u2069", Modifier.weight(1f)) { hideThen(onFile) }
             }
             Spacer(Modifier.height(10.dp))
             Row2(NeoIcons.Edit, "Enter manually", "VLESS, VMess, Trojan, Shadowsocks, Hysteria2, TUIC, WireGuard") { hideThen(onManual) }
@@ -133,7 +133,7 @@ fun AddSheet(
                         modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp),
                         placeholder = { Text("vless://…  ss://…  https://provider/sub  [Interface]…") },
                         textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RowShape,
                     )
                     peek?.let { p ->
                         Row(Modifier.padding(top = 8.dp, start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -149,7 +149,7 @@ fun AddSheet(
                         Spacer(Modifier.height(10.dp))
                         OutlinedTextField(
                             value = password, onValueChange = { password = it }, modifier = Modifier.fillMaxWidth(),
-                            label = { Text("Password") }, singleLine = true, shape = RoundedCornerShape(18.dp),
+                            label = { Text("Password") }, singleLine = true, shape = RowShape,
                             visualTransformation = PasswordVisualTransformation(),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         )
@@ -158,7 +158,7 @@ fun AddSheet(
                         Spacer(Modifier.height(10.dp))
                         OutlinedTextField(
                             value = name, onValueChange = { name = it }, modifier = Modifier.fillMaxWidth(),
-                            label = { Text("Name (optional)") }, singleLine = true, shape = RoundedCornerShape(18.dp),
+                            label = { Text("Name (optional)") }, singleLine = true, shape = RowShape,
                         )
                     }
                     Spacer(Modifier.height(14.dp))
@@ -190,18 +190,18 @@ fun AddSheet(
 
 @Composable
 private fun Option(icon: ImageVector, title: String, sub: String, modifier: Modifier, primary: Boolean = false, onClick: () -> Unit) {
-    val bg = if (primary) MaterialTheme.colorScheme.primary else Neo.colors.soft
-    val fg = if (primary) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+    val bg = if (primary) Neo.colors.ink else Neo.colors.soft
+    val fg = if (primary) Neo.colors.onInk else Neo.colors.ink
     Column(
         modifier
-            .clip(RoundedCornerShape(24.dp))
+            .clip(RowShape)
             .background(bg)
             .clickable(onClick = onClick)
             .padding(16.dp),
     ) {
         IconBadge(
             icon, size = 40.dp,
-            bg = if (primary) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surfaceContainer,
+            bg = if (primary) Neo.colors.inkSoft else Neo.colors.card,
             tint = fg,
         )
         Spacer(Modifier.height(14.dp))
@@ -215,18 +215,18 @@ private fun Row2(icon: ImageVector, title: String, sub: String, onClick: () -> U
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RowShape)
             .background(Neo.colors.soft)
             .clickable(onClick = onClick)
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconBadge(icon, size = 40.dp, bg = MaterialTheme.colorScheme.surfaceContainer)
+        IconBadge(icon, size = 40.dp, bg = Neo.colors.card)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleSmall)
             Text(sub, style = MaterialTheme.typography.bodySmall, color = Neo.colors.muted, maxLines = 2)
         }
-        Icon(NeoIcons.ArrowRight, null, Modifier.size(18.dp), tint = Neo.colors.muted)
+        Icon(NeoIcons.ChevronRight, null, Modifier.size(18.dp), tint = Neo.colors.muted)
     }
 }

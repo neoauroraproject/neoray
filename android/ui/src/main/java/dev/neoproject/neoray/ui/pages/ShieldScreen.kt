@@ -2,6 +2,11 @@
 
 package dev.neoproject.neoray.ui.pages
 
+import dev.neoproject.neoray.ui.common.TickGauge
+import dev.neoproject.neoray.ui.common.RoundIconButton
+import dev.neoproject.neoray.ui.common.PageHeader
+import dev.neoproject.neoray.ui.theme.RowShape
+import dev.neoproject.neoray.ui.theme.CardShape
 import dev.neoproject.neoray.ui.common.Lang
 import dev.neoproject.neoray.ui.home.TimeZoneWarning
 import androidx.compose.animation.AnimatedVisibility
@@ -24,22 +29,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import dev.neoproject.neoray.ui.common.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
+import dev.neoproject.neoray.ui.common.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import dev.neoproject.neoray.ui.common.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -55,9 +53,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.neoproject.neoray.ui.common.Eyebrow
 import dev.neoproject.neoray.ui.common.Flag
-import dev.neoproject.neoray.ui.common.IconBadge
 import dev.neoproject.neoray.ui.common.NeoCard
 import dev.neoproject.neoray.ui.common.Pill
+import dev.neoproject.neoray.ui.common.SegmentedTabs
 import dev.neoproject.neoray.ui.common.maskIps
 import dev.neoproject.neoray.ui.core.ConnState
 import dev.neoproject.neoray.ui.core.Place
@@ -81,26 +79,19 @@ fun ShieldScreen(s: UiState, onBack: () -> Unit, onRecheck: () -> Unit, onCheckA
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = {
-            TopAppBar(
-                title = { Text("Safeguard", style = MaterialTheme.typography.headlineMedium) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(NeoIcons.Back, Lang.t("Back")) } },
-                actions = {
-                    IconButton(onClick = { reveal = !reveal }) {
-                        Icon(if (reveal) NeoIcons.EyeOff else NeoIcons.Eye, Lang.t(if (reveal) "Hide IP addresses" else "Show IP addresses"))
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
-            )
+            PageHeader("Safeguard", onBack) {
+                RoundIconButton(if (reveal) NeoIcons.EyeOff else NeoIcons.Eye, if (reveal) "Hide IP addresses" else "Show IP addresses", { reveal = !reveal })
+            }
         },
     ) { pad ->
         Column(
-            Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
+            Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // Score
             NeoCard(contentPadding = PaddingValues(24.dp)) {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Ring(if (g.has) g.score / 100f else 0f, scoreColor, 184.dp, stroke = 14.dp, sweepTotal = 270f) {
+                    TickGauge(if (g.has) g.score / 100f else 0f, scoreColor, 196.dp) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             if (g.testing && !g.has) CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 3.dp)
                             else Text(if (g.has) "${g.score}" else "—", style = MaterialTheme.typography.displayLarge)
@@ -128,7 +119,7 @@ fun ShieldScreen(s: UiState, onBack: () -> Unit, onRecheck: () -> Unit, onCheckA
             }
 
             AnimatedVisibility(s.tz.mismatch && on) {
-                TimeZoneWarning(s.tz, onFixTimeZone, shape = RoundedCornerShape(28.dp))
+                TimeZoneWarning(s.tz, onFixTimeZone, shape = CardShape)
             }
 
             // Real vs. what websites see
@@ -148,7 +139,7 @@ fun ShieldScreen(s: UiState, onBack: () -> Unit, onRecheck: () -> Unit, onCheckA
             // Kill switch (Android's own)
             NeoCard(onClick = onKillSwitch, contentPadding = PaddingValues(18.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconBadge(NeoIcons.Lock, bg = Neo.colors.accentSoft, tint = MaterialTheme.colorScheme.primary)
+                    Icon(NeoIcons.Lock, null, Modifier.size(22.dp), tint = Neo.colors.ink)
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         Text("Kill switch", style = MaterialTheme.typography.titleSmall)
@@ -157,17 +148,13 @@ fun ShieldScreen(s: UiState, onBack: () -> Unit, onRecheck: () -> Unit, onCheckA
                             style = MaterialTheme.typography.bodySmall, color = Neo.colors.muted,
                         )
                     }
-                    Icon(NeoIcons.ArrowRight, null, Modifier.size(18.dp), tint = Neo.colors.muted)
+                    Icon(NeoIcons.ChevronRight, null, Modifier.size(18.dp), tint = Neo.colors.muted)
                 }
             }
 
             // Leaks / AI
             NeoCard(contentPadding = PaddingValues(16.dp)) {
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    listOf("leaks" to "Leak tests", "ai" to "AI services").forEachIndexed { i, (id, title) ->
-                        SegmentedButton(tab == id, { tab = id }, SegmentedButtonDefaults.itemShape(i, 2), colors = dev.neoproject.neoray.ui.common.segmentColors(), icon = {}) { Text(title) }
-                    }
-                }
+                SegmentedTabs(listOf("leaks", "ai"), tab, { if (it == "leaks") "Leak tests" else "AI services" }, { tab = it })
                 Spacer(Modifier.height(12.dp))
                 AnimatedContent(tab, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "tab") { t ->
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -230,7 +217,7 @@ private fun CheckRow(title: String, detail: String, status: String, label: Strin
         else -> c.faint to "INFO"
     }
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.soft).padding(14.dp),
+        Modifier.fillMaxWidth().clip(RowShape).background(c.soft).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(10.dp).clip(CircleShape).background(tone))

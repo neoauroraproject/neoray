@@ -56,7 +56,8 @@ public sealed class SubscriptionService : IAsyncDisposable
     }
 
     /// <summary>
-    /// Creates or updates a subscription group and fetches nodes once.
+    /// Creates or updates a subscription group and fetches nodes once. A new group whose first
+    /// fetch fails is removed again.
     /// </summary>
     public async Task<GroupEntity> AddOrUpdateSubscriptionAsync(
         string name,
@@ -74,7 +75,16 @@ public sealed class SubscriptionService : IAsyncDisposable
             AutoUpdateMinutes = autoUpdateMinutes,
         };
         await _db.UpsertGroupAsync(group, cancellationToken).ConfigureAwait(false);
-        await RefreshAsync(group.Id, cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await RefreshAsync(group.Id, cancellationToken).ConfigureAwait(false);
+        }
+        catch when (existingGroupId is null)
+        {
+            // A link that never worked must not stay behind as an empty subscription.
+            await DeleteAsync(group.Id, CancellationToken.None).ConfigureAwait(false);
+            throw;
+        }
         ScheduleAutoUpdate(group);
         return group;
     }

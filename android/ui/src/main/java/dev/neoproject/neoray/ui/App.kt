@@ -1,5 +1,21 @@
 package dev.neoproject.neoray.ui
 
+import dev.neoproject.neoray.ui.theme.panel
+import androidx.compose.material3.ripple
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -13,9 +29,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -32,23 +45,17 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -73,13 +80,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.neoproject.neoray.ui.add.AddSheet
@@ -97,18 +102,16 @@ import dev.neoproject.neoray.ui.pages.SettingsScreen
 import dev.neoproject.neoray.ui.pages.ShieldScreen
 import dev.neoproject.neoray.ui.pages.UsageScreen
 import dev.neoproject.neoray.ui.servers.ServersScreen
-import dev.neoproject.neoray.ui.theme.Backdrop
 import dev.neoproject.neoray.ui.theme.BrandMark
 import dev.neoproject.neoray.ui.theme.Neo
 import dev.neoproject.neoray.ui.theme.NeoIcons
-import dev.neoproject.neoray.ui.theme.glass
-import dev.neoproject.neoray.ui.theme.glassAccent
+import dev.neoproject.neoray.ui.theme.ControlShape
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 
 private enum class Tab(val title: String, val icon: ImageVector) {
-    Home("Connect", NeoIcons.Power),
+    Home("Home", NeoIcons.Home),
     Servers("Servers", NeoIcons.Layers),
     Usage("Usage", NeoIcons.Gauge),
     Settings("Settings", NeoIcons.Settings),
@@ -117,7 +120,8 @@ private enum class Tab(val title: String, val icon: ImageVector) {
 /** Full-screen pages that sit on top of the tabs. */
 private enum class Page { None, Safeguard, Manual, Editor, Scanner, Apps }
 
-private val BarHeight = 68.dp
+private val BarHeight = 64.dp
+private val BarGap = 12.dp
 
 @Composable
 fun App(actions: Actions, addRequest: MutableStateFlow<String?>) {
@@ -187,6 +191,10 @@ fun App(actions: Actions, addRequest: MutableStateFlow<String?>) {
     if (page == Page.Editor && editing == null) page = Page.None
 
     val openAdd = { addRequest.value = "" }
+    var checkingUsage by remember { mutableStateOf(false) }
+    val checkUsage: () -> Unit = {
+        if (!checkingUsage) scope.launch { checkingUsage = true; try { Core.tryCall("refreshUsage") } finally { checkingUsage = false } }
+    }
     suspend fun import(text: String, password: String? = null, name: String? = null): Boolean =
         actions.importText(text, password, name).await()
 
@@ -210,18 +218,19 @@ fun App(actions: Actions, addRequest: MutableStateFlow<String?>) {
     }
 
     val navBottom = with(LocalDensity.current) { WindowInsets.navigationBars.getBottom(this).toDp() }
-    val navInset = BarHeight + 22.dp + navBottom
+    val navInset = BarHeight + BarGap * 2 + navBottom
 
-    Box(Modifier.fillMaxSize()) {
-        Backdrop(glow = if (s.conn.state == ConnState.On) 1f else 0f)
+    Box(Modifier.fillMaxSize().background(Neo.colors.canvas)) {
 
+        // Tabs and pages come in from the left in Persian, where forward points that way.
+        val forward = if (Lang.isRtl) -1 else 1
         CompositionLocalProvider(LocalNavInset provides navInset) {
             AnimatedContent(
                 targetState = tab,
                 transitionSpec = {
-                    val forward = targetState.ordinal > initialState.ordinal
-                    (fadeIn(tween(260, 40)) + slideInHorizontally(tween(320)) { if (forward) it / 8 else -it / 8 }) togetherWith
-                        (fadeOut(tween(140)) + slideOutHorizontally(tween(320)) { if (forward) -it / 8 else it / 8 })
+                    val way = if (targetState.ordinal > initialState.ordinal) forward else -forward
+                    (fadeIn(tween(260, 40)) + slideInHorizontally(tween(320)) { way * it / 8 }) togetherWith
+                        (fadeOut(tween(140)) + slideOutHorizontally(tween(320)) { -way * it / 8 })
                 },
                 label = "tabs",
             ) { t ->
@@ -257,12 +266,11 @@ fun App(actions: Actions, addRequest: MutableStateFlow<String?>) {
                         },
                         onCall = { method, args -> Core.tryCall(method, args) },
                         onCopy = actions.copy,
-                        onImport = { text -> import(text) },
                         onAdd = openAdd,
                         onPaste = actions.paste,
                         onScan = { page = Page.Scanner },
                     )
-                    Tab.Usage -> UsageScreen(s, onRefresh = { Core.tryCall("refreshUsage") }, onPaste = actions.paste)
+                    Tab.Usage -> UsageScreen(s, checkingUsage, onRefresh = checkUsage, onPaste = actions.paste)
                     Tab.Settings -> SettingsScreen(
                         s,
                         section = settingsSection,
@@ -278,8 +286,23 @@ fun App(actions: Actions, addRequest: MutableStateFlow<String?>) {
             }
         }
 
-        GlassTabBar(
+        // The round button does the one thing its tab is for.
+        val main = when (tab) {
+            Tab.Home -> when {
+                s.servers.isEmpty() -> MainAction(NeoIcons.Plus, "Add servers", run = openAdd)
+                s.conn.state == ConnState.On -> MainAction(NeoIcons.Power, "Disconnect", stop = true) { actions.connect(null) }
+                s.conn.state == ConnState.Connecting -> MainAction(NeoIcons.Close, "Cancel", busy = true) { actions.connect(null) }
+                else -> MainAction(NeoIcons.Power, "Connect") { actions.connect(null) }
+            }
+            Tab.Servers -> MainAction(NeoIcons.Plus, "Add servers", run = openAdd)
+            Tab.Usage ->
+                if (s.usage.isEmpty()) MainAction(NeoIcons.Plus, "Add servers", run = openAdd)
+                else MainAction(NeoIcons.Refresh, "Check all", busy = checkingUsage, run = checkUsage)
+            Tab.Settings -> MainAction(NeoIcons.ShieldCheck, "Safeguard") { page = Page.Safeguard }
+        }
+        TabBar(
             current = tab,
+            main = main,
             onSelect = { t -> if (t == tab && t == Tab.Settings) settingsSection = "general"; tab = t },
             modifier = Modifier.align(Alignment.BottomCenter),
         )
@@ -288,10 +311,10 @@ fun App(actions: Actions, addRequest: MutableStateFlow<String?>) {
             snackbar,
             Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = navInset - 8.dp)
+                .padding(bottom = navInset + 4.dp)
                 .padding(horizontal = 8.dp),
         ) { data ->
-            Snackbar(data, shape = RoundedCornerShape(20.dp), actionColor = MaterialTheme.colorScheme.inversePrimary)
+            Snackbar(data, shape = ControlShape, actionColor = MaterialTheme.colorScheme.inversePrimary)
         }
 
         // Pages over the tabs: they slide in from the side, the scanner rises.
@@ -301,9 +324,9 @@ fun App(actions: Actions, addRequest: MutableStateFlow<String?>) {
                 if (targetState == Page.Scanner || initialState == Page.Scanner)
                     (fadeIn() + scaleIn(initialScale = 0.96f)) togetherWith (fadeOut() + scaleOut(targetScale = 0.96f))
                 else if (targetState != Page.None)
-                    slideInHorizontally(tween(320)) { it } togetherWith fadeOut(tween(200))
+                    slideInHorizontally(tween(320)) { it * forward } togetherWith fadeOut(tween(200))
                 else
-                    fadeIn(tween(1)) togetherWith slideOutHorizontally(tween(280)) { it }
+                    fadeIn(tween(1)) togetherWith slideOutHorizontally(tween(280)) { it * forward }
             },
             label = "pages",
         ) { p ->
@@ -386,82 +409,110 @@ fun App(actions: Actions, addRequest: MutableStateFlow<String?>) {
 @Composable
 private fun PageFrame(content: @Composable () -> Unit) {
     Box(Modifier.fillMaxSize()) {
-        Backdrop()
+        Box(Modifier.matchParentSize().background(Neo.colors.canvas))
         CompositionLocalProvider(LocalNavInset provides 0.dp) { content() }
     }
 }
 
+/** What the round button beside the tabs does now. [stop]: it ends something, so it turns black. */
+private class MainAction(val icon: ImageVector, val label: String, val stop: Boolean = false, val busy: Boolean = false, val run: () -> Unit)
+
 /**
- * The floating tab bar: frosted glass, a lit pill that slides to the chosen tab on a spring,
- * and the whole width of each tab is the button (not just its icon).
+ * The tabs in a floating pill, only the open one with its name, and beside it one round button
+ * that does what the open tab is for. The page fades out under them.
  */
 @Composable
-private fun GlassTabBar(current: Tab, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
+private fun TabBar(current: Tab, main: MainAction, onSelect: (Tab) -> Unit, modifier: Modifier = Modifier) {
     val haptics = LocalHapticFeedback.current
-    BoxWithConstraints(
+    val canvas = Neo.colors.canvas
+    Row(
         modifier
-            .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
             .fillMaxWidth()
-            .height(BarHeight)
-            .glass(RoundedCornerShape(28.dp), strong = true),
+            .background(Brush.verticalGradient(0f to canvas.copy(alpha = 0f), 0.45f to canvas.copy(alpha = 0.96f), 1f to canvas))
+            // Taps between the two don't reach the rows underneath.
+            .pointerInput(Unit) { detectTapGestures { } }
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .padding(horizontal = 20.dp, vertical = BarGap),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        val tabs = Tab.entries
-        val itemWidth = maxWidth / tabs.size
-        val x by animateDpAsState(
-            itemWidth * current.ordinal,
-            spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
-            label = "indicator",
-        )
-        Box(
-            Modifier
-                .offset(x = x)
-                .width(itemWidth)
-                .fillMaxHeight()
-                .padding(6.dp)
-                .clip(RoundedCornerShape(22.dp))
-                .background(Neo.colors.glassAccent),
-        )
-        Row(Modifier.fillMaxSize()) {
-            tabs.forEach { t ->
-                TabItem(t, t == current, Modifier.weight(1f).fillMaxHeight()) {
+        Row(
+            Modifier.weight(1f).widthIn(max = 420.dp).height(BarHeight).panel(ControlShape, raised = true, tint = if (Neo.colors.isDark) Neo.colors.soft else Neo.colors.card).padding(6.dp),
+        ) {
+            Tab.entries.forEach { t ->
+                val open by animateFloatAsState(if (t == current) 1f else 0f, spring(0.82f, 420f), label = "open")
+                TabItem(t, t == current, open.coerceIn(0f, 1f), Modifier.weight(1f + 1.7f * open.coerceAtLeast(0f)).fillMaxHeight()) {
                     if (t != current) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onSelect(t)
                 }
             }
         }
+        MainButton(main)
     }
 }
 
 @Composable
-private fun TabItem(t: Tab, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun TabItem(t: Tab, selected: Boolean, open: Float, modifier: Modifier, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val press by animateFloatAsState(if (pressed) PressScale else 1f, PressSpec, label = "press")
-    // Switching tabs is frequent: colours fade in 150 ms; the sliding pill carries the motion.
-    val tint by animateColorAsState(if (selected) MaterialTheme.colorScheme.primary else Neo.colors.muted, tween(150), label = "tint")
-    val text by animateColorAsState(if (selected) MaterialTheme.colorScheme.onSurface else Neo.colors.muted, tween(150), label = "text")
-
-    Column(
+    val tint by animateColorAsState(if (selected) Neo.colors.ink else Neo.colors.muted, tween(180), label = "tint")
+    val block = if (Neo.colors.isDark) Color(0xFF3A3A3A) else Neo.colors.tile
+    Row(
         modifier
+            .clip(ControlShape)
+            .drawBehind { drawRect(block, alpha = open) }
             .clickable(interaction, indication = null, role = Role.Tab, onClick = onClick)
+            .semantics { this.selected = selected; contentDescription = Lang.t(t.title) }
             .scale(press),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(t.icon, null, Modifier.size(23.dp), tint = tint)
-        Spacer(Modifier.height(3.dp))
-        Text(
-            t.title, style = MaterialTheme.typography.labelSmall, color = text,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-        )
+        Icon(t.icon, null, Modifier.size(22.dp), tint = tint)
+        AnimatedVisibility(
+            selected,
+            enter = expandHorizontally(spring(0.82f, 420f)) + fadeIn(tween(200, 80)),
+            exit = shrinkHorizontally(spring(0.9f, 500f)) + fadeOut(tween(90)),
+        ) {
+            Text(
+                t.title, style = MaterialTheme.typography.labelLarge, color = tint, maxLines = 1, softWrap = false,
+                overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp).clearAndSetSemantics { },
+            )
+        }
+    }
+}
+
+@Composable
+private fun MainButton(a: MainAction) {
+    val haptics = LocalHapticFeedback.current
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val press by animateFloatAsState(if (pressed) 0.92f else 1f, spring(0.6f, 600f), label = "press")
+    val fill by animateColorAsState(if (a.stop) Neo.colors.ink else MaterialTheme.colorScheme.primary, tween(250), label = "fill")
+    val tint by animateColorAsState(if (a.stop) Neo.colors.onInk else Color.White, tween(250), label = "tint")
+    Box(
+        Modifier
+            .scale(press)
+            .size(BarHeight)
+            .panel(CircleShape, raised = true, tint = fill)
+            .clickable(interaction, indication = ripple(), role = Role.Button) {
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                a.run()
+            }
+            .semantics { contentDescription = Lang.t(a.label) },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (a.busy) CircularProgressIndicator(Modifier.size(BarHeight - 14.dp), color = tint, strokeWidth = 2.5.dp, trackColor = Color.Transparent)
+        AnimatedContent(
+            a.icon,
+            transitionSpec = { (scaleIn(spring(0.6f, 500f), 0.4f) + fadeIn(tween(140))) togetherWith (scaleOut(tween(120), 0.4f) + fadeOut(tween(90))) },
+            label = "main",
+        ) { Icon(it, null, Modifier.size(26.dp), tint = tint) }
     }
 }
 
 @Composable
 private fun Splash() {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Backdrop()
+    Box(Modifier.fillMaxSize().background(Neo.colors.canvas), contentAlignment = Alignment.Center) {
         BrandMark(72.dp)
         CircularProgressIndicator(Modifier.align(Alignment.BottomCenter).padding(bottom = 96.dp).size(24.dp), strokeWidth = 2.dp)
     }

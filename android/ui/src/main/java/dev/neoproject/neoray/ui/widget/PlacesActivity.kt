@@ -138,7 +138,7 @@ private fun PlaceTile(p: PlaceItem, onClick: () -> Unit) {
         Text(name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         when {
             p.here -> Icon(NeoIcons.Check, Lang.t("Connected"), Modifier.size(18.dp), tint = Neo.colors.accentInk)
-            p.ping > 0 && p.key != "any" -> Text("${p.ping} ms", style = MaterialTheme.typography.labelMedium, color = pingColor(p.ping))
+            p.ping > 0 && p.key != "any" -> Text(dev.neoproject.neoray.ui.common.msText(p.ping), style = MaterialTheme.typography.labelMedium, color = pingColor(p.ping))
         }
     }
 }

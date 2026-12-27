@@ -67,8 +67,13 @@ object Lang {
     fun t(english: String): String {
         val tb = table ?: return english
         tb[english]?.let { return it }
-        return cache.get(english) ?: compose(english, tb).also { cache.put(english, it) }
+        return cache.get(english) ?: sizes(compose(english, tb)).also { cache.put(english, it) }
     }
+
+    private val size = Regex("(?<![\\u2066\\d.,])\\d[\\d.,]* [KMGT]?B(?:/s)?\\b|\\d{1,2} [A-Z][a-z]{2} \\d{4}")
+
+    /** Keeps "12.1 GB" and "16 Jan 2027" in that order inside right-to-left text. */
+    private fun sizes(text: String): String = if (isRtl) size.replace(text) { "\u2066${it.value}\u2069" } else text
 
     /** Texts put together at run time, already looked up: templates are only matched once per text. */
     private val cache = LruCache<String, String>(1024)

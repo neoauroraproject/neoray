@@ -32,18 +32,20 @@ data class Server(
     val name: String,
     val type: String,
     val meta: String,
+    /** "host:port"; empty for a locked server. */
+    val endpoint: String,
     val flag: String?,
     val groupId: String,
     val ping: Int?,
     val testing: Boolean,
     val protected: Boolean,
 ) {
-    /** The name without its leading flag emoji (the flag is drawn). */
-    val displayName: String get() = name.replace(FLAG_EMOJI, "").trim().ifEmpty { name }
+    /** The name without its flag emoji (the flag is drawn), nor the separator that stood beside it. */
+    val displayName: String get() = if (!FLAG_EMOJI.containsMatchIn(name)) name.trim() else name.replace(FLAG_EMOJI, "").trim().trim('|', '-', '·', ' ').ifEmpty { name }
     val initials: String get() = displayName.filter { it.isLetterOrDigit() }.take(2).uppercase().ifEmpty { "?" }
 
     private companion object {
-        val FLAG_EMOJI = Regex("(\\uD83C[\\uDDE6-\\uDDFF]){2}")
+        val FLAG_EMOJI = Regex("[\\x{1F1E6}-\\x{1F1FF}]{2}")
     }
 }
 
@@ -218,7 +220,7 @@ data class UiState(
                 servers = o.optJSONArray("servers").map {
                     Server(
                         id = it.getString("id"), name = it.optString("name"), type = it.optString("type"),
-                        meta = it.optString("meta"), flag = it.optStr("flag"), groupId = it.optString("groupId"),
+                        meta = it.optString("meta"), endpoint = it.optString("endpoint"), flag = it.optStr("flag"), groupId = it.optString("groupId"),
                         ping = if (it.isNull("ping") || !it.has("ping")) null else it.optInt("ping"),
                         testing = it.optBoolean("testing"), protected = it.optBoolean("protected"),
                     )

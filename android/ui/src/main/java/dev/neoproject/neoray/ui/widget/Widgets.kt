@@ -248,7 +248,7 @@ class PlacesService : RemoteViewsService() {
                 setInt(R.id.w_item, "setBackgroundResource", if (p.here) R.drawable.w_tile_here else 0)
                 flag(context, R.id.w_item_flag, p.flag, p.key == "any", small = true)
                 setTextViewText(R.id.w_item_text, p.name())
-                setTextViewText(R.id.w_item_ping, if (p.ping > 0) "${p.ping} ms" else "")
+                setTextViewText(R.id.w_item_ping, if (p.ping > 0) dev.neoproject.neoray.ui.common.msText(p.ping) else "")
                 show(R.id.w_item_ping, p.ping > 0 && !p.here && p.key != "any")
                 show(R.id.w_item_check, p.here)
                 setOnClickFillInIntent(R.id.w_item, Intent().putExtra(Taps.EXTRA_KEY, p.key))

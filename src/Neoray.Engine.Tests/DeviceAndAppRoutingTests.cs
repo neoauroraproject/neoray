@@ -90,6 +90,33 @@ public sealed class DeviceAndAppRoutingTests
         }
     }
 
+    [Fact]
+    public async Task SubscriptionThatFailsAtFirst_LeavesNoEmptyGroup()
+    {
+        var home = Directory.CreateTempSubdirectory("neoray-sub");
+        try
+        {
+            await using var db = new DatabaseService(new PathsService(home.FullName));
+            await using var subs = new SubscriptionService(db) { Device = Device };
+            var before = (await db.ListGroupsAsync()).Count;
+            // Nothing listens on this port.
+            var url = $"http://127.0.0.1:{SpeedTestPort()}/sub";
+            await Assert.ThrowsAnyAsync<Exception>(() => subs.AddOrUpdateSubscriptionAsync("p", url, 0));
+            Assert.Equal(before, (await db.ListGroupsAsync()).Count);
+
+            // One that is already there stays when an update fails.
+            var kept = new GroupEntity { Name = "kept", Type = GroupType.Subscription, Url = url };
+            await db.UpsertGroupAsync(kept);
+            await Assert.ThrowsAnyAsync<Exception>(() => subs.AddOrUpdateSubscriptionAsync("kept", url, 0, kept.Id));
+            Assert.NotNull(await db.GetGroupAsync(kept.Id));
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            home.Delete(recursive: true);
+        }
+    }
+
     private static int SpeedTestPort()
     {
         var l = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);

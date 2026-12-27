@@ -82,6 +82,11 @@ public sealed partial class MobileViewModel
         _groups = (await _db.ListGroupsAsync()).ToList();
         _serviceGroups = await _db.GetServiceGroupsAsync();
         _usage = await _db.GetLatestUsageAsync();
+        var titles = new Dictionary<string, string>();
+        foreach (var g in _groups.Where(g => g.Type == GroupType.Subscription))
+            if ((await _db.GetSubscriptionMetaAsync(g.Id))?.Title is { } title && !string.IsNullOrWhiteSpace(title))
+                titles[g.Id] = title.ReplaceLineEndings(" ").Trim();
+        _subTitles = titles;
         var keep = _allRows.ToDictionary(r => r.Id, r => r.LatencyMs);
         var rows = new List<ProfileRow>();
         foreach (var p in await _db.ListProfilesAsync())
@@ -93,6 +98,7 @@ public sealed partial class MobileViewModel
                 FlagCode = CountryHint.FromName(p.Name),
                 IsProtected = isProtected,
                 Meta = isProtected ? $"{p.Protocol} · {(LockPolicy.IsLock(_serviceGroups[p.GroupId]) ? "Locked" : "Service")}" : Describe(p),
+                Endpoint = isProtected ? "" : EndpointOf(p),
             });
         }
         _allRows = rows;
@@ -135,9 +141,7 @@ public sealed partial class MobileViewModel
             _serviceGroups.TryGetValue(g.Id, out var provider);
             var isProtected = provider is not null;
             var host = isSub && !isProtected && Uri.TryCreate(g.Url, UriKind.Absolute, out var u) ? u.Host : null;
-            var name = g.Name.Trim();
-            if (host is not null && (name.Length == 0 || name.Equals("Subscription", StringComparison.OrdinalIgnoreCase)))
-                name = host;
+            var name = GroupName(g, host);
             var tab = new GroupTab(g.Id, name, members.Count, isAll: false)
             {
                 IsSubscription = isSub,
@@ -154,6 +158,19 @@ public sealed partial class MobileViewModel
             if (tab.Profiles.Count > 0) HomeSections.Add(tab);
         }
         SelectedGroupTab = GroupTabs.FirstOrDefault(t => t.Id == selectedId) ?? GroupTabs[0];
+    }
+
+    /// <summary>
+    /// The name you gave a group. A subscription you didn't name goes by its provider's title,
+    /// then by the link's host.
+    /// </summary>
+    private string GroupName(GroupEntity g, string? host)
+    {
+        var name = g.Name.Trim();
+        if (host is null) return name;
+        var unnamed = name.Length == 0 || name.Equals("Subscription", StringComparison.OrdinalIgnoreCase)
+            || name.Equals(host, StringComparison.OrdinalIgnoreCase);
+        return unnamed ? _subTitles.GetValueOrDefault(g.Id, host) : name;
     }
 
     private static string Every(int minutes) => minutes % 60 == 0 ? $"{minutes / 60}h" : $"{minutes} min";
@@ -180,6 +197,14 @@ public sealed partial class MobileViewModel
             if (days <= 3) tab.QuotaBad = true;
         }
         tab.QuotaText = parts.Count == 0 ? null : string.Join(" · ", parts);
+    }
+
+    /// <summary>Where a server listens, with IPv6 in brackets. A config made of JSON may name no address.</summary>
+    private static string EndpointOf(ProfileEntity p)
+    {
+        if (string.IsNullOrWhiteSpace(p.Address)) return "";
+        var host = p.Address.Contains(':') && !p.Address.StartsWith('[') ? $"[{p.Address}]" : p.Address;
+        return p.Port > 0 ? $"{host}:{p.Port}" : host;
     }
 
     private static string Describe(ProfileEntity p)
@@ -440,6 +465,11 @@ public sealed partial class MobileViewModel
             var list = await _db.ListProfilesAsync(group.Id);
             firstId = list.FirstOrDefault()?.Id;
             count = list.Count;
+            if (count == 0)
+            {
+                await _subs.DeleteAsync(group.Id);
+                throw new InvalidOperationException("This link has no servers in it.");
+            }
             title = count == 1 ? "Added 1 server" : $"Added {count} servers";
             body = groupName;
         }

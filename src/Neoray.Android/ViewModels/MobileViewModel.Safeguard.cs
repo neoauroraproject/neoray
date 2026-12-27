@@ -260,9 +260,9 @@ public sealed partial class MobileViewModel
         foreach (var g in _groups.Where(g => g.Type == Engine.Models.GroupType.Subscription))
         {
             var servers = _allRows.Count(r => r.GroupId == g.Id);
-            var name = string.IsNullOrWhiteSpace(g.Name) ? "Subscription" : g.Name.Trim();
             var host = _serviceGroups.ContainsKey(g.Id) ? null
                 : Uri.TryCreate(g.Url, UriKind.Absolute, out var u) ? u.Host : null;
+            var name = GroupName(g, host) is { Length: > 0 } n ? n : "Subscription";
             UsageCard card;
             if (_usage.TryGetValue(g.Id, out var s))
             {

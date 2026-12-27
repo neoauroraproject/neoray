@@ -2,8 +2,24 @@
 
 package dev.neoproject.neoray.ui.servers
 
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.runtime.LaunchedEffect
+import dev.neoproject.neoray.ui.common.TickBar
+import dev.neoproject.neoray.ui.theme.FieldShape
+import dev.neoproject.neoray.ui.theme.RowShape
+import dev.neoproject.neoray.ui.common.PageHeader
+import dev.neoproject.neoray.ui.theme.ControlShape
+import dev.neoproject.neoray.ui.theme.CardShape
+import dev.neoproject.neoray.ui.theme.panel
 import androidx.compose.ui.text.AnnotatedString
 import dev.neoproject.neoray.ui.common.Lang
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -45,15 +61,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
@@ -73,7 +86,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
@@ -87,50 +99,35 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.neoproject.neoray.ui.common.EmptyState
 import dev.neoproject.neoray.ui.common.Flag
-import dev.neoproject.neoray.ui.common.GlassIconButton
+import dev.neoproject.neoray.ui.common.RoundIconButton
 import dev.neoproject.neoray.ui.common.LocalNavInset
-import dev.neoproject.neoray.ui.common.Pill
-import dev.neoproject.neoray.ui.common.SignalBars
-import dev.neoproject.neoray.ui.common.pingColor
 import dev.neoproject.neoray.ui.common.pingText
 import dev.neoproject.neoray.ui.core.ConnState
 import dev.neoproject.neoray.ui.core.Group
 import dev.neoproject.neoray.ui.core.Server
 import dev.neoproject.neoray.ui.core.UiState
-import dev.neoproject.neoray.ui.theme.Brand
 import dev.neoproject.neoray.ui.theme.Neo
 import dev.neoproject.neoray.ui.theme.NeoIcons
-import dev.neoproject.neoray.ui.theme.glass
-import dev.neoproject.neoray.ui.theme.glassAccent
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import dev.neoproject.neoray.ui.common.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
+import dev.neoproject.neoray.ui.common.FilledTonalButton
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import dev.neoproject.neoray.ui.common.OutlinedButton
+import dev.neoproject.neoray.ui.common.OutlinedTextField
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import dev.neoproject.neoray.ui.common.IconBadge
-import dev.neoproject.neoray.ui.common.PillChoice
 import dev.neoproject.neoray.ui.common.SegmentedTabs
 import dev.neoproject.neoray.ui.core.json
-import kotlinx.coroutines.coroutineScope
 import org.json.JSONObject
 
-private enum class View(val title: String) { All("All"), Subs("Subscriptions"), Mine("My servers") }
-
 /**
- * The server list in three tabs: everything, the subscriptions (each a card with its plan,
- * opening onto its servers) and the servers you added yourself. Tap a server to make it the
- * one Connect uses (its actions open under it); swipe right to edit, left to delete (with Undo);
- * long-press to select several.
+ * Every server in one list, a card per source. A subscription's card starts with what is left of
+ * its plan and a quiet update arrow. Tap a server to choose it; Connect opens under it and the rest
+ * is behind its "…". Swipe right to edit, left to delete (with Undo); long-press to select several.
  */
 @Composable
 fun ServersScreen(
@@ -145,37 +142,32 @@ fun ServersScreen(
     onShare: (List<String>) -> Unit,
     onCall: suspend (String, JSONObject) -> JSONObject?,
     onCopy: (String) -> Unit,
-    onImport: suspend (String) -> Boolean,
     onAdd: () -> Unit,
     onPaste: () -> Unit,
     onScan: () -> Unit,
 ) {
-    var view by rememberSaveable { mutableStateOf(View.All) }
+    var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var refreshing by remember { mutableStateOf(false) }
     var sheetFor by remember { mutableStateOf<String?>(null) }
+    var serverFor by remember { mutableStateOf<String?>(null) }
     val collapsed = remember { mutableStateMapOf<String, Boolean>() }
-    val opened = remember { mutableStateMapOf<String, Boolean>() }
     val hidden = remember { mutableStateListOf<String>() }
     val picked = remember { mutableStateListOf<String>() }
+    val updating = remember { mutableStateListOf<String>() }
     val selecting = picked.isNotEmpty()
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
 
+    BackHandler(enabled = searching && !selecting) { searching = false; query = "" }
     BackHandler(enabled = selecting) { picked.clear() }
 
-    val subs = s.groups.filter { it.isSubscription }
-    val mine = s.groups.filter { !it.isSubscription }
-    val subIds = subs.map { it.id }.toSet()
+    val hasSubs = s.groups.any { it.isSubscription }
     val q = query.trim()
     // Rows waiting on Undo are left out everywhere, counts included.
     val live = s.servers.filter { it.id !in hidden }
-    fun matches(r: Server) = q.isEmpty() || r.displayName.contains(q, true) || r.type.contains(q, true)
-    val visible = when (view) {
-        View.All -> live.filter(::matches)
-        View.Subs -> live.filter { it.groupId in subIds && opened[it.groupId] == true }
-        View.Mine -> live.filter { it.groupId !in subIds && matches(it) }
-    }
+    fun matches(r: Server) = q.isEmpty() || r.displayName.contains(q, true) || r.type.contains(q, true) || r.endpoint.contains(q, true)
+    val visible = live.filter(::matches)
     fun count(g: Group) = live.count { it.groupId == g.id }
     // Servers that were deleted for real, or are out of view, leave the picked set too.
     picked.retainAll { id -> visible.any { it.id == id } }
@@ -190,8 +182,6 @@ fun ServersScreen(
             if (!gone) hidden.removeAll(ids)
         }
     }
-    suspend fun pingMine() = coroutineScope { mine.forEach { g -> launch { onPingAll(g.id) } } }
-
     val rowActions = RowActions(
         onTap = { id ->
             if (selecting) {
@@ -208,25 +198,49 @@ fun ServersScreen(
         onConnect = { id -> haptics.performHapticFeedback(HapticFeedbackType.LongPress); onConnect(id) },
         onEdit = onEdit,
         onPing = { id -> scope.launch { onPing(listOf(id)) } },
-        onShare = { id -> onShare(listOf(id)) },
+        onMore = { id -> serverFor = id },
         onDelete = { id -> delete(listOf(id)) },
     )
 
-    fun LazyListScope.rows(list: List<Server>) = items(list, key = { it.id }) { row ->
-        SwipeRow(row, s, selecting, row.id in picked, rowActions, Modifier.animateItem())
+    fun LazyListScope.rows(list: List<Server>, under: Boolean = false) = itemsIndexed(list, key = { _, r -> r.id }) { i, row ->
+        val first = i == 0
+        val last = i == list.lastIndex
+        SwipeRow(
+            row, s, selecting, row.id in picked, rowActions,
+            Modifier
+                .animateItem()
+                .padding(bottom = if (last) GroupGap else 0.dp)
+                .slice(first = first && !under, last = last)
+                .padding(top = if (first && !under) 8.dp else 0.dp, bottom = if (last) 8.dp else 0.dp),
+        )
+    }
+
+    // Kept here, not in the card: scrolling a card out of view must not stop its update.
+    fun update(id: String) {
+        if (id in updating) return
+        updating.add(id)
+        scope.launch { try { onRefreshGroup(id) } finally { updating.remove(id) } }
+    }
+
+    fun LazyListScope.group(g: Group, size: Int, members: List<Server>, open: Boolean, onToggle: () -> Unit) {
+        item(key = "h-${g.id}") {
+            GroupHeader(
+                g, size, open && members.isNotEmpty(), g.id in updating, Modifier.animateItem(),
+                onUpdate = { update(g.id) }, onMore = { sheetFor = g.id }, onToggle = onToggle,
+            )
+        }
+        if (open) rows(members, under = true)
     }
 
     fun LazyListScope.grouped(groups: List<Group>) = groups.forEach { g ->
         val members = visible.filter { it.groupId == g.id }
-        if (members.isEmpty()) return@forEach
-        val isCollapsed = collapsed[g.id] == true
-        item(key = "h-${g.id}") {
-            SectionHeader(g, members.size, isCollapsed, Modifier.animateItem(), onMore = { sheetFor = g.id }) { collapsed[g.id] = !isCollapsed }
-        }
-        if (!isCollapsed) rows(members)
+        // A subscription left with no servers still shows, so it can be updated or deleted.
+        if (members.isEmpty() && !g.isSubscription) return@forEach
+        val open = collapsed[g.id] != true
+        group(g, members.size, members, open) { collapsed[g.id] = open }
     }
 
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
+    Column(Modifier.fillMaxSize()) {
         AnimatedContent(
             selecting,
             transitionSpec = { (fadeIn() + slideInVertically { -it / 3 }) togetherWith (fadeOut() + slideOutVertically { -it / 3 }) },
@@ -240,18 +254,24 @@ fun ServersScreen(
                 onPing = { val ids = picked.toList(); scope.launch { onPing(ids) } },
                 onShare = { onShare(picked.toList()) },
                 onDelete = { delete(picked.toList()) },
-            ) else Header(onScan, onPaste, onAdd)
+            ) else PageHeader("Servers") {
+                if (s.servers.isEmpty()) return@PageHeader
+                RoundIconButton(if (searching) NeoIcons.Close else NeoIcons.Search, if (searching) "Clear" else "Search", { searching = !searching; query = "" })
+                RoundIconButton(NeoIcons.Activity, "Ping all", { scope.launch { onPingAll(null) } }, busy = testing)
+            }
         }
 
-        if (s.servers.isEmpty() && s.groups.isEmpty()) {
+        // The app keeps a group of its own even with nothing in it.
+        if (s.servers.isEmpty() && !hasSubs) {
             Box(Modifier.fillMaxSize().padding(bottom = LocalNavInset.current), contentAlignment = Alignment.Center) {
                 AddFirst(onPaste, onScan, onAdd)
             }
             return@Column
         }
 
-        SegmentedTabs(View.entries, view, { it.title }, { view = it; picked.clear() }, Modifier.padding(horizontal = 20.dp))
-        Spacer(Modifier.height(16.dp))
+        AnimatedVisibility(searching && !selecting, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+            SearchField(query) { query = it }
+        }
 
         PullToRefreshBox(
             isRefreshing = refreshing,
@@ -259,11 +279,8 @@ fun ServersScreen(
                 scope.launch {
                     refreshing = true
                     try {
-                        when (view) {
-                            View.All -> onPingAll(null)
-                            View.Subs -> onCall("refreshAll", JSONObject())
-                            View.Mine -> pingMine()
-                        }
+                        // Pulling a list down asks for a newer one; without subscriptions it tests the servers.
+                        if (hasSubs) onCall("refreshAll", JSONObject()) else onPingAll(null)
                     } finally {
                         refreshing = false
                     }
@@ -273,57 +290,20 @@ fun ServersScreen(
             LazyColumn(
                 Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = LocalNavInset.current + 16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                when (view) {
-                    View.All -> {
-                        item(key = "search") { SearchField(query) { query = it } }
-                        item(key = "tools") { ToolsRow(visible.size, testing) { scope.launch { onPingAll(null) } } }
-                        if (q.isEmpty() && s.groups.size > 1) grouped(s.groups) else rows(visible)
-                        if (visible.isEmpty()) item(key = "none") { NothingHere(q) }
-                    }
-
-                    View.Subs -> {
-                        item(key = "add-sub") {
-                            AddSubscriptionCard(subs.size, live.count { it.groupId in subIds }, onImport) { onCall("refreshAll", JSONObject()) }
-                        }
-                        if (subs.isEmpty()) item(key = "no-subs") {
-                            Text(
-                                "A subscription is a link from your provider that holds many servers. Neoray keeps them up to date by itself.",
-                                style = MaterialTheme.typography.bodyMedium, color = Neo.colors.muted,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
-                            )
-                        }
-                        subs.forEach { g ->
-                            val open = opened[g.id] == true
-                            item(key = "sub-${g.id}") {
-                                SubscriptionCard(
-                                    g, count(g), open, Modifier.animateItem(),
-                                    onToggle = { opened[g.id] = !open },
-                                    onRefresh = { onRefreshGroup(g.id) },
-                                    onMore = { sheetFor = g.id },
-                                )
-                            }
-                            if (open) rows(visible.filter { it.groupId == g.id })
-                        }
-                    }
-
-                    View.Mine -> {
-                        if (mine.isEmpty() || (q.isEmpty() && visible.isEmpty())) {
-                            item(key = "no-mine") { Box(Modifier.fillMaxWidth().padding(top = 24.dp)) { AddFirst(onPaste, onScan, onAdd, mine = true) } }
-                        } else {
-                            item(key = "search") { SearchField(query) { query = it } }
-                            item(key = "tools") { ToolsRow(visible.size, testing) { scope.launch { pingMine() } } }
-                            if (q.isEmpty() && mine.size > 1) grouped(mine) else rows(visible)
-                            if (visible.isEmpty()) item(key = "none") { NothingHere(q) }
-                        }
-                    }
-                }
+                if (q.isEmpty() && (s.groups.size > 1 || hasSubs)) grouped(s.groups) else rows(visible)
+                if (visible.isEmpty() && (q.isNotEmpty() || !hasSubs)) item(key = "none") { NothingHere(q) }
             }
         }
     }
 
     s.groups.firstOrNull { it.id == sheetFor }?.let { g -> SourceSheet(g, count(g), onCall, onCopy) { sheetFor = null } }
+    s.servers.firstOrNull { it.id == serverFor }?.let { row ->
+        ServerSheet(
+            row, onPing = { rowActions.onPing(row.id) }, onEdit = { onEdit(row.id) },
+            onShare = { onShare(listOf(row.id)) }, onDelete = { delete(listOf(row.id)) },
+        ) { serverFor = null }
+    }
 }
 
 fun kindIcon(kind: String) = when (kind) {
@@ -338,29 +318,15 @@ private class RowActions(
     val onConnect: (String) -> Unit,
     val onEdit: (String) -> Unit,
     val onPing: (String) -> Unit,
-    val onShare: (String) -> Unit,
+    val onMore: (String) -> Unit,
     val onDelete: (String) -> Unit,
 )
 
 @Composable
-private fun Header(onScan: () -> Unit, onPaste: () -> Unit, onAdd: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(start = 24.dp, end = 20.dp, top = 12.dp, bottom = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Text("Servers", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
-        GlassIconButton(NeoIcons.Qr, "Scan a QR code", onScan)
-        GlassIconButton(NeoIcons.Clipboard, "Paste", onPaste)
-        GlassIconButton(NeoIcons.Plus, "Add servers", onAdd, accent = true)
-    }
-}
-
-@Composable
-private fun AddFirst(onPaste: () -> Unit, onScan: () -> Unit, onAdd: () -> Unit, mine: Boolean = false) {
+private fun AddFirst(onPaste: () -> Unit, onScan: () -> Unit, onAdd: () -> Unit) {
     EmptyState(
         NeoIcons.Layers,
-        if (mine) "No servers of your own" else "Add your first server",
+        "Add your first server",
         "Copy a server link, a subscription or a WireGuard config, then paste it here. Or scan its QR code.",
     ) {
         Button(onClick = onPaste, modifier = Modifier.fillMaxWidth()) {
@@ -372,17 +338,6 @@ private fun AddFirst(onPaste: () -> Unit, onScan: () -> Unit, onAdd: () -> Unit,
         }
         Spacer(Modifier.height(4.dp))
         TextButton(onClick = onAdd) { Text("More ways to add") }
-    }
-}
-
-@Composable
-private fun ToolsRow(count: Int, testing: Boolean, onPingAll: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(start = 8.dp, top = 4.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            "$count ${if (count == 1) "server" else "servers"}",
-            style = MaterialTheme.typography.labelLarge, color = Neo.colors.muted, modifier = Modifier.weight(1f),
-        )
-        PingAllButton(testing, onPingAll)
     }
 }
 
@@ -407,24 +362,25 @@ private fun SelectionBar(
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 8.dp)
-            .glass(RoundedCornerShape(26.dp), strong = true)
+            .windowInsetsPadding(WindowInsets.statusBars)
+            .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 12.dp)
+            .panel(CardShape, raised = true)
             .padding(horizontal = 6.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        GlassIconButton(NeoIcons.Close, "Cancel", onClose, size = 40.dp)
+        RoundIconButton(NeoIcons.Close, "Cancel", onClose, size = 40.dp)
         AnimatedContent(count, transitionSpec = { (slideInVertically { -it } + fadeIn()) togetherWith (slideOutVertically { it } + fadeOut()) }, label = "count") {
             Text("$it selected", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp))
         }
         Spacer(Modifier.weight(1f))
-        GlassIconButton(NeoIcons.Check, if (all) "Select none" else "Select all", onAll, size = 40.dp, accent = all)
-        GlassIconButton(NeoIcons.Activity, "Ping selected", onPing, size = 40.dp)
-        GlassIconButton(NeoIcons.Share, "Share selected", onShare, size = 40.dp)
+        RoundIconButton(NeoIcons.Check, if (all) "Select none" else "Select all", onAll, size = 40.dp, accent = all)
+        RoundIconButton(NeoIcons.Activity, "Ping selected", onPing, size = 40.dp)
+        RoundIconButton(NeoIcons.Share, "Share selected", onShare, size = 40.dp)
         Box(
             Modifier
                 .size(40.dp)
-                .clip(CircleShape)
+                .clip(ControlShape)
                 .background(Neo.colors.bad)
                 .clickable(onClick = onDelete),
             contentAlignment = Alignment.Center,
@@ -434,8 +390,10 @@ private fun SelectionBar(
 
 @Composable
 private fun SearchField(value: String, onChange: (String) -> Unit) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
     Row(
-        Modifier.fillMaxWidth().height(52.dp).glass(CircleShape).padding(start = 18.dp, end = 6.dp),
+        Modifier.padding(start = 20.dp, end = 20.dp, bottom = GroupGap).fillMaxWidth().height(FieldHeight).panel(ControlShape).padding(start = 18.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(NeoIcons.Search, null, Modifier.size(20.dp), tint = Neo.colors.muted)
@@ -446,134 +404,8 @@ private fun SearchField(value: String, onChange: (String) -> Unit) {
                 value, onChange, singleLine = true,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().focusRequester(focus),
             )
-        }
-        AnimatedVisibility(value.isNotEmpty(), enter = fadeIn() + scaleIn(), exit = fadeOut() + scaleOut()) {
-            Box(Modifier.size(38.dp).clip(CircleShape).clickable { onChange("") }, contentAlignment = Alignment.Center) {
-                Icon(NeoIcons.Close, Lang.t("Clear"), Modifier.size(18.dp), tint = Neo.colors.muted)
-            }
-        }
-    }
-}
-
-@Composable
-private fun PingAllButton(testing: Boolean, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .height(36.dp)
-            .glass(CircleShape)
-            .clickable(enabled = !testing, onClick = onClick)
-            .padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (testing) CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
-        else Icon(NeoIcons.Activity, null, Modifier.size(16.dp), tint = Neo.colors.accentInk)
-        Spacer(Modifier.width(6.dp))
-        Text(if (testing) "Testing…" else "Ping all", style = MaterialTheme.typography.labelLarge)
-    }
-}
-
-/** Paste a subscription link; with subscriptions already there, update them all at once. */
-@Composable
-private fun AddSubscriptionCard(subs: Int, servers: Int, onImport: suspend (String) -> Boolean, onUpdateAll: suspend () -> Unit) {
-    var url by rememberSaveable { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
-    var updating by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    fun add() {
-        if (url.isBlank()) return
-        scope.launch { busy = true; try { if (onImport(url.trim())) url = "" } finally { busy = false } }
-    }
-    Column(Modifier.fillMaxWidth().glass(RoundedCornerShape(28.dp)).padding(20.dp)) {
-        if (subs > 0) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("$subs ${if (subs == 1) "subscription" else "subscriptions"}", style = MaterialTheme.typography.titleSmall)
-                    Text("$servers servers", style = MaterialTheme.typography.bodySmall, color = Neo.colors.muted)
-                }
-                TextButton(onClick = { scope.launch { updating = true; try { onUpdateAll() } finally { updating = false } } }, enabled = !updating) {
-                    if (updating) CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
-                    else Icon(NeoIcons.Refresh, null, Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(if (updating) "Updating…" else "Update all")
-                }
-            }
-            Spacer(Modifier.height(14.dp))
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(
-                url, { url = it }, Modifier.weight(1f),
-                placeholder = { Text("Paste a subscription link", color = Neo.colors.faint) },
-                singleLine = true, shape = RoundedCornerShape(16.dp),
-                leadingIcon = { Icon(NeoIcons.Link, null, Modifier.size(18.dp)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go, autoCorrectEnabled = false),
-                keyboardActions = KeyboardActions(onGo = { add() }),
-            )
-            Spacer(Modifier.width(10.dp))
-            Button(onClick = ::add, enabled = url.isNotBlank() && !busy, modifier = Modifier.height(56.dp), shape = RoundedCornerShape(16.dp)) {
-                if (busy) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary) else Text("Add")
-            }
-        }
-    }
-}
-
-/** One subscription: name, size, last update, its plan; tapping shows its servers under it. */
-@Composable
-private fun SubscriptionCard(
-    g: Group,
-    count: Int,
-    open: Boolean,
-    modifier: Modifier,
-    onToggle: () -> Unit,
-    onRefresh: suspend () -> Unit,
-    onMore: () -> Unit,
-) {
-    val scope = rememberCoroutineScope()
-    var busy by remember { mutableStateOf(false) }
-    val chevron by animateFloatAsState(if (open) 180f else 0f, tween(200), label = "subchev")
-    val shape = RoundedCornerShape(28.dp)
-    Column(
-        modifier
-            .fillMaxWidth()
-            .glass(shape, tint = if (open) Neo.colors.glassAccent else Color.Unspecified)
-            .clickable(onClick = onToggle)
-            .padding(start = 20.dp, end = 12.dp, top = 18.dp, bottom = 14.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconBadge(NeoIcons.Link, size = 44.dp, bg = if (open) MaterialTheme.colorScheme.surface.copy(alpha = 0.7f) else Neo.colors.glassAccent, tint = Neo.colors.accentInk)
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(g.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(
-                    listOfNotNull("$count ${if (count == 1) "server" else "servers"}", g.updated).joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall, color = Neo.colors.muted, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                )
-            }
-            RoundAction(NeoIcons.Refresh, "Update now", busy) { scope.launch { busy = true; try { onRefresh() } finally { busy = false } } }
-            RoundAction(NeoIcons.More, "Options for ${g.name}", onClick = onMore)
-        }
-        g.quotaText?.let { quota ->
-            Column(Modifier.padding(top = 16.dp, end = 8.dp)) {
-                Row {
-                    Text("Plan", style = MaterialTheme.typography.labelMedium, color = Neo.colors.muted, modifier = Modifier.weight(1f))
-                    Text(quota, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-                }
-                Spacer(Modifier.height(8.dp))
-                val color = if (g.quotaBad) Neo.colors.bad else if (g.quotaWarn) Neo.colors.warn else MaterialTheme.colorScheme.primary
-                val progress by animateFloatAsState(g.quotaPercent / 100f, label = "quota")
-                LinearProgressIndicator(
-                    progress = { progress }, modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
-                    color = color, trackColor = Neo.colors.line, drawStopIndicator = {},
-                )
-            }
-        }
-        Row(Modifier.padding(top = 12.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                if (open) "Hide servers" else "Show servers",
-                style = MaterialTheme.typography.labelLarge, color = Neo.colors.accentInk, modifier = Modifier.weight(1f),
-            )
-            Icon(NeoIcons.ChevronDown, null, Modifier.size(18.dp).rotate(chevron), tint = Neo.colors.accentInk)
         }
     }
 }
@@ -581,7 +413,7 @@ private fun SubscriptionCard(
 @Composable
 private fun RoundAction(icon: ImageVector, label: String, busy: Boolean = false, onClick: () -> Unit) {
     Box(
-        Modifier.size(44.dp).clip(CircleShape).clickable(enabled = !busy, role = Role.Button, onClick = onClick),
+        Modifier.size(40.dp).clip(CircleShape).clickable(enabled = !busy, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -600,14 +432,14 @@ private fun SourceSheet(g: Group, count: Int, onCall: suspend (String, JSONObjec
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = Neo.colors.card,
     ) {
         Column(
             Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconBadge(kindIcon(g.kind), size = 48.dp, bg = Neo.colors.glassAccent, tint = Neo.colors.accentInk)
+                IconBadge(kindIcon(g.kind), size = 48.dp, bg = Neo.colors.accentSoft, tint = Neo.colors.accentInk)
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f)) {
                     Text(g.name, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -618,7 +450,7 @@ private fun SourceSheet(g: Group, count: Int, onCall: suspend (String, JSONObjec
                 }
             }
             OutlinedTextField(
-                name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Name") }, singleLine = true, shape = RoundedCornerShape(16.dp),
+                name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Name") }, singleLine = true, shape = FieldShape,
                 trailingIcon = {
                     AnimatedVisibility(name.isNotBlank() && name.trim() != g.name, enter = fadeIn(), exit = fadeOut()) {
                         TextButton(onClick = { scope.launch { onCall("groupRename", json("id" to g.id, "name" to name.trim())) } }) { Text("Save") }
@@ -627,8 +459,10 @@ private fun SourceSheet(g: Group, count: Int, onCall: suspend (String, JSONObjec
             )
             if (g.isSubscription) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Update automatically", style = MaterialTheme.typography.labelLarge, color = Neo.colors.muted)
-                PillChoice(Intervals, { it.first == g.autoMinutes || (it.first == 0 && g.autoMinutes <= 0) }, { it.second }, { iv ->
-                    scope.launch { onCall("groupInterval", json("id" to g.id, "minutes" to iv.first)) }
+                // An interval set elsewhere (the Windows app has others) picks none of these.
+                val now = Intervals.firstOrNull { it.first == g.autoMinutes.coerceAtLeast(0) }
+                SegmentedTabs(Intervals, now, { it?.second ?: "" }, { iv ->
+                    scope.launch { onCall("groupInterval", json("id" to g.id, "minutes" to (iv?.first ?: 0))) }
                 })
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -658,30 +492,87 @@ private fun SourceSheet(g: Group, count: Int, onCall: suspend (String, JSONObjec
     )
 }
 
+/**
+ * The top of a group's card: its name and, for a subscription, what is left of the plan, when it was
+ * updated and an arrow to update it now. Tapping it folds the servers under it.
+ */
 @Composable
-private fun SectionHeader(g: Group, count: Int, collapsed: Boolean, modifier: Modifier, onMore: () -> Unit, onToggle: () -> Unit) {
-    val angle by animateFloatAsState(if (collapsed) -90f else 0f, tween(200), label = "chev")
-    Row(
+private fun GroupHeader(
+    g: Group,
+    count: Int,
+    open: Boolean,
+    busy: Boolean,
+    modifier: Modifier,
+    onUpdate: () -> Unit,
+    onMore: () -> Unit,
+    onToggle: () -> Unit,
+) {
+    val turn by animateFloatAsState(if (open) 180f else 0f, tween(200), label = "chev")
+    // "Updated 2h ago · auto every 6h": beside the arrow only the time is needed.
+    val updated = if (g.isSubscription && !busy) g.updated?.substringBefore(" · ")?.removePrefix("Updated ") else null
+    val tone = if (g.quotaBad) Neo.colors.bad else if (g.quotaWarn) Neo.colors.warn else null
+    Column(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onToggle)
-            .padding(start = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(bottom = if (open) 0.dp else GroupGap)
+            .slice(first = true, last = !open)
+            .clickable(onClickLabel = Lang.t(if (open) "Collapse" else "Expand"), onClick = onToggle)
+            .padding(top = 14.dp, bottom = 14.dp),
     ) {
-        Icon(NeoIcons.ChevronDown, Lang.t(if (collapsed) "Expand" else "Collapse"), Modifier.size(18.dp).rotate(angle), tint = Neo.colors.muted)
-        Spacer(Modifier.width(8.dp))
-        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-            Text(g.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-            Spacer(Modifier.width(8.dp))
-            Text("$count", style = MaterialTheme.typography.labelLarge, color = Neo.colors.muted)
-            if (g.quotaText != null) {
-                Spacer(Modifier.width(8.dp))
-                Pill(g.quotaText, if (g.quotaBad) "bad" else if (g.quotaWarn) "warn" else "neutral")
+        Row(Modifier.padding(start = RowInset, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(groupName(g), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    Spacer(Modifier.width(6.dp))
+                    Icon(NeoIcons.ChevronDown, null, Modifier.size(16.dp).rotate(turn), tint = Neo.colors.faint)
+                }
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    g.quotaText ?: listOfNotNull(kindName(g.kind), "$count ${if (count == 1) "server" else "servers"}").joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall, color = tone ?: Neo.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
             }
+            if (g.isSubscription) {
+                updated?.let { Text(it, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Normal), color = Neo.colors.faint, maxLines = 1) }
+                RoundAction(NeoIcons.Refresh, "Update now", busy, onUpdate)
+            }
+            RoundAction(NeoIcons.More, "Options for ${g.name}", onClick = onMore)
         }
-        RoundAction(NeoIcons.More, "Options for ${g.name}", onClick = onMore)
+        // A plan with no data limit has only its days, so there is nothing to draw.
+        if (g.quotaText?.contains(" left") == true) {
+            Spacer(Modifier.height(10.dp))
+            TickBar(g.quotaPercent / 100f, tone ?: MaterialTheme.colorScheme.primary, Modifier.padding(horizontal = RowInset).fillMaxWidth().height(12.dp))
+        }
     }
+}
+
+/** A subscription's name is its provider's, shown as it is; the app's own groups are translated. */
+private fun groupName(g: Group) = AnnotatedString(if (g.isSubscription) g.name else Lang.t(g.name))
+
+private fun kindName(kind: String): String? = when (kind) {
+    "subscription" -> "Subscription"
+    "locked" -> "Locked"
+    "service" -> "Service"
+    else -> null
+}
+
+private val GroupGap = 12.dp
+private val FieldHeight = 50.dp
+private val FlagSize = 38.dp
+
+/** From a card's edge to what is in it. */
+private val RowInset = 18.dp
+
+/**
+ * One piece of a group's card. The card is a single surface, but each server is its own item in
+ * the lazy list, so only the first and last pieces have round corners.
+ */
+@Composable
+private fun Modifier.slice(first: Boolean, last: Boolean): Modifier {
+    val r = 28.dp
+    val top = if (first) r else 0.dp
+    val bottom = if (last) r else 0.dp
+    return clip(RoundedCornerShape(top, top, bottom, bottom)).background(Neo.colors.card)
 }
 
 /** Swipe right: edit. Swipe left: delete. Both off while picking several. */
@@ -714,7 +605,7 @@ private fun SwipeRow(row: Server, s: UiState, selecting: Boolean, picked: Boolea
             val reached = state.targetValue != SwipeToDismissBoxValue.Settled
             val iconScale by animateFloatAsState(if (reached) 1.15f else 0.85f, spring(0.45f), label = "swipeicon")
             Row(
-                Modifier.fillMaxSize().clip(RoundedCornerShape(22.dp)).background(color).padding(horizontal = 24.dp),
+                Modifier.fillMaxSize().background(color).padding(horizontal = 24.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = if (edit) Arrangement.Start else Arrangement.End,
             ) {
@@ -736,104 +627,129 @@ private fun ServerRow(row: Server, s: UiState, selecting: Boolean, picked: Boole
     val live = row.id == s.conn.liveId && s.conn.state == ConnState.On
     val dialing = row.id == s.conn.liveId && s.conn.state == ConnState.Connecting
     val open = selected && !selecting
-    val ring by animateColorAsState(
-        when {
-            picked -> MaterialTheme.colorScheme.primary
-            selected && !selecting -> MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
-            else -> Color.Transparent
-        }, label = "ring",
-    )
-    val shape = RoundedCornerShape(22.dp)
+    // While picking, only the picked rows light up, so the selection reads at a glance.
+    val c = Neo.colors
+    val lit by animateColorAsState(if (if (selecting) picked else selected) c.soft else c.card, tween(180), label = "lit")
     Column(
         Modifier
             .fillMaxWidth()
-            // While picking, only the picked rows light up, so the selection reads at a glance.
-            .glass(shape, tint = if (if (selecting) picked else selected) Neo.colors.glassAccent else Color.Unspecified)
-            .border(1.5.dp, ring, shape)
+            .background(Neo.colors.card) // opaque, over what a swipe uncovers
+            .padding(horizontal = 8.dp)
+            .clip(RowShape)
+            .background(lit)
             .combinedClickable(onClick = { a.onTap(row.id) }, onLongClick = { a.onLongPress(row.id) })
-            .padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = 12.dp),
+            .padding(start = RowInset - 8.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AnimatedVisibility(selecting, enter = expandHorizontally() + fadeIn(), exit = shrinkHorizontally() + fadeOut()) {
                 CheckCircle(picked, Modifier.padding(end = 10.dp))
             }
             Box {
-                Flag(row.flag, 44.dp, fallback = row.initials)
+                Flag(row.flag, FlagSize, fallback = row.initials)
                 if (row.protected) Box(
-                    Modifier.align(Alignment.BottomEnd).size(18.dp).clip(CircleShape).background(Neo.colors.ink),
+                    Modifier.align(Alignment.BottomEnd).size(16.dp).clip(CircleShape).background(Neo.colors.ink),
                     contentAlignment = Alignment.Center,
-                ) { Icon(NeoIcons.Lock, null, Modifier.size(10.dp), tint = Neo.colors.onInk) }
+                ) { Icon(NeoIcons.Lock, null, Modifier.size(9.dp), tint = Neo.colors.onInk) }
             }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(AnnotatedString(row.displayName), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    Text(AnnotatedString(row.displayName), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     AnimatedVisibility(live || dialing) {
-                        Pill(if (live) "Live" else "…", if (live) "good" else "neutral", modifier = Modifier.padding(start = 6.dp))
+                        Text(
+                            if (live) "Live" else "…", style = MaterialTheme.typography.labelMedium, maxLines = 1,
+                            color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 8.dp),
+                        )
                     }
                 }
-                Text(row.meta, style = MaterialTheme.typography.bodySmall, color = Neo.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // A locked server shows what it is instead: its address stays its provider's.
+                if (row.endpoint.isEmpty()) Text(row.meta, style = MaterialTheme.typography.labelSmall, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                else Endpoint(row.endpoint)
             }
             Spacer(Modifier.width(8.dp))
             LatencyButton(row.ping, row.testing, enabled = !selecting) { a.onPing(row.id) }
         }
 
         AnimatedVisibility(open, enter = expandVertically(spring(0.8f, 500f)) + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-            Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ActionButton(
-                    if (live || dialing) "Disconnect" else "Connect", NeoIcons.Power, Modifier.weight(1.3f), primary = true,
-                ) { a.onConnect(row.id) }
-                if (!row.protected) ActionButton("Edit", NeoIcons.Edit, Modifier.weight(1f)) { a.onEdit(row.id) }
-                if (!row.protected) ActionButton("Share", NeoIcons.Share, Modifier.weight(1f)) { a.onShare(row.id) }
-                ActionButton("Delete", NeoIcons.Trash, Modifier.weight(1f), danger = true) { a.onDelete(row.id) }
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp, end = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { a.onConnect(row.id) }, modifier = Modifier.weight(1f).height(46.dp)) {
+                    Text(if (live || dialing) "Disconnect" else "Connect", maxLines = 1)
+                }
+                Box(
+                    Modifier.size(46.dp).clip(CircleShape).background(c.card).clickable(role = Role.Button) { a.onMore(row.id) },
+                    contentAlignment = Alignment.Center,
+                ) { Icon(NeoIcons.More, Lang.t("More"), Modifier.size(20.dp), tint = c.ink) }
             }
         }
     }
 }
 
-/** The latency, as a pill you can tap to test that one server again. */
+/** The latency; tap it to test that one server again. A server not tested yet shows only the icon. */
 @Composable
 private fun LatencyButton(ms: Int?, testing: Boolean, enabled: Boolean, onClick: () -> Unit) {
-    val color = pingColor(ms)
     Row(
         Modifier
-            .height(32.dp)
-            .clip(CircleShape)
-            .background(if (Neo.colors.isDark) Color.White.copy(alpha = 0.07f) else Color.White.copy(alpha = 0.75f))
-            .clickable(remember { MutableInteractionSource() }, ripple(), enabled = enabled && !testing, onClick = onClick)
-            .padding(horizontal = 10.dp),
+            .height(40.dp)
+            .widthIn(min = 40.dp)
+            .clip(ControlShape)
+            .clickable(remember { MutableInteractionSource() }, ripple(), enabled = enabled && !testing, onClickLabel = Lang.t("Ping"), onClick = onClick)
+            .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.End,
     ) {
-        if (testing) CircularProgressIndicator(Modifier.size(12.dp), strokeWidth = 1.5.dp)
-        else if (ms == null) Icon(NeoIcons.Activity, null, Modifier.size(14.dp), tint = Neo.colors.muted)
-        else SignalBars(ms, Modifier.size(14.dp))
-        Spacer(Modifier.width(6.dp))
-        Text(
-            if (ms == null && !testing) "Ping" else pingText(ms, testing),
-            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-            color = if (ms == null || testing) Neo.colors.muted else color,
+        if (testing) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 1.5.dp)
+        else if (ms == null || ms == 0) Icon(NeoIcons.Activity, Lang.t("Ping"), Modifier.size(18.dp), tint = Neo.colors.faint)
+        else Text(
+            pingText(ms), style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"), maxLines = 1,
+            color = if (ms > 0) Neo.colors.muted else Neo.colors.bad,
         )
     }
 }
 
+/** "host:port", small. A long host is cut, never the port; it reads left to right in every language. */
 @Composable
-private fun ActionButton(text: String, icon: ImageVector, modifier: Modifier, primary: Boolean = false, danger: Boolean = false, onClick: () -> Unit) {
-    val fg = when {
-        primary -> Color.White
-        danger -> Neo.colors.bad
-        else -> MaterialTheme.colorScheme.onSurface
+private fun Endpoint(text: String) = CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+    val style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Normal, letterSpacing = 0.sp, textDirection = TextDirection.Ltr)
+    val port = text.lastIndexOf(':').takeIf { it > 0 && !text.endsWith(']') } ?: text.length
+    Row {
+        Text(AnnotatedString(text.substring(0, port)), style = style, color = Neo.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        Text(AnnotatedString(text.substring(port)), style = style, color = Neo.colors.muted, maxLines = 1)
     }
-    Column(
-        modifier
-            .clip(RoundedCornerShape(16.dp))
-            .then(if (primary) Modifier.background(Brand.Beam) else Modifier.glass(RoundedCornerShape(16.dp)))
-            .clickable(onClick = onClick)
-            .padding(vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+}
+
+/** What can be done to one server. */
+@Composable
+private fun ServerSheet(row: Server, onPing: () -> Unit, onEdit: () -> Unit, onShare: () -> Unit, onDelete: () -> Unit, onDismiss: () -> Unit) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = Neo.colors.card,
     ) {
-        Icon(icon, null, Modifier.size(18.dp), tint = fg)
-        Spacer(Modifier.height(4.dp))
-        Text(text, style = MaterialTheme.typography.labelMedium, color = fg, maxLines = 1)
+        Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 24.dp)) {
+            Row(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Flag(row.flag, 44.dp, fallback = row.initials)
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(AnnotatedString(row.displayName), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(row.meta, style = MaterialTheme.typography.bodySmall, color = Neo.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (row.endpoint.isNotEmpty()) Endpoint(row.endpoint)
+                }
+            }
+            @Composable
+            fun line(icon: ImageVector, label: String, tint: Color = Neo.colors.ink, run: () -> Unit) = Row(
+                Modifier.fillMaxWidth().clip(RowShape).clickable(role = Role.Button) { onDismiss(); run() }.padding(horizontal = 12.dp, vertical = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(icon, null, Modifier.size(22.dp), tint = tint)
+                Spacer(Modifier.width(16.dp))
+                Text(label, style = MaterialTheme.typography.bodyLarge, color = tint)
+            }
+            line(NeoIcons.Activity, "Ping", run = onPing)
+            // A locked server's settings are its provider's business.
+            if (!row.protected) line(NeoIcons.Edit, "Edit", run = onEdit)
+            if (!row.protected) line(NeoIcons.Share, "Share", run = onShare)
+            line(NeoIcons.Trash, "Delete", Neo.colors.bad, onDelete)
+        }
     }
 }
 
@@ -846,7 +762,7 @@ private fun CheckCircle(checked: Boolean, modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center,
     ) {
         AnimatedVisibility(checked, enter = scaleIn(spring(0.4f)) + fadeIn(), exit = scaleOut() + fadeOut()) {
-            Icon(NeoIcons.Check, null, Modifier.size(15.dp).alpha(1f), tint = Color.White)
+            Icon(NeoIcons.Check, null, Modifier.size(15.dp), tint = MaterialTheme.colorScheme.onPrimary)
         }
     }
 }

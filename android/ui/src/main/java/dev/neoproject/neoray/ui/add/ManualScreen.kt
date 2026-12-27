@@ -2,6 +2,9 @@
 
 package dev.neoproject.neoray.ui.add
 
+import dev.neoproject.neoray.ui.common.PageHeader
+import dev.neoproject.neoray.ui.theme.ControlShape
+import dev.neoproject.neoray.ui.theme.panel
 import dev.neoproject.neoray.ui.common.Lang
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
@@ -20,32 +23,23 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import dev.neoproject.neoray.ui.common.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorType
-import androidx.compose.material3.OutlinedTextField
+import dev.neoproject.neoray.ui.common.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import dev.neoproject.neoray.ui.common.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -66,7 +60,6 @@ import androidx.compose.ui.graphics.Color
 import dev.neoproject.neoray.ui.common.ChoicePill
 import dev.neoproject.neoray.ui.common.PillChoice
 import dev.neoproject.neoray.ui.core.LinkParser
-import dev.neoproject.neoray.ui.theme.glass
 import dev.neoproject.neoray.ui.common.Eyebrow
 import dev.neoproject.neoray.ui.common.NeoCard
 import dev.neoproject.neoray.ui.core.Fingerprints
@@ -123,12 +116,9 @@ fun ManualScreen(
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            TopAppBar(
-                title = { Text(if (edit != null) "Edit server" else "Add a server") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(NeoIcons.Back, Lang.t("Back")) } },
-                actions = { TextButton(onClick = ::save, enabled = !busy) { Text("Save") } },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
-            )
+            PageHeader(if (edit != null) "Edit server" else "Add a server", onBack) {
+                TextButton(onClick = ::save, enabled = !busy) { Text("Save") }
+            }
         },
     ) { pad ->
         Column(
@@ -137,7 +127,7 @@ fun ManualScreen(
                 .padding(pad)
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -150,7 +140,7 @@ fun ManualScreen(
                         value = raw, onValueChange = { raw = it },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 160.dp),
                         label = { Text("Link or config") },
-                        shape = RoundedCornerShape(16.dp),
+                        shape = ControlShape,
                         textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
                     )
@@ -241,7 +231,7 @@ private fun SmallAction(text: String, icon: androidx.compose.ui.graphics.vector.
     Row(
         modifier
             .height(42.dp)
-            .glass(CircleShape)
+            .panel(ControlShape)
             .clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
@@ -369,7 +359,7 @@ private fun Field(
         label = { Text(label) },
         placeholder = placeholder?.let { { Text(it, color = Neo.colors.faint) } },
         singleLine = true,
-        shape = RoundedCornerShape(16.dp),
+        shape = ControlShape,
         textStyle = if (mono) MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace) else MaterialTheme.typography.bodyLarge,
         visualTransformation = if (secret && !visible) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = KeyboardOptions(keyboardType = if (secret) KeyboardType.Password else keyboard, autoCorrectEnabled = false),
@@ -386,7 +376,7 @@ private fun Choice(label: String, value: String, options: List<String>, onPick: 
         OutlinedTextField(
             value = value, onValueChange = {}, readOnly = true, label = { Text(label) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(open) },
-            shape = RoundedCornerShape(16.dp),
+            shape = ControlShape,
             modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable),
         )
         ExposedDropdownMenu(expanded = open, onDismissRequest = { open = false }) {

@@ -2,7 +2,10 @@
 
 package dev.neoproject.neoray.ui.pages
 
-import dev.neoproject.neoray.ui.common.Lang
+import dev.neoproject.neoray.ui.common.PageHeader
+import dev.neoproject.neoray.ui.theme.ControlShape
+import dev.neoproject.neoray.ui.theme.RowShape
+import dev.neoproject.neoray.ui.theme.panel
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -34,20 +37,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material3.Button
+import dev.neoproject.neoray.ui.common.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -74,7 +72,6 @@ import dev.neoproject.neoray.ui.core.UiState
 import dev.neoproject.neoray.ui.theme.MoreIcons
 import dev.neoproject.neoray.ui.theme.Neo
 import dev.neoproject.neoray.ui.theme.NeoIcons
-import dev.neoproject.neoray.ui.theme.glass
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -130,11 +127,7 @@ fun AppsScreen(s: UiState, onBack: () -> Unit, onSetting: (String, Any) -> Unit,
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            TopAppBar(
-                title = { Text("Apps", style = MaterialTheme.typography.headlineMedium) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(NeoIcons.Back, Lang.t("Back")) } },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
-            )
+            PageHeader("Apps", onBack)
         },
         bottomBar = {
             AnimatedVisibility(
@@ -158,7 +151,7 @@ fun AppsScreen(s: UiState, onBack: () -> Unit, onSetting: (String, Any) -> Unit,
     ) { pad ->
         LazyColumn(
             Modifier.fillMaxSize().padding(pad).imePadding(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
         ) {
             item(key = "#mode") {
                 NeoCard(contentPadding = PaddingValues(vertical = 8.dp)) {
@@ -227,7 +220,7 @@ private fun AppRow(app: AppEntry, on: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RowShape)
             .toggleable(on, role = Role.Checkbox, onValueChange = onChange)
             .padding(horizontal = 8.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -247,7 +240,7 @@ private fun AppRow(app: AppEntry, on: Boolean, onChange: (Boolean) -> Unit) {
 @Composable
 private fun AppSearch(value: String, onChange: (String) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().height(52.dp).glass(CircleShape).padding(horizontal = 18.dp),
+        Modifier.fillMaxWidth().height(52.dp).panel(ControlShape).padding(horizontal = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(NeoIcons.Search, null, Modifier.size(20.dp), tint = Neo.colors.muted)

@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 
 /** The Windows app's line icons (24 × 24, drawn as strokes). */
 object NeoIcons {
+    val Home: ImageVector by lazy { strokeIcon("Home", "M4 10.6 10.7 4.6a2 2 0 0 1 2.6 0L20 10.6V18a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 18z M9.5 20.5V16a2.5 2.5 0 0 1 5 0v4.5") }
     val Power: ImageVector by lazy { strokeIcon("Power", "M12 3v8 M6.4 6.6a8 8 0 1 0 11.2 0") }
     val Layers: ImageVector by lazy { strokeIcon("Layers", "M12 3 2.5 8 12 13l9.5-5L12 3z M2.5 12.5 12 17.5l9.5-5 M2.5 17 12 22l9.5-5") }
     val Shield: ImageVector by lazy { strokeIcon("Shield", "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z") }
@@ -29,11 +30,12 @@ object NeoIcons {
     val Trash: ImageVector by lazy { strokeIcon("Trash", "M3 6h18 M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6 M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2") }
     val Close: ImageVector by lazy { strokeIcon("Close", "M18 6 6 18 M6 6l12 12") }
     val ChevronDown: ImageVector by lazy { strokeIcon("ChevronDown", "M6 9l6 6 6-6") }
+    val ChevronRight: ImageVector by lazy { strokeIcon("ChevronRight", "M9.5 6l6 6-6 6", mirror = true) }
     val Check: ImageVector by lazy { strokeIcon("Check", "M20 6 9 17l-5-5") }
     val Info: ImageVector by lazy { strokeIcon("Info", "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 16v-4 M12 8h.01") }
     val ArrowDown: ImageVector by lazy { strokeIcon("ArrowDown", "M12 5v14 M19 12l-7 7-7-7") }
     val ArrowUp: ImageVector by lazy { strokeIcon("ArrowUp", "M12 19V5 M5 12l7-7 7 7") }
-    val ArrowRight: ImageVector by lazy { strokeIcon("ArrowRight", "M5 12h14 M13 6l6 6-6 6") }
+    val ArrowRight: ImageVector by lazy { strokeIcon("ArrowRight", "M5 12h14 M13 6l6 6-6 6", mirror = true) }
     val Globe: ImageVector by lazy { strokeIcon("Globe", "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M3 12h18 M12 3a15 15 0 0 1 0 18 M12 3a15 15 0 0 0 0 18") }
     val Lock: ImageVector by lazy { strokeIcon("Lock", "M5 11h14a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1z M8 11V7a4 4 0 0 1 8 0v4") }
     val Pin: ImageVector by lazy { strokeIcon("Pin", "M12 22s7-7 7-12.5a7 7 0 1 0-14 0C5 15 12 22 12 22z M12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z") }
@@ -50,7 +52,7 @@ object NeoIcons {
     val Eye: ImageVector by lazy { strokeIcon("Eye", "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z") }
     val EyeOff: ImageVector by lazy { strokeIcon("EyeOff", "M3 3l18 18 M10.6 5.1A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1 M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6 M9.9 9.9a3 3 0 0 0 4.2 4.2") }
     val Sliders: ImageVector by lazy { strokeIcon("Sliders", "M4 7h10 M18 7h2 M4 17h4 M12 17h8 M16 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4z M10 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z") }
-    val Back: ImageVector by lazy { strokeIcon("Back", "M19 12H5 M11 18l-6-6 6-6") }
+    val Back: ImageVector by lazy { strokeIcon("Back", "M19 12H5 M11 18l-6-6 6-6", mirror = true) }
 }
 
 /** The Neoray mark on its 256 × 256 grid: the N is a stroke, the sparkle is filled. */

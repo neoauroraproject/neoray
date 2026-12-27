@@ -233,6 +233,7 @@ public sealed partial class MobileViewModel
             w.WriteString("name", r.Name);
             w.WriteString("type", r.Type);
             w.WriteString("meta", r.Meta);
+            w.WriteString("endpoint", r.Endpoint);
             if (r.FlagCode is { } f) w.WriteString("flag", f.ToLowerInvariant()); else w.WriteNull("flag");
             w.WriteString("groupId", r.GroupId);
             if (r.LatencyMs is { } ms) w.WriteNumber("ping", ms); else w.WriteNull("ping");

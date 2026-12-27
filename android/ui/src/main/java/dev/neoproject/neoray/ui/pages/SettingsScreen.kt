@@ -2,17 +2,18 @@
 
 package dev.neoproject.neoray.ui.pages
 
+import dev.neoproject.neoray.ui.common.PageHeader
+import dev.neoproject.neoray.ui.theme.ControlShape
+import dev.neoproject.neoray.ui.theme.CardShape
+import dev.neoproject.neoray.ui.theme.panel
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -23,33 +24,29 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import dev.neoproject.neoray.ui.common.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
+import dev.neoproject.neoray.ui.common.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import dev.neoproject.neoray.ui.common.OutlinedTextField
 import androidx.compose.material3.Switch
 import dev.neoproject.neoray.ui.common.Lang
 import dev.neoproject.neoray.ui.common.Text
@@ -65,7 +62,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -84,29 +80,24 @@ import dev.neoproject.neoray.ui.common.IconBadge
 import dev.neoproject.neoray.ui.common.LocalNavInset
 import dev.neoproject.neoray.ui.common.NeoCard
 import dev.neoproject.neoray.ui.common.PillChoice
-import dev.neoproject.neoray.ui.core.Group
 import dev.neoproject.neoray.ui.core.Rule
 import dev.neoproject.neoray.ui.core.UiState
 import dev.neoproject.neoray.ui.core.json
 import dev.neoproject.neoray.ui.home.OptionTile
-import dev.neoproject.neoray.ui.home.Profiles
-import dev.neoproject.neoray.ui.servers.kindIcon
 import dev.neoproject.neoray.ui.theme.BrandMark
 import dev.neoproject.neoray.ui.theme.MoreIcons
 import dev.neoproject.neoray.ui.theme.Neo
 import dev.neoproject.neoray.ui.theme.NeoIcons
-import dev.neoproject.neoray.ui.theme.glass
-import dev.neoproject.neoray.ui.theme.glassAccent
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 
-private data class Section(val id: String, val title: String, val icon: ImageVector)
+private data class Section(val id: String, val title: String)
 
 private val Sections = listOf(
-    Section("general", "General", NeoIcons.Settings),
-    Section("network", "Network", NeoIcons.Route),
-    Section("advanced", "Advanced", MoreIcons.Chip),
+    Section("general", "General"),
+    Section("network", "Network"),
+    Section("advanced", "Advanced"),
 )
 
 /**
@@ -127,9 +118,9 @@ fun SettingsScreen(
     onApps: () -> Unit,
 ) {
     val current = Sections.firstOrNull { it.id == section } ?: Sections[0]
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-        Text("Settings", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(start = 24.dp, top = 16.dp, bottom = 16.dp))
-        SegmentedTabs(Sections, current, { it.title }, { onSection(it.id) }, Modifier.padding(horizontal = 20.dp), icon = { it.icon })
+    Column(Modifier.fillMaxSize()) {
+        PageHeader("Settings")
+        SegmentedTabs(Sections, current, { it.title }, { onSection(it.id) }, Modifier.padding(horizontal = 20.dp))
         // Tab switches are frequent: a short cross-fade, no slide.
         AnimatedContent(current, transitionSpec = { fadeIn(tween(150)) togetherWith fadeOut(tween(100)) }, label = "section") { sec ->
             Column(
@@ -164,11 +155,6 @@ private fun General(
     onOpenLink: (String) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    Card("Profile") {
-        PillChoice(Profiles, { it.id == s.mode }, { it.title }, { p -> scope.launch { onCall("mode", json("id" to p.id)) } }, icon = { it.icon })
-        Spacer(Modifier.height(12.dp))
-        Text(Profiles.firstOrNull { it.id == s.mode }?.blurb ?: "", style = MaterialTheme.typography.bodySmall, color = Neo.colors.muted)
-    }
     Card("Protection") {
         LinkRow(NeoIcons.Shield, "Safeguard", "Leak tests and where websites see you", onSafeguard)
         FullWidthDivider()
@@ -179,7 +165,6 @@ private fun General(
         PillChoice(
             listOf("system" to "System", "light" to "Light", "dark" to "Dark"),
             { it.first == s.advanced.theme }, { it.second }, { onSetting("theme", it.first) },
-            icon = { if (it.first == "dark") MoreIcons.Moon else if (it.first == "light") NeoIcons.Sparkle else NeoIcons.Settings },
         )
     }
     WidgetsFold()
@@ -350,9 +335,9 @@ private fun NetworkTab(s: UiState, onSetting: (String, Any) -> Unit, onCall: sus
     val privacy = s.mode == "Privacy"
     val smart = r.mode == "smart"
     Card("Where traffic goes") {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OptionTile("Everything", "All apps and sites use the VPN.", NeoIcons.Globe, !smart, Modifier.weight(1f)) { onSetting("routing", "global") }
-            OptionTile("Skip local sites", "Sites of your country go direct.", MoreIcons.Split, smart, Modifier.weight(1f)) { onSetting("routing", "smart") }
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            OptionTile("Everything", "All apps and sites use the VPN.", NeoIcons.Globe, !smart, Modifier.weight(1f).fillMaxHeight()) { onSetting("routing", "global") }
+            OptionTile("Skip local sites", "Sites of your country go direct.", MoreIcons.Split, smart, Modifier.weight(1f).fillMaxHeight()) { onSetting("routing", "smart") }
         }
         if (privacy) {
             Spacer(Modifier.height(12.dp))
@@ -501,7 +486,7 @@ private fun AddRule(onAdd: suspend (String, String, String) -> Boolean) {
                 value, { value = it }, Modifier.fillMaxWidth(),
                 label = { Text(if (match == "IpCidr") "IP range" else "Domain") },
                 placeholder = { Text(if (match == "IpCidr") "10.0.0.0/8" else "example.ir", color = Neo.colors.faint) },
-                singleLine = true, shape = RoundedCornerShape(16.dp),
+                singleLine = true, shape = ControlShape,
                 textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
             )
@@ -573,7 +558,7 @@ private fun SaveField(value: String, hint: String, onSave: (String) -> Unit) {
         modifier = Modifier.fillMaxWidth().padding(top = 10.dp).onFocusChanged { if (!it.isFocused) commit() },
         placeholder = { Text(hint, color = Neo.colors.faint) }, singleLine = true,
         textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-        shape = RoundedCornerShape(16.dp),
+        shape = ControlShape,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done, autoCorrectEnabled = false),
         keyboardActions = KeyboardActions(onDone = { commit() }),
     )
@@ -699,14 +684,14 @@ private fun SwitchRow(icon: ImageVector, title: String, sub: String, checked: Bo
 
 @Composable
 private fun LinkRow(icon: ImageVector, title: String, sub: String, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconBadge(icon, size = 40.dp, bg = Neo.colors.glassAccent, tint = Neo.colors.accentInk)
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, null, Modifier.size(22.dp), tint = Neo.colors.ink)
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleSmall)
             Text(sub, style = MaterialTheme.typography.bodySmall, color = Neo.colors.muted)
         }
-        Icon(NeoIcons.ArrowRight, null, Modifier.size(18.dp), tint = Neo.colors.muted)
+        Icon(NeoIcons.ChevronRight, null, Modifier.size(18.dp), tint = Neo.colors.muted)
     }
 }
 
@@ -720,7 +705,7 @@ private fun ConfirmDialog(title: String, body: String, action: String, onDismiss
             TextButton(onClick = { onDismiss(); onConfirm() }) { Text(action, color = Neo.colors.bad) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-        containerColor = if (Neo.colors.isDark) Color(0xFF1A1A20) else Color(0xFFF8F6F2),
-        shape = RoundedCornerShape(28.dp),
+        containerColor = Neo.colors.card,
+        shape = CardShape,
     )
 }

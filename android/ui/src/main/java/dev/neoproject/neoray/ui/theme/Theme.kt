@@ -26,7 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// The Windows palette (Tokens.axaml): warm neutrals, one indigo accent. Dark is its night twin.
+// Cool, quiet neutrals and one flat indigo accent. Dark is its night twin.
 object Brand {
     val Accent = Color(0xFF5B5CF6)
     val AccentDeep = Color(0xFF4B3FD9)
@@ -39,33 +39,29 @@ object Brand {
     val LogoIndigo = Color(0xFF6366F1)
     val LogoViolet = Color(0xFFA855F7)
 
-    /** The logo itself, glows and gauges: never behind text (white on its cyan end is 1.8:1). */
+    /** The logo itself, nothing else: never behind text (white on its cyan end is 1.8:1). */
     val Logo = Brush.linearGradient(
         0f to LogoCyan, 0.52f to LogoIndigo, 1f to LogoViolet,
         start = androidx.compose.ui.geometry.Offset.Zero,
         end = androidx.compose.ui.geometry.Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY),
     )
-
-    /**
-     * Filled buttons: the logo's blue -> indigo -> violet, each stop dark enough for white text
-     * (measured 4.88, 4.88 and 4.99 to 1).
-     */
-    val Beam = Brush.linearGradient(listOf(Color(0xFF3366F0), Accent, Color(0xFF8B45F0)))
 }
 
 /** Colours Material 3 has no slot for. */
 @Immutable
 data class NeoColors(
+    /** The page, and the opaque cards on it. */
     val canvas: Color,
+    val card: Color,
     val tile: Color,
     val soft: Color,
     val line: Color,
     val muted: Color,
     val faint: Color,
     val accentSoft: Color,
-    /** Accent text on accentSoft or glass: #5B5CF6 there is only 4.1:1. */
+    /** Accent text on accentSoft: #5B5CF6 there is only 4.1:1. */
     val accentInk: Color,
-    /** Passed checks and working things: a green apart from the indigo accent. */
+    /** Passed checks and working things: the accent, as in the Windows app. */
     val good: Color,
     val goodSoft: Color,
     val warn: Color,
@@ -74,55 +70,48 @@ data class NeoColors(
     val badSoft: Color,
     val ink: Color,
     val onInk: Color,
+    /** On [ink]: quieter text, a control's fill, and the accent. */
+    val onInkMuted: Color,
+    val inkSoft: Color,
+    val accentOnInk: Color,
     val isDark: Boolean,
 )
 
+// The Windows app's tokens (Styles/Tokens.axaml): warm neutrals, black (white in dark) for what is
+// active, and indigo as the only accent. What works is indigo too; orange and red are for trouble.
 private val LightNeo = NeoColors(
-    canvas = Color(0xFFEFECE6), tile = Color(0xFFE5E1DA), soft = Color(0xFFF5F3EF), line = Color(0xFFE2DED7),
-    muted = Color(0xFF6B665E), faint = Color(0xFF736E66), accentSoft = Color(0xFFE9E9FF), accentInk = Color(0xFF3D3EC9),
-    good = Color(0xFF13795B), goodSoft = Color(0xFFE3F3EA),
+    canvas = Color(0xFFEFECE6), card = Color.White, tile = Color(0xFFE5E1DA), soft = Color(0xFFF5F3EF), line = Color(0xFFE2DED7),
+    muted = Color(0xFF6B665E), faint = Color(0xFF847F76), accentSoft = Color(0xFFE9E9FF), accentInk = Color(0xFF3D3EC9),
+    good = Brand.Accent, goodSoft = Color(0xFFE9E9FF),
     warn = Brand.Warn, warnSoft = Color(0xFFFFF1DE), bad = Brand.Bad, badSoft = Color(0xFFFDECEF),
-    ink = Color(0xFF121212), onInk = Color.White, isDark = false,
+    ink = Color(0xFF121212), onInk = Color.White, onInkMuted = Color(0xFFB8B4AC), inkSoft = Color(0xFF2A2A2A), accentOnInk = Color(0xFFA5A6FC),
+    isDark = false,
 )
 
 private val DarkNeo = NeoColors(
-    canvas = Color(0xFF0E0E10), tile = Color(0xFF1F1F23), soft = Color(0xFF1A1A1E), line = Color(0xFF2A2A30),
-    muted = Color(0xFFA09B93), faint = Color(0xFF8F8A83), accentSoft = Color(0xFF26264A), accentInk = Color(0xFFA5A6FC),
-    good = Color(0xFF34D399), goodSoft = Color(0xFF123326), warn = Color(0xFFF0A24B), warnSoft = Color(0xFF3A2A16), bad = Color(0xFFFF6B83), badSoft = Color(0xFF3D1C24),
-    ink = Color(0xFFF2F0EC), onInk = Color(0xFF121212), isDark = true,
+    canvas = Color(0xFF111111), card = Color(0xFF1B1B1B), tile = Color(0xFF2A2A2A), soft = Color(0xFF242424), line = Color(0xFF2E2E2E),
+    muted = Color(0xFF9C978E), faint = Color(0xFF87827A), accentSoft = Color(0xFF26274D), accentInk = Color(0xFFC4C5FF),
+    good = Color(0xFF8384FF), goodSoft = Color(0xFF26274D),
+    warn = Color(0xFFF0A859), warnSoft = Color(0xFF3A2A17), bad = Color(0xFFFF6B7F), badSoft = Color(0xFF3A1D22),
+    ink = Color(0xFFF2F0EC), onInk = Color(0xFF121212), onInkMuted = Color(0xFF5E5A54), inkSoft = Color(0xFFDAD6CF), accentOnInk = Color(0xFF4C4DEB),
+    isDark = true,
 )
 
-private val LightScheme: ColorScheme = lightColorScheme(
-    primary = Brand.Accent, onPrimary = Color.White,
-    primaryContainer = Color(0xFFE9E9FF), onPrimaryContainer = Color(0xFF2A2B99),
-    secondary = Color(0xFF121212), onSecondary = Color.White,
-    secondaryContainer = Color(0xFFE5E1DA), onSecondaryContainer = Color(0xFF121212),
-    background = Color(0xFFEFECE6), onBackground = Color(0xFF121212),
-    surface = Color(0xFFEFECE6), onSurface = Color(0xFF121212),
-    surfaceVariant = Color(0xFFE5E1DA), onSurfaceVariant = Color(0xFF6B665E),
-    surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF7F5F1),
-    surfaceContainer = Color.White, surfaceContainerHigh = Color(0xFFF5F3EF), surfaceContainerHighest = Color(0xFFE5E1DA),
-    outline = Color(0xFFCFCAC2), outlineVariant = Color(0xFFE2DED7),
-    error = Brand.Bad, onError = Color.White, errorContainer = Color(0xFFFDECEF), onErrorContainer = Color(0xFF7A1528),
-    inverseSurface = Color(0xFF121212), inverseOnSurface = Color.White, inversePrimary = Color(0xFFA5A6FC),
-    scrim = Color(0xFF121212),
-)
-
-private val DarkScheme: ColorScheme = darkColorScheme(
-    primary = Color(0xFF8C8DFF), onPrimary = Color(0xFF12124A),
-    primaryContainer = Color(0xFF3D3EC9), onPrimaryContainer = Color(0xFFE9E9FF),
-    secondary = Color(0xFFF2F0EC), onSecondary = Color(0xFF121212),
-    secondaryContainer = Color(0xFF2A2A30), onSecondaryContainer = Color(0xFFF2F0EC),
-    background = Color(0xFF0E0E10), onBackground = Color(0xFFF2F0EC),
-    surface = Color(0xFF0E0E10), onSurface = Color(0xFFF2F0EC),
-    surfaceVariant = Color(0xFF1F1F23), onSurfaceVariant = Color(0xFFA09B93),
-    surfaceContainerLowest = Color(0xFF09090A), surfaceContainerLow = Color(0xFF141417),
-    surfaceContainer = Color(0xFF17171A), surfaceContainerHigh = Color(0xFF1F1F23), surfaceContainerHighest = Color(0xFF2A2A30),
-    outline = Color(0xFF4A4A52), outlineVariant = Color(0xFF2A2A30),
-    error = Color(0xFFFF6B83), onError = Color(0xFF3D0010),
-    inverseSurface = Color(0xFFF2F0EC), inverseOnSurface = Color(0xFF121212), inversePrimary = Brand.Accent,
+private fun schemeOf(c: NeoColors, base: ColorScheme, accent: Color) = base.copy(
+    primary = accent, onPrimary = Color.White, primaryContainer = c.accentSoft, onPrimaryContainer = c.accentInk,
+    secondary = c.ink, onSecondary = c.onInk, secondaryContainer = c.tile, onSecondaryContainer = c.ink,
+    background = c.canvas, onBackground = c.ink, surface = c.canvas, onSurface = c.ink,
+    surfaceVariant = c.tile, onSurfaceVariant = c.muted, surfaceTint = Color.Transparent,
+    surfaceContainerLowest = c.card, surfaceContainerLow = c.card, surfaceContainer = c.card,
+    surfaceContainerHigh = c.card, surfaceContainerHighest = c.tile,
+    outline = c.line, outlineVariant = c.line,
+    error = c.bad, onError = if (c.isDark) Color(0xFF3D0010) else Color.White, errorContainer = c.badSoft, onErrorContainer = c.bad,
+    inverseSurface = c.ink, inverseOnSurface = c.onInk, inversePrimary = c.accentOnInk,
     scrim = Color.Black,
 )
+
+private val LightScheme = schemeOf(LightNeo, lightColorScheme(), Brand.Accent)
+private val DarkScheme = schemeOf(DarkNeo, darkColorScheme(), Color(0xFF7172FF))
 
 // Android's own typeface (Roboto / Google Sans on Pixels) with the Windows scale: tight, confident headings.
 // Persian uses Vazir (bundled); Russian and Chinese use the system fonts, which cover them.
@@ -152,11 +141,11 @@ private fun neoTypography(Sans: FontFamily) = Typography(
 )
 
 private val NeoShapes = Shapes(
-    extraSmall = RoundedCornerShape(10.dp),
+    extraSmall = RoundedCornerShape(14.dp),
     small = RoundedCornerShape(14.dp),
     medium = RoundedCornerShape(20.dp),
     large = RoundedCornerShape(28.dp),
-    extraLarge = RoundedCornerShape(32.dp),
+    extraLarge = RoundedCornerShape(28.dp),
 )
 
 val LocalNeoColors = staticCompositionLocalOf { LightNeo }
@@ -168,7 +157,7 @@ fun NeorayTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -
         val typography = remember(Lang.code) { neoTypography(if (Lang.isRtl) Vazir else FontFamily.Default) }
         val direction = if (Lang.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
         MaterialTheme(colorScheme = scheme, typography = typography, shapes = NeoShapes) {
-            // Pages sit on the glass backdrop, not on a Surface: give text and icons the
+            // Pages sit on a plain background, not on a Surface: give text and icons the
             // background's ink, or they fall back to black in dark mode.
             CompositionLocalProvider(
                 androidx.compose.material3.LocalContentColor provides scheme.onBackground,

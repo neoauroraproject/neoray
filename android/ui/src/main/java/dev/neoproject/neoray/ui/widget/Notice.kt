@@ -78,7 +78,7 @@ internal object Notice {
         setTextViewText(R.id.n_up, "\u2066${rateText(g.traffic.up)}\u2069")
         setTextViewText(R.id.n_down_total, Lang.f("{0} total", "\u2066${bytes(g.traffic.downTotal)}\u2069"))
         setTextViewText(R.id.n_up_total, Lang.f("{0} total", "\u2066${bytes(g.traffic.upTotal)}\u2069"))
-        row(R.id.n_row_server, R.id.n_server_label, R.id.n_server, "Server", listOf(g.server, if (g.ping > 0) "${g.ping} ms" else ""))
+        row(R.id.n_row_server, R.id.n_server_label, R.id.n_server, "Server", listOf(g.server, if (g.ping > 0) dev.neoproject.neoray.ui.common.msText(g.ping) else ""))
         row(R.id.n_row_ip, R.id.n_ip_label, R.id.n_ip, "IP", listOf(g.ip))
         row(R.id.n_row_isp, R.id.n_isp_label, R.id.n_isp, "Provider", listOf(g.isp))
         row(

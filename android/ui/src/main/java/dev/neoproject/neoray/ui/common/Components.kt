@@ -1,10 +1,14 @@
 package dev.neoproject.neoray.ui.common
 
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.RowScope
 import android.graphics.BitmapFactory
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,10 +27,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -52,7 +54,9 @@ import androidx.compose.material3.ripple
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
-import dev.neoproject.neoray.ui.theme.glass
+import dev.neoproject.neoray.ui.theme.CardShape
+import dev.neoproject.neoray.ui.theme.ControlShape
+import dev.neoproject.neoray.ui.theme.panel
 import dev.neoproject.neoray.ui.theme.Neo
 import dev.neoproject.neoray.ui.theme.NeoIcons
 import java.util.Locale
@@ -127,49 +131,22 @@ fun pingText(ms: Int?, testing: Boolean = false): String = when {
     testing -> "…"
     ms == null || ms == 0 -> "—"
     ms < 0 -> "Timeout"
-    else -> "$ms ms"
+    else -> msText(ms)
 }
 
-@Composable
-fun SignalBars(ms: Int?, modifier: Modifier = Modifier, tint: Color = pingColor(ms)) {
-    val level = pingLevel(ms)
-    Row(modifier.height(14.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.Bottom) {
-        for (i in 1..4) {
-            val on by animateColorAsState(if (i <= level) tint else Neo.colors.line, label = "bar")
-            Box(
-                Modifier
-                    .width(3.dp)
-                    .height((3 + i * 3).dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(on),
-            )
-        }
-    }
-}
-
-@Composable
-fun PingChip(ms: Int?, testing: Boolean, modifier: Modifier = Modifier) {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-            pingText(ms, testing),
-            style = MaterialTheme.typography.labelMedium,
-            color = if (testing) Neo.colors.faint else pingColor(ms),
-            fontWeight = FontWeight.SemiBold,
-        )
-        SignalBars(ms)
-    }
-}
+/** "131 ms", kept in that order inside right-to-left text too. */
+fun msText(ms: Int): String = if (Lang.isRtl) "\u2066$ms ms\u2069" else "$ms ms"
 
 // ───────────────────────── Containers ─────────────────────────
 
-/** A frosted glass card on the gradient: large radius, bright rim, springy press when tappable. */
+/** An opaque card with a hairline edge; it gives a little when pressed. */
 @Composable
 fun NeoCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     color: Color = Color.Unspecified,
     contentPadding: PaddingValues = PaddingValues(20.dp),
-    shape: Shape = RoundedCornerShape(28.dp),
+    shape: Shape = CardShape,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     if (onClick != null) {
@@ -180,19 +157,19 @@ fun NeoCard(
             modifier
                 .fillMaxWidth()
                 .scale(scale)
-                .glass(shape, tint = color)
+                .panel(shape, tint = color)
                 .clickable(interaction, indication = ripple(), onClick = onClick)
                 .padding(contentPadding),
             content = content,
         )
     } else {
-        Column(modifier.fillMaxWidth().glass(shape, tint = color).padding(contentPadding), content = content)
+        Column(modifier.fillMaxWidth().panel(shape, tint = color).padding(contentPadding), content = content)
     }
 }
 
-/** A round glass button with an icon; [accent] fills it indigo; [dot] marks a status. */
+/** A round button with an icon; [accent] fills it indigo; [busy] shows it working; [dot] marks a status. */
 @Composable
-fun GlassIconButton(
+fun RoundIconButton(
     icon: ImageVector,
     contentDescription: String?,
     onClick: () -> Unit,
@@ -201,6 +178,7 @@ fun GlassIconButton(
     accent: Boolean = false,
     dot: Color? = null,
     enabled: Boolean = true,
+    busy: Boolean = false,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -210,16 +188,17 @@ fun GlassIconButton(
             Modifier
                 .fillMaxSize()
                 .then(
-                    if (accent) Modifier.clip(CircleShape).background(dev.neoproject.neoray.ui.theme.Brand.Beam)
-                    else Modifier.glass(CircleShape),
+                    if (accent) Modifier.clip(ControlShape).background(MaterialTheme.colorScheme.primary)
+                    else Modifier.panel(ControlShape),
                 )
-                .clickable(interaction, indication = ripple(bounded = true), enabled = enabled, role = Role.Button, onClick = onClick),
+                .clickable(interaction, indication = ripple(bounded = true), enabled = enabled && !busy, role = Role.Button, onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
+            if (busy) CircularProgressIndicator(Modifier.size(size * 0.42f), strokeWidth = 2.dp)
+            else Icon(
                 icon, contentDescription?.let { Lang.t(it) }, Modifier.size(size * 0.45f),
                 tint = when {
-                    accent -> Color.White
+                    accent -> MaterialTheme.colorScheme.onPrimary
                     enabled -> MaterialTheme.colorScheme.onSurface
                     else -> Neo.colors.faint
                 },
@@ -240,8 +219,8 @@ fun GlassIconButton(
 }
 
 /**
- * Pills to pick one of: the selected one is lit (indigo beam, white text), the rest are glass.
- * [scroll] puts them in a horizontal strip; otherwise they wrap.
+ * Pills to pick one of: the selected one is black (white in dark).
+ * [scroll] puts them in a horizontal strip on the page; otherwise they wrap inside a card.
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
@@ -255,11 +234,11 @@ fun <T> PillChoice(
     scroll: Boolean = false,
     enabled: Boolean = true,
 ) {
-    val pill: @Composable (T) -> Unit = { o -> ChoicePill(label(o), selected(o), icon?.invoke(o), enabled) { onPick(o) } }
+    val pill: @Composable (T) -> Unit = { o -> ChoicePill(label(o), selected(o), icon?.invoke(o), enabled, if (scroll) Neo.colors.card else Neo.colors.soft) { onPick(o) } }
     if (scroll) {
         androidx.compose.foundation.lazy.LazyRow(
             modifier, horizontalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 2.dp),
         ) { items(options.size) { pill(options[it]) } }
     } else {
         androidx.compose.foundation.layout.FlowRow(
@@ -269,15 +248,16 @@ fun <T> PillChoice(
 }
 
 @Composable
-fun ChoicePill(text: String, selected: Boolean, icon: ImageVector? = null, enabled: Boolean = true, onClick: () -> Unit) {
+fun ChoicePill(text: String, selected: Boolean, icon: ImageVector? = null, enabled: Boolean = true, rest: Color = Neo.colors.soft, onClick: () -> Unit) {
     val fg by animateColorAsState(
         when {
-            selected -> Color.White
+            selected -> Neo.colors.onInk
             enabled -> MaterialTheme.colorScheme.onSurface
             else -> Neo.colors.faint
         }, label = "pillfg",
     )
-    val lit by animateFloatAsState(if (selected) 1f else 0f, tween(260), label = "lit")
+    val lit by animateFloatAsState(if (selected) 1f else 0f, tween(150), label = "lit")
+    val fill = Neo.colors.ink
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) PressScale else 1f, PressSpec, label = "press")
@@ -285,8 +265,8 @@ fun ChoicePill(text: String, selected: Boolean, icon: ImageVector? = null, enabl
         Modifier
             .scale(scale)
             .height(40.dp)
-            .glass(CircleShape)
-            .drawBehind { if (lit > 0f) drawRect(dev.neoproject.neoray.ui.theme.Brand.Beam, alpha = lit) }
+            .panel(ControlShape, tint = rest)
+            .drawBehind { if (lit > 0f) drawRect(fill, alpha = lit) }
             .clickable(interaction, indication = null, enabled = enabled, role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -321,7 +301,7 @@ fun Pill(text: String, tone: String = "neutral", icon: ImageVector? = null, modi
         "warn" -> c.warnSoft to c.warn
         "bad" -> c.badSoft to c.bad
         "ink" -> c.ink to c.onInk
-        else -> (if (c.isDark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.7f)) to MaterialTheme.colorScheme.onSurface
+        else -> c.tile to MaterialTheme.colorScheme.onSurface
     }
     Row(
         modifier
@@ -401,14 +381,26 @@ private val IpPattern = Regex("\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b|\\b(?:[0-9a-fA-F
 /** Hides IP addresses in a text (phone screenshots get shared). */
 fun maskIps(text: String, reveal: Boolean): String = if (reveal) text else text.replace(IpPattern, "•••.•••.•••.•••")
 
-/** Segmented buttons with an unmistakable selection: indigo tint, indigo text. */
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+/** The top of a page: its title, a way back when it lies over the tabs, and its own buttons. */
 @Composable
-fun segmentColors() = androidx.compose.material3.SegmentedButtonDefaults.colors(
-    activeContainerColor = Neo.colors.accentSoft,
-    activeContentColor = MaterialTheme.colorScheme.primary,
-    activeBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
-    inactiveContainerColor = Color.Transparent,
-    inactiveContentColor = MaterialTheme.colorScheme.onSurface,
-    inactiveBorderColor = Neo.colors.line,
-)
+fun PageHeader(title: String, onBack: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.statusBars)
+            .padding(start = if (onBack == null) 24.dp else 20.dp, end = 20.dp, top = 12.dp, bottom = 16.dp)
+            .heightIn(min = 44.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        if (onBack != null) {
+            RoundIconButton(NeoIcons.Back, "Back", onBack)
+            Spacer(Modifier.width(2.dp))
+        }
+        Text(
+            title, style = if (onBack == null) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+        )
+        actions()
+    }
+}
