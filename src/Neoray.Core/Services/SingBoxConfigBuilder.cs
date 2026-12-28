@@ -769,11 +769,14 @@ public sealed class SingBoxConfigBuilder
         if (chain is not null)
         {
             // The chained Xray dials the server itself; its packets must not loop back into the tunnel.
-            rules.Add(new JsonObject
+            if (!string.IsNullOrEmpty(chain.ProcessName))
             {
-                ["process_name"] = new JsonArray(chain.ProcessName),
-                ["outbound"] = DirectTag,
-            });
+                rules.Add(new JsonObject
+                {
+                    ["process_name"] = new JsonArray(chain.ProcessName),
+                    ["outbound"] = DirectTag,
+                });
+            }
             if (chain.ServerIps.Count > 0)
             {
                 rules.Add(new JsonObject
@@ -1015,7 +1018,7 @@ public sealed class SingBoxConfigBuilder
 /// TUN through a local Xray: sing-box owns the tunnel and forwards to Xray's SOCKS port, Xray speaks
 /// the protocol sing-box lacks (VLESS post-quantum encryption, XHTTP).
 /// </summary>
-public sealed record ChainHop(int SocksPort, string ProcessName, IReadOnlyList<string> ServerIps);
+public sealed record ChainHop(int SocksPort, string? ProcessName, IReadOnlyList<string> ServerIps);
 
 /// <summary>An OpenVPN / Windows VPN tunnel that is up: sing-box sends "proxy" traffic out through its adapter.</summary>
 public sealed record CarrierHop(string InterfaceName, string? ProcessName, IReadOnlyList<string> ServerIps);

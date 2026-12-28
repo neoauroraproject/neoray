@@ -193,9 +193,9 @@ public sealed class ConnectionService : IAsyncDisposable
             {
                 // Resolved now, before the tunnel exists: once it is up, Xray's lookup of its own
                 // server would have to travel through itself.
-                var ips = await ResolveServerAsync(profile.Address, cancellationToken).ConfigureAwait(false);
-                PinServerAddress(profile, ips);
-                hop = new ChainHop(FreeLoopbackPort(), Path.GetFileName(xrayExe!), ips);
+                var ips = await ServerAddress.ResolveAsync(profile.Address, cancellationToken).ConfigureAwait(false);
+                ServerAddress.Pin(profile, ips);
+                hop = new ChainHop(ServerAddress.FreeLoopbackPort(), Path.GetFileName(xrayExe!), ips);
             }
 
             // OpenVPN / Windows VPN: bring that tunnel up first (without taking the PC's routes),
@@ -214,7 +214,7 @@ public sealed class ConnectionService : IAsyncDisposable
             }
             if (isCarrier)
             {
-                carrierIps = await ResolveServerAsync(profile.Address, cancellationToken).ConfigureAwait(false);
+                carrierIps = await ServerAddress.ResolveAsync(profile.Address, cancellationToken).ConfigureAwait(false);
                 var carrier = CarrierFactory.Create(profile, _paths);
                 carrier.Output += (_, line) => _core.RaiseOutput(line);
                 carrier.Dropped += OnCarrierDropped;
@@ -420,53 +420,6 @@ public sealed class ConnectionService : IAsyncDisposable
             State = ConnectionState.Error;
             Dropped?.Invoke(this, message);
         });
-    }
-
-    private static async Task<IReadOnlyList<string>> ResolveServerAsync(string host, CancellationToken ct)
-    {
-        if (IPAddress.TryParse(host.Trim('[', ']'), out var literal))
-            return [literal.ToString()];
-
-        IPAddress[] addrs;
-        try
-        {
-            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            cts.CancelAfter(TimeSpan.FromSeconds(8));
-            addrs = await Dns.GetHostAddressesAsync(host, cts.Token).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is SocketException or OperationCanceledException && !ct.IsCancellationRequested)
-        {
-            throw new InvalidOperationException($"Could not resolve server address '{host}'.", ex);
-        }
-
-        // IPv4 first: the tunnel rejects IPv6 unless IPv6 tunneling is on.
-        var list = addrs.OrderBy(a => a.AddressFamily == AddressFamily.InterNetwork ? 0 : 1)
-            .Select(a => a.ToString()).Distinct().ToList();
-        if (list.Count == 0)
-            throw new InvalidOperationException($"Server address '{host}' has no IP.");
-        return list;
-    }
-
-    /// <summary>Dial the resolved IP but keep presenting the original name (SNI, Host header).</summary>
-    private static void PinServerAddress(ProxyProfile profile, IReadOnlyList<string> ips)
-    {
-        var host = profile.Address;
-        if (IPAddress.TryParse(host.Trim('[', ']'), out _))
-            return;
-        if (string.IsNullOrWhiteSpace(profile.Sni))
-            profile.Sni = host;
-        var net = (profile.Network ?? "tcp").ToLowerInvariant();
-        if (string.IsNullOrWhiteSpace(profile.Host) && net is "ws" or "websocket" or "h2" or "http" or "xhttp" or "splithttp" or "httpupgrade")
-            profile.Host = host;
-        profile.Address = ips[0];
-    }
-
-    private static int FreeLoopbackPort()
-    {
-        var l = new TcpListener(IPAddress.Loopback, 0);
-        l.Start();
-        try { return ((IPEndPoint)l.LocalEndpoint).Port; }
-        finally { l.Stop(); }
     }
 
     private void OnCoreExited(object? sender, int? exitCode)

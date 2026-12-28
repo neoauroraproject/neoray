@@ -25,6 +25,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.File;
+import java.io.IOException;
 import java.net.Inet6Address;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -63,9 +64,12 @@ import io.nekohasekai.libbox.StringIterator;
 import io.nekohasekai.libbox.SystemProxyStatus;
 import io.nekohasekai.libbox.TunOptions;
 import io.nekohasekai.libbox.WIFIState;
+import io.nekohasekai.xraycore.SocketProtector;
+import io.nekohasekai.xraycore.Xraycore;
 
 /**
- * Neoray's VPN: runs sing-box (libbox) in this process and hands it the tunnel. Started and stopped
+ * Neoray's VPN: runs sing-box (libbox) in this process and hands it the tunnel. A server sing-box can't
+ * speak to is reached through Xray (android/xraycore), on a loopback port behind it. Started and stopped
  * by the C# app with intents (see TunnelContract); reports its state back as a broadcast.
  * The platform glue follows sing-box-for-android (GPL-3.0), VPNService/BoxService/PlatformInterfaceWrapper.
  */
@@ -141,10 +145,11 @@ public final class NeoVpnService extends VpnService implements PlatformInterface
             // Must be foreground within seconds of startForegroundService, before the slow start.
             showForeground("Connecting…");
             final String configPath = path;
+            final String xrayPath = intent.getStringExtra(TunnelContract.EXTRA_XRAY_PATH);
             work.execute(new Runnable() {
                 @Override
                 public void run() {
-                    startTunnel(configPath, startId);
+                    startTunnel(configPath, xrayPath, startId);
                 }
             });
             // If Android kills the service (memory, battery savers), it starts it again with this
@@ -193,19 +198,22 @@ public final class NeoVpnService extends VpnService implements PlatformInterface
 
     // ── start / stop ────────────────────────────────────────────────────────
 
-    private void startTunnel(String configPath, int startId) {
+    private void startTunnel(String configPath, String xrayPath, int startId) {
         synchronized (gate) {
             if (destroyed) return;
             setState(TunnelContract.STATE_STARTING, null);
             try {
                 if (configPath == null) throw new IllegalArgumentException("no config");
-                String config = new String(Files.readAllBytes(new File(configPath).toPath()), StandardCharsets.UTF_8);
+                String config = readText(configPath);
                 setupLibbox(this);
                 DefaultNetworkMonitor.start(this);
                 if (commandServer == null) {
                     commandServer = new CommandServer(this, this);
                     commandServer.start();
                 }
+                // Before sing-box, which sends to it from the first packet on.
+                Xraycore.stop();
+                if (xrayPath != null) Xraycore.start(readText(xrayPath), xrayProtector);
                 commandServer.startOrReloadService(config, new OverrideOptions());
                 showForeground("Connected");
                 setState(TunnelContract.STATE_STARTED, null);
@@ -256,7 +264,20 @@ public final class NeoVpnService extends VpnService implements PlatformInterface
             }
             server.close();
         }
+        Xraycore.stop();
         DefaultNetworkMonitor.stop();
+    }
+
+    /** Xray's own sockets must skip the tunnel too. */
+    private final SocketProtector xrayProtector = new SocketProtector() {
+        @Override
+        public boolean protect(int fd) {
+            return NeoVpnService.this.protect(fd);
+        }
+    };
+
+    private static String readText(String path) throws IOException {
+        return new String(Files.readAllBytes(new File(path).toPath()), StandardCharsets.UTF_8);
     }
 
     private static synchronized void setupLibbox(Context context) throws Exception {

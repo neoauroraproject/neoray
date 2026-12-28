@@ -24,6 +24,7 @@ public sealed class TunnelClient : IDisposable
     private const string ActionHold = "dev.neoproject.neoray.tunnel.HOLD";
     private const string ActionStatus = "dev.neoproject.neoray.tunnel.STATUS";
     private const string ExtraConfigPath = "config_path";
+    private const string ExtraXrayPath = "xray_path";
     private const string ExtraTitle = "title";
     private const string ExtraState = "state";
     private const string ExtraError = "error";
@@ -50,8 +51,11 @@ public sealed class TunnelClient : IDisposable
     /// <summary>Raised on the main thread with the new state and, for a failed start, the reason.</summary>
     public event Action<TunnelState, string?>? StateChanged;
 
-    /// <summary>Starts the VPN with a sing-box config. The VPN permission must already be granted.</summary>
-    public void Start(string configJson, string title)
+    /// <summary>
+    /// Starts the VPN with a sing-box config and, for a server only Xray can speak to, the config of the
+    /// Xray behind it. The VPN permission must already be granted.
+    /// </summary>
+    public void Start(string configJson, string? xrayJson, string title)
     {
         var path = Path.Combine(_context.FilesDir!.AbsolutePath, "tunnel-config.json");
         File.WriteAllText(path, configJson);
@@ -59,6 +63,12 @@ public sealed class TunnelClient : IDisposable
             .SetClassName(_context, ServiceClass)
             .PutExtra(ExtraConfigPath, path)
             .PutExtra(ExtraTitle, title);
+        if (xrayJson is not null)
+        {
+            var xrayPath = Path.Combine(_context.FilesDir!.AbsolutePath, "tunnel-xray.json");
+            File.WriteAllText(xrayPath, xrayJson);
+            intent.PutExtra(ExtraXrayPath, xrayPath);
+        }
         if (Build.VERSION.SdkInt >= BuildVersionCodes.O)
             _context.StartForegroundService(intent);
         else

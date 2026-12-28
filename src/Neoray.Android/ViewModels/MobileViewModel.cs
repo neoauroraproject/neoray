@@ -254,9 +254,8 @@ public sealed partial class MobileViewModel : ObservableObject
             }
 
             var settings = EffectiveSettings();
-            var config = new SingBoxConfigBuilder { RuleSetDir = _paths.Geo }
-                .Build(ProfileMapper.ToProxyProfile(entity), settings, PhoneRules(), includeTun: true);
-            config = WithTimeZoneBlockRule(config);
+            var plan = await PhoneTunnel.BuildAsync(ProfileMapper.ToProxyProfile(entity), settings, PhoneRules(), _paths.Geo);
+            var config = WithTimeZoneBlockRule(plan.SingBoxConfig);
             if (generation != _connectGeneration)
             {
                 SetStage(""); // disconnected while a server was being chosen
@@ -268,7 +267,7 @@ public sealed partial class MobileViewModel : ObservableObject
             MarkLive();
             ConnectionState = ConnectionState.Connecting;
             SetStage("tunnel");
-            _tunnel.Start(config, ProfileRow.StripFlags(entity.Name) is { Length: > 0 } n ? n : "Neoray");
+            _tunnel.Start(config, plan.XrayConfig, ProfileRow.StripFlags(entity.Name) is { Length: > 0 } n ? n : "Neoray");
         }
         catch (Exception ex)
         {

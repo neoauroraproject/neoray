@@ -10,6 +10,8 @@ public final class TunnelContract {
     public static final String ACTION_USER_STOP = "dev.neoproject.neoray.tunnel.USER_STOP";
     public static final String ACTION_STATUS = "dev.neoproject.neoray.tunnel.STATUS";
     public static final String EXTRA_CONFIG_PATH = "config_path";
+    /** Only for servers sing-box can't speak to: the config of the Xray that runs behind it. */
+    public static final String EXTRA_XRAY_PATH = "xray_path";
     public static final String EXTRA_TITLE = "title";
     public static final String EXTRA_STATE = "state";
     public static final String EXTRA_ERROR = "error";

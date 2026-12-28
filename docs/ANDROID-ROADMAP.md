@@ -397,8 +397,8 @@ src/Neoray.Engine.Tests/       تست‌های فعلی، حالا روی Neoray
 
 ### ۶.۵ هسته‌ی دوم و ویرایش
 
-- [ ] libXray کنار libbox در `Neoray.Android` و `CoreSelector` مشترک: اگر کانفیگ ترنسپورتی داشت که sing-box ندارد، زنجیره‌ی
-      Xray ← SOCKS ← libbox.
+- [x] Xray داخل همان libbox (`android/xraycore`، چون هر اپ فقط یک runtime از Go دارد) و `CoreSelector` مشترک: سروری که
+      sing-box از پسش برنمی‌آید (رمزنگاری VLESS، ‏XHTTP، ‏REALITY، ‏mKCP) با زنجیره‌ی Xray ← SOCKS ← libbox وصل می‌شود (`PhoneTunnel`).
 - [x] فرم ویرایش کانفیگ (همان فرم افزودن)؛ لینکی که فرم همه‌ی گزینه‌هایش را ندارد به‌صورت متن ویرایش می‌شود تا چیزی گم نشود.
 - [x] مدیریت اشتراک: تغییر نام، به‌روزرسانی، بازه‌ی خودکار (خاموش/۱/۶/۱۲/۲۴ ساعت)، کپی لینک، حذف، «به‌روزرسانی همه».
 

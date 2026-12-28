@@ -42,7 +42,7 @@
 <br>
 <a href="https://github.com/neoauroraproject/neoray/releases/latest/download/Neoray-Setup.exe"><img src="https://img.shields.io/badge/Download_for_Windows-Neoray_Setup-16a34a?style=for-the-badge&logo=windows&logoColor=white" alt="Download Neoray for Windows" height="46"></a>
 &nbsp;
-<a href="https://github.com/neoauroraproject/neoray/releases/download/android-v1.1.4/Neoray-Android-1.1.4.apk"><img src="https://img.shields.io/badge/Download_for_Android-APK_1.1.4-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Download Neoray for Android" height="46"></a>
+<a href="https://github.com/neoauroraproject/neoray/releases/download/android-v1.1.5/Neoray-Android-1.1.5.apk"><img src="https://img.shields.io/badge/Download_for_Android-APK_1.1.5-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Download Neoray for Android" height="46"></a>
 <br><br>
 <b dir="rtl">دانلود مستقیم آخرین نسخه برای ویندوز و اندروید</b><br>
 <sub>
@@ -51,7 +51,7 @@
 <img src="https://img.shields.io/badge/size-~74_MB-64748b?style=flat-square" alt="About 74 MB">
 <img src="https://img.shields.io/github/downloads/neoauroraproject/neoray/total?style=flat-square&label=total%20downloads&color=0ea5e9" alt="Total downloads">
 <img src="https://img.shields.io/github/downloads/neoauroraproject/neoray/latest/total?style=flat-square&label=Windows%20downloads&logo=windows&color=0ea5e9" alt="Windows downloads">
-<img src="https://img.shields.io/github/downloads/neoauroraproject/neoray/android-v1.1.4/total?style=flat-square&label=Android%20downloads&logo=android&logoColor=white&color=3DDC84" alt="Android downloads">
+<img src="https://img.shields.io/github/downloads/neoauroraproject/neoray/android-v1.1.5/total?style=flat-square&label=Android%20downloads&logo=android&logoColor=white&color=3DDC84" alt="Android downloads">
 </sub>
 <br><br>
 <table dir="rtl">
@@ -133,12 +133,12 @@
 
 نسخه‌ی ۱ اندروید آمد: همان موتور نسخه‌ی ویندوز با رابط بومی اندروید (Jetpack Compose)، روشن و تیره.
 
-- **[دانلود APK نسخه‌ی 1.1.4](https://github.com/neoauroraproject/neoray/releases/download/android-v1.1.4/Neoray-Android-1.1.4.apk)**، اندروید ۷ به بعد، گوشی‌های ۶۴ بیتی؛ هسته‌ی sing-box داخل خود فایل است
+- **[دانلود APK نسخه‌ی 1.1.5](https://github.com/neoauroraproject/neoray/releases/download/android-v1.1.5/Neoray-Android-1.1.5.apk)**، اندروید ۷ به بعد، گوشی‌های ۶۴ بیتی؛ هسته‌های sing-box و Xray داخل خود فایل است
 - افزودن سرور با Paste، لینک اشتراک، اسکن QR (دوربین یا عکس گالری)، فایل `.conf` و `.neoray`، یا فرم دستی
 - همه‌ی سرورها در یک لیست؛ هر اشتراک یک کارت با حجم و روزهای مانده
 - Safeguard: نمره‌ی محافظت بعد از اتصال، تست نشت DNS و WebRTC، و هشدار منطقه‌ی زمانی
 - مسیر ترافیک ساده: همه از VPN، یا سایت‌های داخلی مستقیم
-- **تازه در ۱.۱.۴:** ظاهر تازه و خلوت با رنگ‌های نسخه‌ی ویندوز، منوی شناور با دکمه‌ای که با هر صفحه عوض می‌شود، و آدرس و پورت زیر هر سرور
+- **تازه در ۱.۱.۵:** هسته‌ی Xray داخل برنامه؛ سرورهای دارای رمزنگاری VLESS که «متصل، بدون اینترنت» می‌ماندند حالا کار می‌کنند
 - چهار ویجت ساده برای صفحه‌ی اصلی (هماهنگ با رنگ گوشی)، کلید کنار وای‌فای، و اعلان با سرعت زنده و دکمه‌ی تغییر لوکیشن
 - انتخاب برنامه‌ها؛ فقط انتخاب‌شده‌ها از VPN بروند، یا همه به‌جز آن‌ها
 
@@ -224,12 +224,12 @@ Neoray is a Windows client for V2Ray / Xray / sing-box configs, built for people
 
 Version 1 for Android: the same engine as on Windows, with a native Jetpack Compose interface in light and dark.
 
-- **[Download the 1.1.4 APK](https://github.com/neoauroraproject/neoray/releases/download/android-v1.1.4/Neoray-Android-1.1.4.apk)**: Android 7.0+, 64-bit phones; the sing-box core is inside the APK
+- **[Download the 1.1.5 APK](https://github.com/neoauroraproject/neoray/releases/download/android-v1.1.5/Neoray-Android-1.1.5.apk)**: Android 7.0+, 64-bit phones; the sing-box and Xray cores are inside the APK
 - Add servers by pasting, by subscription URL, by scanning a QR code (camera or a gallery photo), from a `.conf` or `.neoray` file, or by hand
 - All servers in one list, with a card per subscription showing the data and days left
 - Safeguard: a protection score after you connect, DNS and WebRTC leak tests and a time-zone warning
 - Simple routing: everything through the VPN, or local sites direct
-- **New in 1.1.4:** a calm new look in the Windows app's colours, a floating tab bar whose round button changes with the page, and each server's address and port under its name
+- **New in 1.1.5:** the Xray core inside the app; servers with VLESS encryption that stayed at "connected, no internet" now work
 - Four minimal home screen widgets that follow your phone's colours, a quick settings switch, and a notification with live speeds and location switching
 - Per-app choice: only the apps you pick use the VPN, or all except them
 

@@ -6,7 +6,8 @@
         are exported next to it and packaged as they are.
       • Core: this project (C#): Neoray.Core for servers, subscriptions, sing-box configs, locks and
         leak tests. Host/ registers it with the bridge (Java/…/bridge, JSON strings both ways).
-      • Tunnel: sing-box's libbox inside a VpnService written in Java (Java/…/tunnel).
+      • Tunnel: sing-box's libbox inside a VpnService written in Java (Java/…/tunnel), with Xray
+        (android/xraycore) behind it for the servers sing-box can't speak to.
     libbox.aar is built by build\android\build-libbox.ps1 into android\.deps\libbox.
   -->
   <PropertyGroup>
@@ -18,8 +19,8 @@
     <RootNamespace>Neoray.Android</RootNamespace>
     <ApplicationId>dev.neoproject.neoray</ApplicationId>
     <ApplicationTitle>Neoray</ApplicationTitle>
-    <ApplicationVersion>6</ApplicationVersion>
-    <ApplicationDisplayVersion>1.1.4</ApplicationDisplayVersion>
+    <ApplicationVersion>7</ApplicationVersion>
+    <ApplicationDisplayVersion>1.1.5</ApplicationDisplayVersion>
     <Version>1.0.0</Version>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
     <!-- -p:NeorayAbis=android-arm64 builds one ABI (a release APK per ABI); default is phones + emulator. -->
